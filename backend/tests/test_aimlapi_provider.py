@@ -23,6 +23,12 @@ _ENV = [
     "AIMLAPI_MODEL",
     "OPENTERMINALUI_AGENT_PROVIDER",
     "AGENT_PROVIDER",
+    "OPENTERMINALUI_OPENROUTER_API_KEY",
+    "OPENROUTER_API_KEY",
+    "OPENTERMINALUI_OPENAI_API_KEY",
+    "OPENAI_API_KEY",
+    "OPENTERMINALUI_GEMINI_API_KEY",
+    "GEMINI_API_KEY",
     "OPENTERMINALUI_AGENT_MODEL",
     "AGENT_MODEL",
 ]
@@ -71,12 +77,35 @@ def test_aimlapi_model_override_and_default_model_for(fresh):
     assert default_model_for("lmstudio", settings) == settings.lm_studio_model
 
 
-def test_aimlapi_key_alone_does_not_change_default_provider(fresh):
+@pytest.mark.parametrize(
+    "other",
+    [
+        {"OPENROUTER_API_KEY": "sk-or-x"},
+        {"OPENAI_API_KEY": "sk-x"},
+        {"GEMINI_API_KEY": "g-x"},
+        {"AGENT_PROVIDER": "openrouter"},
+        {"AGENT_PROVIDER": "lmstudio"},
+    ],
+)
+def test_aimlapi_key_does_not_change_existing_setups(fresh, other):
     fresh.setenv("AIMLAPI_API_KEY", "aiml-test-key")
+    for name, value in other.items():
+        fresh.setenv(name, value)
     settings = settings_mod.get_settings()
-    assert settings.agent_provider == "openrouter"
-    assert get_llm_provider().base_url == "https://openrouter.ai/api/v1"
+    assert settings.agent_provider == other.get("AGENT_PROVIDER", "openrouter")
     assert get_llm_provider().api_key != "aiml-test-key"
+
+
+def test_default_provider_is_openrouter_without_any_key(fresh):
+    assert settings_mod.get_settings().agent_provider == "openrouter"
+
+
+def test_aimlapi_becomes_default_when_it_is_the_only_hosted_key(fresh):
+    fresh.setenv("AIMLAPI_API_KEY", "aiml-test-key")
+    fresh.setenv("OPENROUTER_API_KEY", "")  # blank line copied from .env.example
+    assert settings_mod.get_settings().agent_provider == "aimlapi"
+    p = get_llm_provider()
+    assert p.base_url == "https://api.aimlapi.com/v1" and p.api_key == "aiml-test-key"
 
 
 def test_aimlapi_request_goes_only_to_aimlapi_host_without_local_fields(fresh):

@@ -375,7 +375,7 @@ Every AI feature (agent, briefings, filings analysis, Q&A, concall summaries, KP
 | Setup | Configuration |
 |---|---|
 | **Hosted (OpenRouter)** | `AGENT_PROVIDER=openrouter`, `OPENROUTER_API_KEY=…`, `AGENT_MODEL=<model id>` |
-| **Hosted (AI/ML API)** | `AGENT_PROVIDER=aimlapi`, `AIMLAPI_API_KEY=…`, optional `AIMLAPI_MODEL=<model id>` (default `openai/gpt-4.1-mini`; ids from `https://api.aimlapi.com/v1/models`) |
+| **Hosted (AI/ML API)** | `AGENT_PROVIDER=aimlapi`, `AIMLAPI_API_KEY=…`, optional `AIMLAPI_MODEL=<model id>` (default `openai/gpt-4.1-mini`; ids from `https://api.aimlapi.com/v1/models`). If `AGENT_PROVIDER` is unset and this is the only hosted LLM key, it is picked automatically |
 | **Local (LM Studio)** | `AGENT_PROVIDER=lmstudio`, `LM_STUDIO_BASE_URL=http://localhost:1234/v1`, `LM_STUDIO_MODEL=<model id>` |
 | **Self-hosted gateway (vLLM etc.)** | As LM Studio, plus `LM_STUDIO_API_KEY=…` if the gateway requires a bearer token |
 

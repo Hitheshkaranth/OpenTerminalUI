@@ -145,6 +145,25 @@ def _env(name: str, legacy_name: str | None = None) -> str | None:
     return None
 
 
+def _default_agent_provider(app_cfg: dict) -> str:
+    """Provider used when AGENT_PROVIDER is not set anywhere.
+
+    OpenRouter stays the default. The only exception: an AI/ML API key is the sole hosted LLM
+    key configured, so the agent works without also setting AGENT_PROVIDER=aimlapi.
+    """
+    def has(*names: str) -> bool:
+        return any((_env(n) or "").strip() or str(app_cfg.get(n.lower()) or "").strip() for n in names)
+
+    other = has(
+        "OPENTERMINALUI_OPENROUTER_API_KEY", "OPENROUTER_API_KEY",
+        "OPENTERMINALUI_OPENAI_API_KEY", "OPENAI_API_KEY",
+        "OPENTERMINALUI_GEMINI_API_KEY", "GEMINI_API_KEY",
+    )
+    if not other and has("OPENTERMINALUI_AIMLAPI_API_KEY", "AIMLAPI_API_KEY"):
+        return "aimlapi"
+    return "openrouter"
+
+
 def _sqlite_path_from_url(sqlite_url: str) -> Path | None:
     if sqlite_url in {"sqlite://", "sqlite:///:memory:", "sqlite:///:memory"}:
         return None
@@ -300,7 +319,8 @@ def get_settings() -> AppSettings:
         agent_provider=(
             _env("OPENTERMINALUI_AGENT_PROVIDER")
             or _env("AGENT_PROVIDER")
-            or app_cfg.get("agent_provider", "openrouter")
+            or app_cfg.get("agent_provider")
+            or _default_agent_provider(app_cfg)
         ),
         agent_model=(
             _env("OPENTERMINALUI_AGENT_MODEL")
