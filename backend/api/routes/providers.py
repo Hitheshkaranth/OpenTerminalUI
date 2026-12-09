@@ -73,6 +73,13 @@ _PROVIDER_DEFS: list[dict[str, Any]] = [
         "unlocks": ["AI research agent", "Debate mode"],
     },
     {
+        "id": "aimlapi",
+        "name": "AI/ML API",
+        "markets": ["AI"],
+        "env_keys": ["AIMLAPI_API_KEY"],
+        "unlocks": ["AI research agent (AGENT_PROVIDER=aimlapi)", "Debate mode"],
+    },
+    {
         "id": "lmstudio",
         "name": "LM Studio (local LLM)",
         "markets": ["AI"],

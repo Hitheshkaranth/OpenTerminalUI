@@ -42,8 +42,12 @@ class AppSettings(BaseModel):
     lm_studio_enabled: bool = True
     lm_studio_timeout_seconds: float = 240.0
     # Agent framework (multi-provider LLM)
-    agent_provider: str = "openrouter"  # openrouter | openai | lmstudio | gemini
+    agent_provider: str = "openrouter"  # openrouter | openai | lmstudio | gemini | aimlapi
     gemini_api_key: str | None = None
+    # AI/ML API (OpenAI-compatible gateway). AGENT_MODEL holds OpenRouter ids, so this
+    # provider reads its own model setting, the same way LM Studio does.
+    aimlapi_api_key: str | None = None
+    aimlapi_model: str = "openai/gpt-4.1-mini"
     # Default to a free OpenRouter model. Override via AGENT_MODEL / config.
     agent_model: str = "openai/gpt-oss-20b:free"
     # Free-only fallback chain tried in order when the primary model is
@@ -267,6 +271,16 @@ def get_settings() -> AppSettings:
             _env("OPENTERMINALUI_GEMINI_API_KEY")
             or _env("GEMINI_API_KEY")
             or app_cfg.get("gemini_api_key")
+        ),
+        aimlapi_api_key=(
+            _env("OPENTERMINALUI_AIMLAPI_API_KEY")
+            or _env("AIMLAPI_API_KEY")
+            or app_cfg.get("aimlapi_api_key")
+        ),
+        aimlapi_model=(
+            _env("OPENTERMINALUI_AIMLAPI_MODEL")
+            or _env("AIMLAPI_MODEL")
+            or app_cfg.get("aimlapi_model", "openai/gpt-4.1-mini")
         ),
         lm_studio_model=(
             _env("OPENTERMINALUI_LM_STUDIO_MODEL")

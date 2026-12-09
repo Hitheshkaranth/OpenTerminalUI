@@ -82,7 +82,7 @@ async def _put_provider_keys_impl(values: dict[str, str]) -> dict[str, Any]:
 
     applied_live: list[str] = []
     restart_required: list[str] = []
-    live_set = {"KITE_ACCESS_TOKEN", "LM_STUDIO_BASE_URL", "OPENROUTER_API_KEY", "FRED_API_KEY"}
+    live_set = {"KITE_ACCESS_TOKEN", "LM_STUDIO_BASE_URL", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "FRED_API_KEY"}
 
     for name, value in values.items():
         if name in unmanaged_keys:

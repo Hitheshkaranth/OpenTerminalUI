@@ -84,7 +84,7 @@ class OpenAICompatibleProvider:
 
     def _is_local_server(self) -> bool:
         host = self.base_url.lower()
-        return not any(h in host for h in ("openrouter.ai", "api.openai.com", "generativelanguage.googleapis.com"))
+        return not any(h in host for h in ("openrouter.ai", "api.openai.com", "generativelanguage.googleapis.com", "api.aimlapi.com"))
 
     def _request_options(self, model: str) -> dict[str, Any]:
         """Trusted adapter-specific routing options; normal calls add none."""

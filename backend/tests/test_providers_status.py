@@ -58,7 +58,7 @@ class TestProvidersStatusShape:
 
         # Ordering of ids
         ids = [p["id"] for p in result["providers"]]
-        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "lmstudio"]
+        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "aimlapi", "lmstudio"]
         assert ids == expected_ids
 
         # Each provider has all Contract-2 keys

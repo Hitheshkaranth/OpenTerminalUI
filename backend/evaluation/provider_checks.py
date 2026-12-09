@@ -95,7 +95,7 @@ async def provider_preflight(provider_name: str, provider, requested_model: str,
     costs: list[float | None] = []
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not math.isfinite(timeout_seconds) or not 0 < timeout_seconds <= 15:
         raise ValueError("Preflight timeout must be >0 and <=15 seconds")
-    if provider_name not in {"openrouter", "openai", "gemini", "lmstudio"} or not isinstance(requested_model, str) or not requested_model.strip() or requested_model != requested_model.strip():
+    if provider_name not in {"openrouter", "openai", "gemini", "lmstudio", "aimlapi"} or not isinstance(requested_model, str) or not requested_model.strip() or requested_model != requested_model.strip():
         result.update(status="invalid_target", errors=["Select an explicit supported provider and model identifier."])
         result["metadata"]["latency_ms"] = round((time.perf_counter() - started) * 1000, 3)
         return result
