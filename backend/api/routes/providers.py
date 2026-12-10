@@ -142,9 +142,17 @@ def is_placeholder(value: str | None) -> bool:
     return not v or v in _PLACEHOLDER_VALUES or v.startswith("your-") or v.startswith("your_")
 
 
+# Prefixed aliases that get_settings() reads before the plain name.
+ENV_KEY_ALIASES: dict[str, str] = {
+    name: f"OPENTERMINALUI_{name}"
+    for name in ("FMP_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "LM_STUDIO_BASE_URL")
+}
+
+
 def _is_configured(provider: dict[str, Any]) -> bool:
     for key in provider["env_keys"]:
-        if is_placeholder(os.getenv(key)):
+        alias = ENV_KEY_ALIASES.get(key)
+        if is_placeholder(os.getenv(key)) and (alias is None or is_placeholder(os.getenv(alias))):
             return False
     return True
 
