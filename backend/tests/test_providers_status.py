@@ -58,7 +58,7 @@ class TestProvidersStatusShape:
 
         # Ordering of ids
         ids = [p["id"] for p in result["providers"]]
-        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "lmstudio"]
+        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "aimlapi", "lmstudio"]
         assert ids == expected_ids
 
         # Each provider has all Contract-2 keys
@@ -115,6 +115,22 @@ class TestProvidersStatusConfiguredFlags:
         result = asyncio.run(providers_status())
         kite = next(p for p in result["providers"] if p["id"] == "kite")
         assert kite["configured"] is False
+
+    def test_prefixed_alias_counts_as_configured(self, monkeypatch):
+        from backend.api.routes.providers import providers_status
+
+        for key in ["AIMLAPI_API_KEY", "OPENROUTER_API_KEY", "KITE_API_KEY"]:
+            monkeypatch.delenv(key, raising=False)
+        monkeypatch.setenv("OPENTERMINALUI_AIMLAPI_API_KEY", "a1")
+        monkeypatch.setenv("OPENTERMINALUI_OPENROUTER_API_KEY", "o1")
+        # Kite has no prefixed alias in settings, so this must not count.
+        monkeypatch.setenv("OPENTERMINALUI_KITE_API_KEY", "k1")
+
+        result = asyncio.run(providers_status())
+        rows = {p["id"]: p for p in result["providers"]}
+        assert rows["aimlapi"]["configured"] is True
+        assert rows["openrouter"]["configured"] is True
+        assert rows["kite"]["configured"] is False
 
 
 class TestProvidersStatusProbeTimeout:

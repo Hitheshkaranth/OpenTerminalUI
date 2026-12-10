@@ -35,6 +35,8 @@ def _setup_env_file(monkeypatch, tmp_path):
                  "FMP_API_KEY", "FINNHUB_API_KEY",
                  "FRED_API_KEY", "OPENROUTER_API_KEY", "LM_STUDIO_BASE_URL"]:
         monkeypatch.delenv(key, raising=False)
+    for alias in _mod.ENV_KEY_ALIASES.values():
+        monkeypatch.delenv(alias, raising=False)
 
     # Remove file so tests start clean
     if env_file.exists():
@@ -281,6 +283,35 @@ class TestPutProviderKeys:
         assert "FRED_API_KEY" in body["applied_live"]
         assert "KITE_API_KEY" in body["restart_required"]
         assert "ALPACA_API_KEY" in body["restart_required"]
+
+    def test_put_shadowed_by_prefixed_alias(self, _setup_env_file, monkeypatch):
+        monkeypatch.setenv("OPENTERMINALUI_AIMLAPI_API_KEY", "prefixed_key")
+        client = TestClient(_make_admin_app())
+        client.app.include_router(_mod.router, prefix="/api")
+        resp = client.put("/api/settings/provider-keys", json={
+            "values": {"AIMLAPI_API_KEY": "plain_key", "OPENROUTER_API_KEY": "live_key"}
+        })
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["shadowed"] == ["AIMLAPI_API_KEY"]
+        assert "AIMLAPI_API_KEY" not in body["applied_live"]
+        assert "OPENROUTER_API_KEY" in body["applied_live"]
+        from backend.config.settings import get_settings
+        assert get_settings().aimlapi_api_key == "prefixed_key"
+
+    def test_put_plain_key_read_directly_stays_restart_required(self, _setup_env_file, monkeypatch):
+        monkeypatch.setenv("OPENTERMINALUI_FMP_API_KEY", "prefixed_fmp")
+        monkeypatch.setenv("OPENTERMINALUI_FINNHUB_API_KEY", "prefixed_finnhub")
+        client = TestClient(_make_admin_app())
+        client.app.include_router(_mod.router, prefix="/api")
+        resp = client.put("/api/settings/provider-keys", json={
+            "values": {"FMP_API_KEY": "plain_fmp", "FINNHUB_API_KEY": "plain_finnhub"}
+        })
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["shadowed"] == []
+        assert "FMP_API_KEY" in body["restart_required"]
+        assert "FINNHUB_API_KEY" in body["restart_required"]
 
     def test_put_trailing_newline(self, _setup_env_file):
         env_file = _mod._env_path()

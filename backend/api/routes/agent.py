@@ -23,7 +23,7 @@ from backend.auth.deps import get_current_user
 from backend.api.deps import get_db
 from backend.shared.db import SessionLocal
 from backend.config.settings import get_settings
-from backend.services.llm.factory import get_llm_provider
+from backend.services.llm.factory import default_model_for, get_llm_provider
 from backend.services.llm.base import LLMMessage, AssistantMessage
 
 from backend.models.agent_memory import AgentThread, AgentMessage, AgentRun, AgentNote, AgentRunExecution
@@ -123,7 +123,7 @@ async def create_run(payload: Dict[str, Any], user=Depends(get_current_user), db
         spec["context"]["symbol"] = dossier.symbol
     settings = get_settings()
     spec["provider"] = spec["provider"] or settings.agent_provider
-    spec["model"] = spec["model"] or (settings.lm_studio_model if spec["provider"] == "lmstudio" else settings.agent_model)
+    spec["model"] = spec["model"] or default_model_for(spec["provider"], settings)
     # Do not accept provider secrets in a durable request.
     run = memory_service.create_run(db, user_id or "", run_id, thread_id, mode, prompt)
     run.status = "pending"

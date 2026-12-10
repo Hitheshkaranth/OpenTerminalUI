@@ -67,6 +67,10 @@ export function ProviderKeyForm({ providerId, envKeys, rows, onSaved }: Props) {
       if (needsRestart && needsRestart.length > 0) {
         msg += ` Restart the backend to apply: ${needsRestart.join(", ")}`;
       }
+      const shadowed = res.shadowed?.filter((k) => changedKeys.includes(k));
+      if (shadowed && shadowed.length > 0) {
+        msg += ` Not applied, overridden by OPENTERMINALUI_*: ${shadowed.join(", ")}`;
+      }
       setSuccess(msg);
       // Saved: drop the typed secrets so the form is clean and Save disables again.
       setValues({});
