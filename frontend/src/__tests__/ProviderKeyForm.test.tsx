@@ -90,6 +90,28 @@ describe("ProviderKeyForm", () => {
     });
   });
 
+  it("response with shadowed:[\"OPENROUTER_API_KEY\"] shows the override line", async () => {
+    vi.spyOn(providerKeysApi, "saveProviderKeys").mockResolvedValue({
+      env_file: "/path/.env",
+      keys: mockRows,
+      restart_required: [],
+      applied_live: [],
+      shadowed: ["OPENROUTER_API_KEY"],
+    });
+
+    render(<ProviderKeyForm {...defaultProps} />);
+
+    const orInput = screen.getByLabelText("OPENROUTER_API_KEY") as HTMLInputElement;
+    fireEvent.change(orInput, { target: { value: "new-key" } });
+
+    const saveBtn = screen.getByRole("button", { name: /save/i });
+    await fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/overridden by OPENTERMINALUI_\*: OPENROUTER_API_KEY/)).toBeInTheDocument();
+    });
+  });
+
   it("422 error detail is rendered", async () => {
     vi.spyOn(providerKeysApi, "saveProviderKeys").mockRejectedValue({
       response: {

@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel
 
-from backend.api.routes.providers import PROVIDER_ENV_KEYS, _PROVIDER_DEFS, probe_provider
+from backend.api.routes.providers import ENV_KEY_ALIASES, PROVIDER_ENV_KEYS, _PROVIDER_DEFS, probe_provider
 from backend.auth.deps import require_role
 from backend.config.env import _workspace_root
 from backend.config.settings import get_settings
@@ -82,6 +82,7 @@ async def _put_provider_keys_impl(values: dict[str, str]) -> dict[str, Any]:
 
     applied_live: list[str] = []
     restart_required: list[str] = []
+    shadowed: list[str] = []
     live_set = {"KITE_ACCESS_TOKEN", "LM_STUDIO_BASE_URL", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "FRED_API_KEY"}
 
     for name, value in values.items():
@@ -107,9 +108,13 @@ async def _put_provider_keys_impl(values: dict[str, str]) -> dict[str, Any]:
                 after_lines.append(f"{name}=")
 
         # Set or clear os.environ
+        alias = ENV_KEY_ALIASES.get(name)
         if value:
             os.environ[name] = value
-            if name in live_set:
+            if alias and os.environ.get(alias):
+                # get_settings() reads the prefixed alias first, so the saved value has no effect.
+                shadowed.append(name)
+            elif name in live_set:
                 applied_live.append(name)
             else:
                 restart_required.append(name)
@@ -179,6 +184,7 @@ async def _put_provider_keys_impl(values: dict[str, str]) -> dict[str, Any]:
         "keys": keys_list,
         "applied_live": applied_live,
         "restart_required": restart_required,
+        "shadowed": shadowed,
     }
 
 
