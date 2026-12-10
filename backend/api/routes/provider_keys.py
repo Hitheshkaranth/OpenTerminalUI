@@ -111,8 +111,9 @@ async def _put_provider_keys_impl(values: dict[str, str]) -> dict[str, Any]:
         alias = ENV_KEY_ALIASES.get(name)
         if value:
             os.environ[name] = value
-            if alias and os.environ.get(alias):
+            if name in live_set and alias and os.environ.get(alias):
                 # get_settings() reads the prefixed alias first, so the saved value has no effect.
+                # FMP/Finnhub clients still read the plain name directly, so they stay restart_required.
                 shadowed.append(name)
             elif name in live_set:
                 applied_live.append(name)
