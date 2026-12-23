@@ -117,6 +117,9 @@ def test_crypto_universe_lists_nano() -> None:
 
     for meta in (crypto._CRYPTO_META, crypto_market_service._CRYPTO_META):
         assert meta["XNO-USD"] == {"id": "nano", "name": "Nano", "sector": "L1"}
+        # appended last, so a limited universe (e.g. limit=6) keeps the symbols it had before
+        assert list(meta)[-1] == "XNO-USD"
+        assert list(meta)[5] == "UNI-USD"
 
 
 def test_crypto_candles_returns_chart_response(monkeypatch) -> None:

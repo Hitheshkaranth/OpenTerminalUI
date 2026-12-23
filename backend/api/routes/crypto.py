@@ -33,7 +33,6 @@ _CRYPTO_META: dict[str, dict[str, str]] = {
     "SOL-USD": {"id": "solana", "name": "Solana", "sector": "L1"},
     "BNB-USD": {"id": "binancecoin", "name": "BNB", "sector": "L1"},
     "XRP-USD": {"id": "xrp", "name": "XRP", "sector": "L1"},
-    "XNO-USD": {"id": "nano", "name": "Nano", "sector": "L1"},
     "UNI-USD": {"id": "uniswap", "name": "Uniswap", "sector": "DeFi"},
     "AAVE-USD": {"id": "aave", "name": "Aave", "sector": "DeFi"},
     "DOGE-USD": {"id": "dogecoin", "name": "Dogecoin", "sector": "Memes"},
@@ -44,6 +43,7 @@ _CRYPTO_META: dict[str, dict[str, str]] = {
     "GALA-USD": {"id": "gala", "name": "Gala", "sector": "Gaming"},
     "ONDO-USD": {"id": "ondo-finance", "name": "Ondo", "sector": "RWA"},
     "MKR-USD": {"id": "maker", "name": "Maker", "sector": "RWA"},
+    "XNO-USD": {"id": "nano", "name": "Nano", "sector": "L1"},
 }
 
 
