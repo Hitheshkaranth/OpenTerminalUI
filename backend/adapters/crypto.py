@@ -26,6 +26,7 @@ class CryptoDataAdapter(DataAdapter):
             "SOL-USD": "solana",
             "BNB-USD": "binancecoin",
             "XRP-USD": "ripple",
+            "XNO-USD": "nano",
         }
         coin_id = gecko_map.get(pair)
         if coin_id:
