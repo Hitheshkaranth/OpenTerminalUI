@@ -148,6 +148,8 @@ class MarketDataHub:
         self._nfo_chain_last_fetch: dict[str, float] = {}
         self._nfo_quote_cache: dict[str, dict[str, Any]] = {}
         self._tick_listeners: list = []
+        # Called with (symbol, interval, candle) whenever the aggregator closes a bar (e.g. plugins).
+        self._bar_listeners: list = []
         self._alert_connections: set[WebSocket] = set()
         self._candle_aggregator = CandleAggregator()
         self._finnhub_ws = FinnhubWebSocket(self._on_finnhub_trade)
@@ -529,6 +531,28 @@ class MarketDataHub:
             return
         self._tick_listeners.append(callback)
 
+    def unregister_tick_listener(self, callback) -> None:
+        if callback in self._tick_listeners:
+            self._tick_listeners.remove(callback)
+
+    def register_bar_listener(self, callback) -> None:
+        if callback in self._bar_listeners:
+            return
+        self._bar_listeners.append(callback)
+
+    def unregister_bar_listener(self, callback) -> None:
+        if callback in self._bar_listeners:
+            self._bar_listeners.remove(callback)
+
+    async def _emit_bar(self, symbol: str, interval: str, candle: dict[str, Any]) -> None:
+        for callback in list(self._bar_listeners):
+            try:
+                result = callback(symbol, interval, dict(candle))
+                if asyncio.iscoroutine(result):
+                    await result
+            except Exception:
+                logger.exception("Bar listener failed")
+
     async def _emit_tick(self, payload: dict[str, Any]) -> None:
         for callback in list(self._tick_listeners):
             try:
@@ -683,6 +707,7 @@ class MarketDataHub:
         for sym, interval, candle in completed:
             # Broadcast closed candle to local WS clients immediately
             await self._broadcast_candle(sym, interval, candle, status="closed")
+            await self._emit_bar(sym, interval, candle)
             # Only the aggregator publishes to Redis so other instances can pick it up
             if self._is_aggregator:
                 bar_payload = {

@@ -1,7 +1,7 @@
 name: unusual_volume_detector
 version: 0.3.0
 author: OpenTerminalUI
-description: Flags symbols with volume above two times 20 day average
+description: Flags a closed bar whose volume is above two times the average of the previous 20 bars
 dependencies: []
 entry_point: plugins.examples.unusual_volume_detector.main
 required_permissions:

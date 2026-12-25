@@ -130,6 +130,9 @@ async def _start_background_services(stack: AsyncExitStack, fetcher: Any) -> Non
     paper_engine = get_paper_engine()
     paper_engine.start(hub)
     stack.push_async_callback(_guarded_stop("paper engine", paper_engine.shutdown))
+    from backend.plugins.dispatcher import plugin_dispatcher
+    plugin_dispatcher.start(hub)
+    stack.push_async_callback(_guarded_stop("plugin dispatcher", plugin_dispatcher.shutdown))
 
     if _scanner_alert_scheduler:
         await _scanner_alert_scheduler.start(hub, interval_seconds=900)

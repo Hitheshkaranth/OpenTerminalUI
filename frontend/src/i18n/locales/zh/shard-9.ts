@@ -209,7 +209,7 @@ const dict: Record<string, string> = {
 
   // ---- Plugins: built-in descriptions + permissions ----
   "Scans watchlist for RSI divergences and creates alerts": "扫描自选列表中的 RSI 背离并创建提醒",
-  "Flags symbols with volume above two times 20 day average": "标记成交量超过 20 日均量两倍的标的",
+  "Flags a closed bar whose volume is above two times the average of the previous 20 bars": "标记成交量超过前 20 根K线均量两倍的已收盘K线",
   "Tracks sector ETF relative strength and suggests rotation": "跟踪行业 ETF 相对强弱并给出轮动建议",
   "read_quotes@@permission": "读取行情",
   "create_alerts@@permission": "创建提醒",

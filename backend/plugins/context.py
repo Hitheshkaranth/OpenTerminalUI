@@ -10,12 +10,19 @@ logger = logging.getLogger(__name__)
 
 
 class PluginContextImpl:
-    def __init__(self, db_factory, permissions: set[str], user_id: str | None = None) -> None:
+    def __init__(
+        self,
+        db_factory,
+        permissions: set[str],
+        user_id: Any = None,
+        plugin_name: str = "plugin",
+    ) -> None:
         self.permissions = permissions
         self._db_factory = db_factory
-        # Owner whose holdings read_portfolio exposes. Plugins are loaded globally (no
-        # requesting user), so this is usually None and read_portfolio returns nothing.
+        # The admin who enabled the plugin: owner of the alerts it creates and of the holdings
+        # read_portfolio exposes. None when enabled without a user (then both are unavailable).
         self.user_id = user_id
+        self.plugin_name = plugin_name
 
     def _check(self, perm: str) -> None:
         if perm not in self.permissions:
@@ -30,9 +37,32 @@ class PluginContextImpl:
         fetcher = await get_unified_fetcher()
         return await fetcher.fetch_history(symbol, range_str=range_str, interval=interval)
 
-    async def create_alert(self, symbol: str, condition: str, value: float) -> dict[str, Any]:
+    async def create_alert(self, symbol: str, condition: str, value: float, note: str = "") -> dict[str, Any]:
+        """Create a real price alert ("above"/"below" value) owned by the user who enabled the plugin."""
         self._check("create_alerts")
-        return {"symbol": symbol, "condition": condition, "threshold": value, "status": "created"}
+        if not self.user_id:
+            raise PermissionError("Plugin has no owner: enable it as a signed-in admin to create alerts")
+        from types import SimpleNamespace
+
+        from fastapi import HTTPException
+
+        from backend.alerts.routes import AlertCreate
+        from backend.alerts.routes import create_alert as create_alert_route
+
+        payload = AlertCreate(
+            ticker=symbol,
+            condition=condition,
+            threshold=float(value),
+            note=(note or f"Created by plugin {self.plugin_name}")[:500],
+        )
+        db = self._db_factory()
+        try:
+            result = create_alert_route(payload, db=db, current_user=SimpleNamespace(id=self.user_id))
+        except HTTPException as exc:
+            raise ValueError(f"Alert rejected: {exc.detail}") from exc
+        finally:
+            db.close()
+        return result["alert"]
 
     async def read_portfolio(self) -> dict[str, Any]:
         self._check("read_portfolio")
@@ -57,4 +87,4 @@ class PluginContextImpl:
             db.close()
 
     def log(self, message: str) -> None:
-        logger.info("[plugin] %s", message)
+        logger.info("[plugin %s] %s", self.plugin_name, message)
