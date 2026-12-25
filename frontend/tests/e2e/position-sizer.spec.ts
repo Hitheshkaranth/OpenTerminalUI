@@ -55,5 +55,6 @@ test("position sizer calculates fixed fractional and Kelly sizing", async ({ pag
 
   await page.getByRole("button", { name: /Fixed Fractional/i }).click();
   await page.getByLabel("Stop Loss Price").fill("2500");
-  await expect(page.getByText("Stop loss must differ from entry.")).toBeVisible();
+  await expect(page.getByText("Stop loss must differ from entry.", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("position-sizer-output-error")).toContainText("Stop loss must differ from entry.");
 });
