@@ -32,7 +32,7 @@ test("position sizer calculates fixed fractional and Kelly sizing", async ({ pag
 
   await loginAndOpen(page, "/equity/position-sizer");
 
-  await expect(page.getByText("Position Sizer")).toBeVisible();
+  await expect(page.getByText("Position Sizer", { exact: true }).first()).toBeVisible();
 
   await page.getByLabel("Account Size").fill("1000000");
   await page.getByLabel("Risk Percentage").fill("1");

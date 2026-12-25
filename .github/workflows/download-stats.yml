@@ -1,0 +1,38 @@
+name: Download stats
+
+# Once a day, read the Docker image's download counts from its public package
+# page, append them to assets/stats/downloads.csv and redraw the README chart.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'Hitheshkaranth/OpenTerminalUI'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Update download stats
+        run: python scripts/download_stats.py
+      - name: Commit chart
+        run: |
+          if git diff --quiet -- assets/stats; then
+            echo "No change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/stats
+          git commit -m "chore(stats): update download chart [skip ci]"
+          git push

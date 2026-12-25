@@ -172,6 +172,17 @@ Paper trading is simulated: no orders go to a broker. Saved paper risk limits (c
 
 ---
 
+## Downloads
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/stats/downloads-dark.svg" />
+  <img src="assets/stats/downloads-light.svg" alt="Total downloads of the ghcr.io/hitheshkaranth/openterminalui Docker image over time, with downloads per day" width="100%" />
+</picture>
+
+Downloads of the [Docker image](https://github.com/Hitheshkaranth/OpenTerminalUI/pkgs/container/openterminalui), updated daily by a GitHub Action from the package page (`scripts/download_stats.py`). Raw numbers: [`assets/stats/downloads.csv`](assets/stats/downloads.csv).
+
+---
+
 ## Quick start
 
 ```bash
