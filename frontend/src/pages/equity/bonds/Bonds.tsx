@@ -31,6 +31,12 @@ interface RatingMigration {
   action: string;
 }
 
+
+/** The API reports the IG-HY spread in percentage points (HY yield - IG yield); 1 pp = 100 bps. */
+function formatSpreadBps(spreadPct: number): string {
+  return Number.isFinite(spreadPct) ? `${Math.round(spreadPct * 100)} bps` : "-";
+}
+
 export function BondsPage() {
   const t = useT();
   const [section, setSection] = useState("screener");
@@ -184,12 +190,12 @@ export function BondsPage() {
                   </div>
                   <div className="flex justify-between border-t border-terminal-border pt-2">
                     <span className="text-terminal-muted">{t("Spread")}</span>
-                    <span className="font-bold text-terminal-text">{latestSpread.spread.toFixed(2)} bps</span>
+                    <span className="font-bold text-terminal-text">{formatSpreadBps(latestSpread.spread)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-terminal-muted">{t("30D Range")}</span>
                     <span className="text-terminal-muted">
-                      {minSpread.toFixed(2)} - {maxSpread.toFixed(2)}
+                      {formatSpreadBps(minSpread)} - {formatSpreadBps(maxSpread)}
                     </span>
                   </div>
                 </>
@@ -206,7 +212,7 @@ export function BondsPage() {
                     key={i}
                     className="flex-1 rounded-t bg-terminal-accent/60"
                     style={{ height: `${((pt.spread - minSpread) / (maxSpread - minSpread + 0.01)) * 100}%`, minHeight: 2 }}
-                    title={`${pt.date}: ${pt.spread.toFixed(2)} bps`}
+                    title={`${pt.date}: ${formatSpreadBps(pt.spread)}`}
                   />
                 ))}
               </div>

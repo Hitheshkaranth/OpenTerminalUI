@@ -49,6 +49,10 @@ import type {
   FactorReturnsData,
 } from "../types/risk";
 import { useT } from "../i18n";
+import { apiErrorDetail } from "../utils/apiErrorDetail";
+
+// Detail the factor/stress endpoints return (HTTP 404) for an empty portfolio.
+const NO_HOLDINGS_DETAIL = "No holdings available";
 
 const COLORS = ["#26A65B", "#E84142", "#F39C12", "#5B8FF9", "#9B59B6", "#E67E22", "#1ABC9C"];
 const FACTOR_ORDER = ["market", "size", "value", "momentum", "quality", "low_vol"] as const;
@@ -108,6 +112,7 @@ export function RiskDashboardPage() {
   const [loading, setLoading] = useState(false);
   const [factorLoading, setFactorLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [factorsNoHoldings, setFactorsNoHoldings] = useState(false);
 
   const activeTicker = useMemo(() => (mode === "ticker" ? storeTicker : undefined), [mode, storeTicker]);
 
@@ -127,7 +132,7 @@ export function RiskDashboardPage() {
       setCorrelation(corrData);
       setConcentration(concData);
     } catch (e) {
-      if (!isStale()) setError(e instanceof Error ? e.message : t("Failed to load risk data"));
+      if (!isStale()) setError(t(apiErrorDetail(e) ?? "Failed to load risk data"));
     } finally {
       if (!isStale()) setLoading(false);
     }
@@ -148,8 +153,20 @@ export function RiskDashboardPage() {
       setFactorAttribution(attrData);
       setFactorHistory(histData);
       setFactorReturns(retData);
+      setFactorsNoHoldings(false);
     } catch (e) {
-      if (!isStale()) setError(e instanceof Error ? e.message : t("Failed to load factor analytics"));
+      if (isStale()) return;
+      const detail = apiErrorDetail(e);
+      if (detail === NO_HOLDINGS_DETAIL) {
+        // Empty portfolio: an empty state, not an error, and no zero-filled charts.
+        setFactorsNoHoldings(true);
+        setFactorExposures(null);
+        setFactorAttribution(null);
+        setFactorHistory(null);
+        setFactorReturns(null);
+      } else {
+        setError(t(detail ?? "Failed to load factor analytics"));
+      }
     } finally {
       if (!isStale()) setFactorLoading(false);
     }
@@ -395,7 +412,11 @@ export function RiskDashboardPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded border border-terminal-border/50 bg-terminal-bg p-2">
                     <div className="mb-1 text-[10px] text-terminal-muted">{t("EWMA VOLATILITY")}</div>
-                    <div className="text-lg font-bold text-terminal-pos">{(Number(summary?.ewma_vol || 0) * 100).toFixed(2)}%</div>
+                    <div className="text-lg font-bold text-terminal-pos">
+                      {mode !== "ticker" && summary && !Object.keys(summary.marginal_contribution || {}).length
+                        ? "N/A"
+                        : `${(Number(summary?.ewma_vol || 0) * 100).toFixed(2)}%`}
+                    </div>
                   </div>
                   <div className="rounded border border-terminal-border/50 bg-terminal-bg p-2">
                     <div className="mb-1 text-[10px] text-terminal-muted">{t("SYSTEMATIC BETA")}</div>
@@ -534,7 +555,13 @@ export function RiskDashboardPage() {
         </>
       ) : null}
 
-      {tab === "factors" ? (
+      {tab === "factors" && factorsNoHoldings ? (
+        <TerminalPanel title={t("FACTOR ATTRIBUTION")} subtitle={t("Portfolio factor loadings ({period})", { period: factorPeriod })}>
+          <PanelEmptyState message="No holdings — add positions to see factor attribution." />
+        </TerminalPanel>
+      ) : null}
+
+      {tab === "factors" && !factorsNoHoldings ? (
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
             <TerminalPanel title={t("FACTOR EXPOSURES")} subtitle={t("Portfolio factor loadings ({period})", { period: factorPeriod })} className="xl:col-span-2">

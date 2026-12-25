@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 
 import { MarketTicker } from "../components/MarketTicker";
 import { StatusBar } from "../components/StatusBar";
@@ -187,7 +188,7 @@ export function LoginPage() {
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={t(showPassword ? "Hide password" : "Show password")}
               >
-                {showPassword ? "?" : "?"}
+                {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
               </button>
             </div>
 
@@ -201,7 +202,14 @@ export function LoginPage() {
             </div>
 
             <button type="submit" className="ot-login-submit ot-stagger" style={{ ["--stagger-index" as string]: 7 }} disabled={authenticating || isLoading}>
-              {authenticating || isLoading ? authText : t("ACCESS TERMINAL ?")}
+              {authenticating || isLoading ? (
+                authText
+              ) : (
+                <span className="inline-flex items-center justify-center gap-2">
+                  {t("ACCESS TERMINAL")}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </span>
+              )}
             </button>
 
             {error ? <p className="ot-auth-error">{error}</p> : null}

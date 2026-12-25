@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
 import { fetchHeatmapIV, fetchHeatmapOI } from "../api/fnoApi";
+import { extractApiErrorMessage } from "../../api/base";
 import { useT } from "../../i18n";
 
 type Mode = "oi" | "iv" | "volume" | "pcr";
@@ -13,6 +14,7 @@ type HeatCell = {
   value: number;
   color: string;
   extra: string;
+  pending?: boolean;
 };
 
 // Neutral grey for symbols whose chain fetch failed/returned nothing — never a
@@ -71,7 +73,7 @@ function HeatGrid({ cells, onCellClick }: { cells: HeatCell[]; onCellClick: (nam
               {cell.name}
             </span>
             <span className="text-[#05070b] opacity-80 leading-tight" style={{ fontSize: Math.max(9, Math.min(12, side / 8)) }}>
-              {Number.isFinite(cell.value) ? Number(cell.value).toFixed(2) : t("No data")}
+              {Number.isFinite(cell.value) ? Number(cell.value).toFixed(2) : cell.pending ? t("Loading…") : t("No data")}
             </span>
             {side > 100 && (
               <span className="text-[#05070b] opacity-60 mt-0.5 leading-tight" style={{ fontSize: 9 }}>
@@ -90,8 +92,21 @@ export function HeatmapPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("oi");
 
-  const oiQuery = useQuery({ queryKey: ["fno-heatmap-oi"], queryFn: fetchHeatmapOI, staleTime: 60_000, refetchInterval: 60_000 });
-  const ivQuery = useQuery({ queryKey: ["fno-heatmap-iv"], queryFn: fetchHeatmapIV, staleTime: 60_000, refetchInterval: 60_000 });
+  // Poll quickly while the server is still warming some symbols, then settle to once a minute.
+  const pollWhilePending = (items: Array<{ pending?: boolean }> | undefined) =>
+    items?.some((r) => r.pending) ? 5_000 : 60_000;
+  const oiQuery = useQuery({
+    queryKey: ["fno-heatmap-oi"],
+    queryFn: fetchHeatmapOI,
+    staleTime: 60_000,
+    refetchInterval: (query) => pollWhilePending(query.state.data),
+  });
+  const ivQuery = useQuery({
+    queryKey: ["fno-heatmap-iv"],
+    queryFn: fetchHeatmapIV,
+    staleTime: 60_000,
+    refetchInterval: (query) => pollWhilePending(query.state.data),
+  });
 
   const data = useMemo((): HeatCell[] => {
     if (mode === "iv") {
@@ -104,7 +119,8 @@ export function HeatmapPage() {
           size: hasData ? atmIv : 0.01,
           value: atmIv,
           color: !hasData ? NO_DATA_COLOR : rank == null ? NO_DATA_COLOR : getIvColor(rank),
-          extra: hasData ? t("IV Rank: {rank}", { rank: rank == null ? "—" : rank.toFixed(1) }) : t("No data"),
+          extra: hasData ? t("IV Rank: {rank}", { rank: rank == null ? "—" : rank.toFixed(1) }) : r.pending ? t("Loading…") : t("No data"),
+          pending: !hasData && r.pending === true,
         };
       });
     }
@@ -128,13 +144,17 @@ export function HeatmapPage() {
         color,
         extra: hasData
           ? `PCR: ${Number.isFinite(pcr) ? pcr.toFixed(2) : "—"} | CE: ${ceOpts.toLocaleString()} | PE: ${peOpts.toLocaleString()}`
-          : t("No data"),
+          : r.pending ? t("Loading…") : t("No data"),
+        pending: !hasData && r.pending === true,
       };
     });
   }, [mode, ivQuery.data, oiQuery.data, t]);
 
-  const isLoading = (mode === "iv" ? ivQuery : oiQuery).isLoading;
-  const isError = (mode === "iv" ? ivQuery : oiQuery).isError;
+  const activeQuery = mode === "iv" ? ivQuery : oiQuery;
+  const isLoading = activeQuery.isLoading;
+  // Keep showing the last good tiles if a background refresh fails.
+  const isError = activeQuery.isError && !activeQuery.data;
+  const pendingCount = data.filter((cell) => cell.pending).length;
 
   return (
     <div className="space-y-3">
@@ -157,13 +177,19 @@ export function HeatmapPage() {
         <div className="h-[560px] w-full">
           {isLoading ? (
             <div className="flex h-full items-center justify-center text-terminal-muted text-sm animate-pulse">
-              {t("Loading heatmap data…")}
+              {t("Loading heatmap data… The first load after a quiet period can take up to 20 seconds.")}
             </div>
           ) : isError ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-terminal-neg text-sm">
               <span className="text-2xl">⚠</span>
               <span>{t("Failed to load heatmap data.")}</span>
-              <span className="text-xs text-terminal-muted">{t("Ensure the F&O data feed is connected (Kite API key required).")}</span>
+              <span className="text-xs text-terminal-muted">{extractApiErrorMessage(activeQuery.error, t("request failed"))}</span>
+              <button
+                className="mt-1 rounded border border-terminal-border px-2 py-1 text-xs text-terminal-text"
+                onClick={() => void activeQuery.refetch()}
+              >
+                {t("Retry")}
+              </button>
             </div>
           ) : data.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-terminal-muted text-sm">
@@ -172,7 +198,16 @@ export function HeatmapPage() {
               <span className="text-xs">{t("Connect a live Kite API key to stream F&O open interest data.")}</span>
             </div>
           ) : (
-            <HeatGrid cells={data} onCellClick={(name) => navigate(`/fno?symbol=${encodeURIComponent(name)}`)} />
+            <div className="flex h-full flex-col">
+              {pendingCount > 0 ? (
+                <div role="status" className="px-1 pb-1 text-xs text-terminal-muted animate-pulse">
+                  {t("Still loading {count} of {total} symbols. Tiles fill in automatically.", { count: pendingCount, total: data.length })}
+                </div>
+              ) : null}
+              <div className="min-h-0 flex-1">
+                <HeatGrid cells={data} onCellClick={(name) => navigate(`/fno?symbol=${encodeURIComponent(name)}`)} />
+              </div>
+            </div>
           )}
         </div>
       </div>

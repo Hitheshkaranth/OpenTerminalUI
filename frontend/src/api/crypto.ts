@@ -24,8 +24,20 @@ export async function fetchCryptoCandles(symbol: string, interval = "1d", range 
   return data;
 }
 
+/** The backend reads snake_case `sort_by`/`sort_order`; accept the camelCase aliases too. */
+export function toCryptoMarketsParams(query: number | CryptoMarketsQuery): Record<string, unknown> {
+  if (typeof query === "number") return { limit: query };
+  const { sortBy, sortOrder, sort_by, sort_order, ...rest } = query;
+  const params: Record<string, unknown> = { ...rest };
+  const by = sort_by ?? sortBy;
+  const order = sort_order ?? sortOrder;
+  if (by) params.sort_by = by;
+  if (order) params.sort_order = order;
+  return params;
+}
+
 export async function fetchCryptoMarkets(query: number | CryptoMarketsQuery = 50): Promise<CryptoMarketRow[]> {
-  const params = typeof query === "number" ? { limit: query } : query;
+  const params = toCryptoMarketsParams(query);
   const { data } = await api.get<{ items: CryptoMarketRow[] }>("/v1/crypto/markets", { params });
   return Array.isArray(data?.items) ? data.items : [];
 }

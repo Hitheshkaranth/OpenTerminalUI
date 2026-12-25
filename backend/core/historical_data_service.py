@@ -169,12 +169,20 @@ class HistoricalDataService:
         start: str | None = None,
         end: str | None = None,
         limit: int = 500,
+        allow_synthetic: bool = True,
     ) -> tuple[Symbol, list[OhlcvBar]]:
+        """Daily bars from the provider.
+
+        When the provider has nothing and ``allow_synthetic`` is true, a
+        deterministic synthetic series is returned instead (legacy behaviour for
+        demo/offline callers). Callers that compute user-facing results, such as
+        backtests, must pass ``allow_synthetic=False`` and handle an empty list.
+        """
         symbol = normalize_symbol(raw_symbol, market)
         end_val = end or date.today().isoformat()
         start_val = start or "2000-01-01"
         bars = self._provider.get_daily_ohlcv(symbol, start=start_val, end=end_val)
-        if not bars:
+        if not bars and allow_synthetic:
             bars = _synthetic_ohlcv(symbol.canonical, start_val, end_val)
         if limit > 0:
             bars = bars[-limit:]
@@ -188,23 +196,51 @@ class HistoricalDataService:
         start: str | None = None,
         end: str | None = None,
         limit: int = 0,
+        allow_synthetic: bool = True,
     ) -> tuple[Symbol, list[OhlcvBar]]:
         symbol = normalize_symbol(raw_symbol, market)
         end_val = end or date.today().isoformat()
         start_val = start or (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
+        start_val = clamp_intraday_start(start_val, end_val, timeframe)
 
         try:
             bars = self._provider.get_intraday_ohlcv(symbol, start=start_val, end=end_val, interval=timeframe)
         except Exception:
             bars = []
+        # Yahoo's intraday endpoint can return bars past period2; keep the
+        # requested calendar window only.
+        lo, hi = str(start_val)[:10], str(end_val)[:10]
+        bars = [b for b in bars if lo <= str(b.date)[:10] <= hi]
 
-        if not bars:
+        if not bars and allow_synthetic:
             # Fallback to synthetic intraday
             bars = _synthetic_intraday_ohlcv(symbol.canonical, start_val, end_val, timeframe, market)
 
         if limit > 0:
             bars = bars[-limit:]
         return symbol, bars
+
+
+# Yahoo only serves intraday bars for a limited look-back window; a request that
+# starts earlier is rejected outright, so clamp the start into the window.
+_INTRADAY_MAX_LOOKBACK_DAYS = {"1m": 7, "2m": 59, "5m": 59, "15m": 59, "30m": 59, "60m": 729, "1h": 729, "90m": 59}
+
+
+def clamp_intraday_start(start: str, end: str, timeframe: str) -> str:
+    max_days = _INTRADAY_MAX_LOOKBACK_DAYS.get(str(timeframe).strip().lower())
+    if not max_days:
+        return start
+    try:
+        start_d = datetime.fromisoformat(str(start)[:10]).date()
+        end_d = datetime.fromisoformat(str(end)[:10]).date()
+    except ValueError:
+        return start
+    # The window is measured from today, not from the requested end date.
+    earliest = max(date.today(), end_d) - timedelta(days=max_days)
+    earliest = min(earliest, end_d)
+    if start_d < earliest:
+        return earliest.isoformat()
+    return start
 
 
 def _synthetic_intraday_ohlcv(symbol: str, start: str, end: str, timeframe: str, market: str) -> list[OhlcvBar]:

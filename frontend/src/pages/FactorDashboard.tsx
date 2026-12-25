@@ -76,7 +76,8 @@ export function FactorDashboardPage() {
 
   const activeFactors = normalizeFactors(activeIdea, factorQuery.data?.factors || fromBackendScores(factorQuery.data?.scores));
   const radarRows = [
-    { factor: t("Value"), score: score(activeFactors.value) },
+    // "Value" alone means a number in the shared dictionary; the factor chips use "Factor Value".
+    { factor: t("Factor Value") === "Factor Value" ? t("Value") : t("Factor Value"), score: score(activeFactors.value) },
     { factor: t("Momentum"), score: score(activeFactors.momentum) },
     { factor: t("Quality"), score: score(activeFactors.quality) },
     { factor: t("Low-Vol"), score: score(activeFactors.low_vol) },

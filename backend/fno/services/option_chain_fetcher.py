@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from datetime import date, datetime, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -13,6 +14,14 @@ from backend.shared.nse_session import NSESession
 from backend.shared.symbol_resolver import SymbolResolver
 
 INDEX_SYMBOLS = {"NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50"}
+
+# NSE publishes the expiry calendar rarely; re-reading it on every chain fetch
+# doubled the (serialised, rate-limited) NSE round trips on a cold cache.
+_EXPIRY_MAP_TTL_SECONDS = 1800.0
+
+
+def _raw_chain_ttl_seconds() -> float:
+    return 60.0 if market_open_now() else 120.0
 
 
 class OptionChainFetcher:
@@ -28,6 +37,13 @@ class OptionChainFetcher:
         self._cache = cache or default_cache
         self._resolver = symbol_resolver or SymbolResolver()
         self._greeks = get_greeks_engine()
+        # symbol -> (expires_at, {iso_date: nse_label})
+        self._expiry_map_cache: dict[str, tuple[float, dict[str, str]]] = {}
+        # (symbol, nse_expiry_label) -> (expires_at, raw payload). Shared by every
+        # strike_range, so the OI heatmap (range 20) and IV views (range 40) reuse one fetch.
+        self._raw_chain_cache: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
+        # Identical concurrent requests share one fetch instead of each hitting NSE.
+        self._inflight: dict[tuple[int, str], asyncio.Future] = {}
 
     def _get_us_adapter(self):
         from backend.adapters.us_options_adapter import USOptionsAdapter
@@ -220,12 +236,23 @@ class OptionChainFetcher:
         # The NSE website replaced the index/equity chain endpoints with v3.
         # v3 needs a provider-published expiry; without it the API returns {}.
         try:
-            info = self._nse.get("/api/option-chain-contract-info", {"symbol": symbol})
-            dates = info.get("expiryDates", []) if isinstance(info, dict) else []
-            date_map = {self._as_iso_date(value): str(value) for value in dates if value}
+            now = time.monotonic()
+            cached_map = self._expiry_map_cache.get(symbol)
+            if cached_map and cached_map[0] > now and cached_map[1]:
+                date_map = cached_map[1]
+            else:
+                info = self._nse.get("/api/option-chain-contract-info", {"symbol": symbol})
+                dates = info.get("expiryDates", []) if isinstance(info, dict) else []
+                date_map = {self._as_iso_date(value): str(value) for value in dates if value}
+                if date_map:
+                    self._expiry_map_cache[symbol] = (now + _EXPIRY_MAP_TTL_SECONDS, date_map)
             selected = self._pick_expiry(list(date_map), expiry)
             if not selected:
                 return None
+            raw_key = (symbol, date_map[selected])
+            cached_raw = self._raw_chain_cache.get(raw_key)
+            if cached_raw and cached_raw[0] > time.monotonic():
+                return cached_raw[1]
             out = self._nse.get("/api/option-chain-v3", {
                 "type": "Indices" if self._option_path(symbol).endswith("indices") else "Equity",
                 "symbol": symbol,
@@ -236,6 +263,7 @@ class OptionChainFetcher:
                 return None
             if not records.get("expiryDates"):
                 records["expiryDates"] = list(date_map.values())
+            self._raw_chain_cache[raw_key] = (time.monotonic() + _raw_chain_ttl_seconds(), out)
             return out
         except Exception:
             return None
@@ -300,6 +328,25 @@ class OptionChainFetcher:
         if cached:
             return cached
 
+        inflight_key = (id(asyncio.get_running_loop()), str(cache_key))
+        future = self._inflight.get(inflight_key)
+        if future is None or future.done():
+            future = asyncio.ensure_future(self._build_option_chain(symbol_u, is_us, expiry, strike_range, cache_key))
+            self._inflight[inflight_key] = future
+
+            def _forget(done: asyncio.Future, key: tuple[int, str] = inflight_key) -> None:
+                if self._inflight.get(key) is done:
+                    self._inflight.pop(key, None)
+                if not done.cancelled():
+                    done.exception()  # mark retrieved; callers see it via await
+
+            future.add_done_callback(_forget)
+        # shield: one caller timing out must not cancel the fetch other callers share.
+        return await asyncio.shield(future)
+
+    async def _build_option_chain(
+        self, symbol_u: str, is_us: bool, expiry: str | None, strike_range: int, cache_key: Any
+    ) -> dict[str, Any]:
         if is_us:
             # US Logic
             us_adapter = self._get_us_adapter()

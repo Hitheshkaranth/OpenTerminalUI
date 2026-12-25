@@ -32,10 +32,26 @@ import {
   FrameworkBacktestRequest,
   ModelDef
 } from "../api/framework";
+import { parseTickerUniverse } from "../api/portfolioOptimizer";
 import { useT } from "../i18n";
+import { useDateFormat } from "../i18n/format";
+
+/** "Jan 2024" / "2024年1月" tick label for an ISO date; anything unparseable is shown as-is. */
+export function formatEquityTick(
+  value: unknown,
+  formatMonthYear: (value: Date, options?: Intl.DateTimeFormatOptions) => string,
+): string {
+  const text = String(value ?? "");
+  const match = /^(\d{4})-(\d{2})/.exec(text);
+  if (!match) return text;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+  return formatMonthYear(date, { month: "short", year: "numeric", timeZone: "UTC" });
+}
 
 export function AlgorithmFrameworkLab() {
   const t = useT();
+  const { formatMonthYear } = useDateFormat();
+  const [inputError, setInputError] = useState<string | null>(null);
   // --- Form State ---
   const [tickers, setTickers] = useState("RELIANCE,TCS,INFY,HDFCBANK,ICICIBANK");
   const [benchmark, setBenchmark] = useState("^NSEI");
@@ -127,8 +143,25 @@ export function AlgorithmFrameworkLab() {
   };
 
   const handleRunBacktest = () => {
+    const universe = parseTickerUniverse(tickers);
+    if (universe.length < 1) {
+      backtestMutation.reset();
+      setInputError(t("Enter at least 1 ticker"));
+      return;
+    }
+    if (!selectedAlphaId || !selectedPCId) {
+      backtestMutation.reset();
+      setInputError(t("Choose an alpha model and a portfolio construction model"));
+      return;
+    }
+    if (!(initialCash > 0)) {
+      backtestMutation.reset();
+      setInputError(t("Initial cash must be greater than 0"));
+      return;
+    }
+    setInputError(null);
     const req: FrameworkBacktestRequest = {
-      tickers: tickers.split(",").map(s => s.trim()).filter(Boolean),
+      tickers: universe,
       start: startDate || null,
       end: endDate || null,
       benchmark: benchmark || null,
@@ -207,7 +240,14 @@ export function AlgorithmFrameworkLab() {
         </button>
       </div>
 
-      {backtestMutation.isError && (
+      {inputError && (
+        <div role="alert" className="mb-4 p-3 bg-terminal-neg/10 border border-terminal-neg/30 rounded flex items-center gap-2 text-terminal-neg text-xs">
+          <AlertCircle size={14} />
+          {inputError}
+        </div>
+      )}
+
+      {!inputError && backtestMutation.isError && (
         <div className="mb-4 p-3 bg-terminal-neg/10 border border-terminal-neg/30 rounded flex items-center gap-2 text-terminal-neg text-xs">
           <AlertCircle size={14} />
           {extractApiErrorMessage(backtestMutation.error, t("Failed to run backtest"))}
@@ -445,7 +485,8 @@ export function AlgorithmFrameworkLab() {
                         dataKey="date"
                         stroke="#4B5563"
                         fontSize={8}
-                        tickFormatter={(v) => v.split('-')[0]} // Just year for brevity
+                        minTickGap={24}
+                        tickFormatter={(v) => formatEquityTick(v, formatMonthYear)}
                       />
                       <YAxis stroke="#4B5563" fontSize={10} domain={['auto', 'auto']} />
                       <Tooltip

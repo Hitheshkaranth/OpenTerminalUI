@@ -78,7 +78,26 @@ async def get_portfolio(
 
 @router.post("/portfolio-lab/blends")
 async def create_blend(payload: StrategyBlendCreate, current_user: User = Depends(get_current_user)) -> dict:
+    # An empty blend can never run ("Blend has no strategies"), so refuse to save one.
+    if not payload.strategies_json:
+        raise HTTPException(status_code=422, detail="A blend needs at least one strategy")
     return await get_portfolio_lab_service().create_blend(payload, owner_id=current_user.id)
+
+
+@router.delete("/portfolio-lab/blends/{blend_id}")
+def delete_blend(
+    blend_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    row = db.query(StrategyBlend).filter(StrategyBlend.id == blend_id).first()
+    if row is None or not can_access(current_user, row.owner_id):
+        raise HTTPException(status_code=404, detail="Blend not found")
+    # Past runs keep their results; they just no longer point at the deleted blend.
+    db.query(PortfolioRun).filter(PortfolioRun.blend_id == blend_id).update({PortfolioRun.blend_id: None})
+    db.delete(row)
+    db.commit()
+    return {"status": "deleted", "id": blend_id}
 
 
 @router.get("/portfolio-lab/blends")

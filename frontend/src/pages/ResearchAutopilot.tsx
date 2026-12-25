@@ -1,8 +1,8 @@
 import { FormEvent, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BookmarkPlus, CheckCircle2, CircleDot, Play, RefreshCw, XCircle } from "lucide-react";
+import { AlertTriangle, BookmarkPlus, CheckCircle2, CircleDot, Play, RefreshCw, Trash2, XCircle } from "lucide-react";
 
-import { extractApiErrorMessage } from "../api/base";
+import { api, extractApiErrorMessage } from "../api/base";
 import {
   fetchHypothesis,
   fetchResearchFactors,
@@ -39,6 +39,28 @@ const criterionLabels: Record<CriterionKey, string> = {
   max_drawdown: "Max Drawdown",
   min_hit_rate: "Min Hit-rate",
 };
+
+// Alpha-zoo factor categories arrive as raw slugs; show readable (and translatable) labels.
+const FACTOR_CATEGORY_LABELS: Record<string, string> = {
+  "volume-price": "Volume-price",
+  reversal: "Reversal",
+  momentum: "Momentum",
+  trend: "Trend",
+  intraday: "Intraday",
+  "mean-reversion": "Mean reversion",
+  volatility: "Volatility",
+  liquidity: "Liquidity",
+  lottery: "Lottery",
+  volume: "Volume",
+};
+export function factorCategoryLabel(category: string | undefined, t: (key: string) => string): string {
+  if (!category) return "";
+  return t(FACTOR_CATEGORY_LABELS[category] ?? category);
+}
+
+async function deleteHypothesis(id: string): Promise<void> {
+  await api.delete(`/research-autopilot/hypotheses/${encodeURIComponent(id)}`);
+}
 
 function parseUniverse(value: string): string[] {
   return value
@@ -388,7 +410,16 @@ export function ResearchAutopilotPage() {
     },
   });
 
-  const pageError = factorsQuery.error || hypothesesQuery.error || runMutation.error || saveMutation.error || loadMutation.error || runSavedMutation.error;
+  const deleteMutation = useMutation({
+    mutationFn: deleteHypothesis,
+    onSuccess: async (_data, id) => {
+      if (selectedHypothesisId === id) setSelectedHypothesisId(null);
+      await queryClient.invalidateQueries({ queryKey: ["research-autopilot", "hypotheses"] });
+    },
+  });
+
+  const pageError =
+    factorsQuery.error || hypothesesQuery.error || runMutation.error || saveMutation.error || loadMutation.error || runSavedMutation.error || deleteMutation.error;
   const errorMessage = pageError ? extractApiErrorMessage(pageError, t("Research Autopilot request failed.")) : "";
   const canRun = statement.trim().length > 0 && universe.length > 0 && (signalKind === "momentum" || Boolean(activeFactorId));
   const result = runResult;
@@ -489,14 +520,14 @@ export function ResearchAutopilotPage() {
                         <optgroup key={zoo} label={zoo}>
                           {options.map((factor) => (
                             <option key={factor.id} value={factor.id}>
-                              {factor.name} ({factor.category})
+                              {t(factor.name)} ({factorCategoryLabel(factor.category, t)})
                             </option>
                           ))}
                         </optgroup>
                       ))}
                     </TerminalInput>
                     {selectedFactor ? (
-                      <span className="mt-1 block text-[11px] leading-relaxed text-terminal-muted">{selectedFactor.description || selectedFactor.id}</span>
+                      <span className="mt-1 block text-[11px] leading-relaxed text-terminal-muted">{selectedFactor.description ? t(selectedFactor.description) : selectedFactor.id}</span>
                     ) : null}
                   </label>
                 ) : (
@@ -569,10 +600,10 @@ export function ResearchAutopilotPage() {
               ) : null}
               <div className="space-y-2">
                 {(hypothesesQuery.data?.hypotheses ?? []).map((item) => (
+                  <div key={item.id} className="flex items-stretch gap-1">
                   <button
-                    key={item.id}
                     type="button"
-                    className={`w-full rounded-sm border p-3 text-left outline-none transition-colors focus-visible:ring-1 focus-visible:ring-terminal-accent/40 ${
+                    className={`min-w-0 flex-1 rounded-sm border p-3 text-left outline-none transition-colors focus-visible:ring-1 focus-visible:ring-terminal-accent/40 ${
                       selectedHypothesisId === item.id ? "border-terminal-accent bg-terminal-accent/10" : "border-terminal-border bg-terminal-bg/40 hover:border-terminal-accent/70"
                     }`}
                     onClick={() => {
@@ -589,6 +620,20 @@ export function ResearchAutopilotPage() {
                       <span>{selectedHypothesisId === item.id && loadMutation.isPending ? t("loading...") : item.id}</span>
                     </div>
                   </button>
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-sm border border-terminal-border px-2 text-terminal-muted hover:border-terminal-neg hover:text-terminal-neg disabled:opacity-50"
+                    aria-label={t("Delete hypothesis {statement}", { statement: item.statement })}
+                    title={t("Delete hypothesis")}
+                    disabled={deleteMutation.isPending}
+                    onClick={() => {
+                      if (window.confirm(t("Delete this saved hypothesis and its runs?"))) deleteMutation.mutate(item.id);
+                    }}
+                    data-testid={`hypothesis-delete-${item.id}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  </div>
                 ))}
               </div>
               {selectedHypothesisId ? (

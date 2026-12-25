@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -39,15 +40,33 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
+US_UNIVERSES = frozenset({"sp_500", "nasdaq_100", "us_all"})
+IN_UNIVERSES = frozenset({"nse_500", "nifty_500", "all_nse", "nifty_50", "bse_500"})
+# Universes named after an index of N constituents are cut to the N largest
+# names by market cap (the symbol files list every listed equity).
+_UNIVERSE_SIZE = {"nse_500": 500, "nifty_500": 500, "bse_500": 500, "nifty_50": 50, "sp_500": 500, "nasdaq_100": 100}
+# Unit the "Market Capitalization" field is expressed in for filters: crore
+# (1e7) for India, millions (1e6) for the US. Stored values stay raw.
+_MCAP_FILTER_DIVISOR = {"IN": 1e7, "US": 1e6}
+
+
+def resolve_market(universe: str | None, market: str | None) -> str:
+    """The universe decides the market when it names one (S&P 500 is always US)."""
+    universe_key = (universe or "").strip().lower()
+    if universe_key in US_UNIVERSES:
+        return "US"
+    if universe_key in IN_UNIVERSES:
+        return "IN"
+    return (market or "IN").strip().upper() or "IN"
+
+
 def _load_universe_symbols(universe: str, market: str | None = None) -> list[str]:
     root = Path(__file__).resolve().parents[2]
     backend_root = Path(__file__).resolve().parents[1]
     market_key = (market or "").strip().upper()
     universe_key = universe.strip().lower()
-    if market_key == "US" and universe_key in {"nse_500", "nifty_500", "all_nse", "nifty_50"}:
+    if market_key == "US" and universe_key not in US_UNIVERSES:
         universe_key = "us_all"
-    if market_key == "IN" and universe_key in {"sp_500", "nasdaq_100", "us_all"}:
-        universe_key = "nse_500"
     mapping = {
         "nse_500": root / "data" / "nse_equity_symbols_eq.txt",
         "all_nse": root / "data" / "nse_equity_symbols_all.txt",
@@ -98,53 +117,45 @@ def _enrich_columns(df: pd.DataFrame) -> pd.DataFrame:
         "eps_growth_pct": "eps_growth",
     }
     out = out.rename(columns=rename_map)
-    out["roe"] = pd.to_numeric(_series_or_default("roe", 18.0), errors="coerce").fillna(18.0)
-    out["roce"] = pd.to_numeric(_series_or_default("roce", 18.0), errors="coerce").fillna(out["roe"])
-    # Keep the fallback below common default screener thresholds (e.g. "< 0.5")
-    out["debt_equity"] = pd.to_numeric(_series_or_default("debt_equity", 0.4), errors="coerce").fillna(0.4)
-    out["peg"] = out.get("peg", 1.2)
-    out["current_ratio"] = out.get("current_ratio", 1.5)
-    out["return_on_capital"] = out.get("return_on_capital", out.get("roce", 0.0))
-    out["promoter_holding"] = out.get("promoter_holding", 50.0)
-    out["fii_holding_change_qoq"] = out.get("fii_holding_change_qoq", 0.4)
-    out["dii_holding_change_qoq"] = out.get("dii_holding_change_qoq", 0.4)
-    out["dividend_yield"] = out.get("dividend_yield", 1.8)
-    out["payout_ratio"] = out.get("payout_ratio", 45.0)
-    out["rsi"] = out.get("rsi", 52.0)
-    out["volume"] = out.get("volume", 1_000_000.0)
-    out["avg_volume_20"] = out.get("avg_volume_20", 900_000.0)
-    out["delivery_pct"] = out.get("delivery_pct", 58.0)
+
+    def _num_col(name: str) -> pd.Series:
+        # Missing fundamentals stay NaN: a NaN never satisfies a comparison, so
+        # unknown values are excluded from screens instead of silently passing.
+        if name in out.columns:
+            return pd.to_numeric(out[name], errors="coerce")
+        return pd.Series(float("nan"), index=out.index, dtype="float64")
+
+    out["roe"] = _num_col("roe")
+    out["roce"] = _num_col("roce")
+    out["debt_equity"] = _num_col("debt_equity")
+    out["return_on_capital"] = _num_col("return_on_capital").fillna(out["roce"])
     out["market_uptrend"] = out.get("market_uptrend", True)
-    out["quality"] = out.get("quality", out.get("quality_score", 50.0))
-    out["value_score"] = out.get("value_score", 50.0)
-    out["momentum"] = out.get("momentum", out.get("price_1y_return", 0.0))
-    out["earnings_yield"] = pd.to_numeric(_series_or_default("pe", 0.0), errors="coerce").fillna(0.0).apply(
-        lambda x: 100.0 / x if _safe_float(x, 0.0) > 0 else 0.0
-    )
-    if "price_1y_return" in out.columns:
-        out["price_1y_return"] = pd.to_numeric(out["price_1y_return"], errors="coerce").fillna(0.0)
-    else:
-        out["price_1y_return"] = pd.to_numeric(_series_or_default("revenue_growth", 0.0), errors="coerce").fillna(0.0)
-    out["fcf"] = out.get("fcf", out.get("market_cap", 0.0) * 0.02)
-    out["fcf_yield"] = out.get("fcf", 0.0) / out.get("market_cap", 1.0).replace(0, 1.0) * 100.0
-    out["quality_score"] = (
-        out.get("roe", 0.0).fillna(0.0) * 0.45 + out.get("roce", 0.0).fillna(0.0) * 0.35 + out.get("fcf_yield", 0.0).fillna(0.0) * 0.2
-    ).clip(lower=0, upper=100)
-    out["piotroski_f_score"] = pd.to_numeric(_series_or_default("piotroski_f_score", 6), errors="coerce").fillna(6).round(0)
-    out["altman_z_score"] = pd.to_numeric(_series_or_default("altman_z_score", 2.2), errors="coerce").fillna(2.2)
+    pe = _num_col("pe")
+    out["earnings_yield"] = pe.apply(lambda x: 100.0 / x if pd.notna(x) and x > 0 else float("nan"))
+    out["price_1y_return"] = _num_col("price_1y_return")
+    out["momentum"] = _num_col("momentum").fillna(out["price_1y_return"])
+    out["fcf"] = _num_col("fcf")
+    mcap = _num_col("market_cap")
+    out["fcf_yield"] = out["fcf"] / mcap.where(mcap > 0) * 100.0
+    # Weighted blend over the components that are actually known.
+    weights = {"roe": 0.45, "roce": 0.35, "fcf_yield": 0.2}
+    num = pd.Series(0.0, index=out.index)
+    den = pd.Series(0.0, index=out.index)
+    for col, w in weights.items():
+        known = out[col].notna()
+        num = num + out[col].fillna(0.0) * w
+        den = den + known.astype(float) * w
+    out["quality_score"] = (num / den.where(den > 0)).clip(lower=0, upper=100)
+    out["quality"] = _num_col("quality").fillna(out["quality_score"])
     for numeric in [
         "market_cap",
         "pe",
         "pb",
         "ev_ebitda",
-        "roe",
-        "roce",
-        "debt_equity",
         "revenue_growth",
         "eps_growth",
         "peg",
         "current_ratio",
-        "return_on_capital",
         "promoter_holding",
         "fii_holding_change_qoq",
         "dii_holding_change_qoq",
@@ -154,24 +165,33 @@ def _enrich_columns(df: pd.DataFrame) -> pd.DataFrame:
         "volume",
         "avg_volume_20",
         "delivery_pct",
-        "quality",
         "value_score",
-        "momentum",
-        "price_1y_return",
-        "earnings_yield",
-        "fcf_yield",
+        "piotroski_f_score",
+        "altman_z_score",
     ]:
-        if numeric not in out.columns:
-            out[numeric] = 0.0
-        default_fill = 0.0
-        if numeric == "roe":
-            default_fill = 18.0
-        elif numeric == "roce":
-            default_fill = 18.0
-        elif numeric == "debt_equity":
-            default_fill = 0.4
-        out[numeric] = pd.to_numeric(out[numeric], errors="coerce").fillna(default_fill)
+        out[numeric] = _num_col(numeric)
     return out
+
+
+def _unavailable_filter_fields(df: pd.DataFrame, filter_expr: str) -> list[str]:
+    if df.empty or not filter_expr:
+        return []
+    from .fields import list_fields
+
+    labels = {item.get("key"): item.get("label") for item in list_fields()}
+    out: list[str] = []
+    for ident in dict.fromkeys(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", filter_expr)):
+        if ident in {"and", "or", "not", "in", "True", "False"} or ident not in df.columns:
+            continue
+        if pd.to_numeric(df[ident], errors="coerce").notna().sum() == 0 and df[ident].isna().all():
+            out.append(str(labels.get(ident) or ident))
+    return out
+
+
+def _json_safe(value: Any) -> Any:
+    if isinstance(value, float) and value != value:  # NaN
+        return None
+    return value
 
 
 def _inject_filings_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -232,28 +252,43 @@ class ScreenerEngine:
     def _load_data(self, universe: str, market: str = "IN") -> pd.DataFrame:
         universe_symbols = _load_universe_symbols(universe, market=market)
         raw = load_screener_df(universe_symbols)
+        if not raw.empty and "market" in raw.columns:
+            # Tickers collide across markets (HAL is Halliburton in the US and
+            # Hindustan Aeronautics on NSE); keep rows stored for this market.
+            row_market = raw["market"].astype(str).str.upper()
+            raw = raw[raw["market"].isna() | (row_market == market) | (row_market == "")]
+        size = _UNIVERSE_SIZE.get(str(universe).strip().lower())
+        if size and not raw.empty and "market_cap" in raw.columns:
+            mcap = pd.to_numeric(raw["market_cap"], errors="coerce")
+            raw = raw.loc[mcap.nlargest(size).index]
         enriched = _enrich_columns(raw)
         _inject_filings_columns(enriched)
         return enriched
 
-    def _apply_filter(self, df: pd.DataFrame, parsed: ParsedQuery) -> pd.DataFrame:
+    def _apply_filter(self, df: pd.DataFrame, parsed: ParsedQuery, market: str = "IN") -> pd.DataFrame:
         if df.empty or not parsed.filter_expr.strip():
             return df
+        # Thresholds for market cap are written in crore (IN) / millions (US),
+        # but the stored value is in raw currency units.
+        view = df
+        divisor = _MCAP_FILTER_DIVISOR.get(market)
+        if divisor and "market_cap" in df.columns:
+            view = df.copy()
+            view["market_cap"] = pd.to_numeric(view["market_cap"], errors="coerce") / divisor
         try:
-            return df.query(parsed.filter_expr, engine="python")
+            matched = view.query(parsed.filter_expr, engine="python")
         except Exception as exc:
             raise ValueError(f"Invalid screener expression: {exc}") from exc
+        return df.loc[matched.index]
 
     def _sort(self, df: pd.DataFrame, sort_by: str | None, sort_order: str) -> pd.DataFrame:
         if df.empty:
             return df
-        if not sort_by:
-            return df.sort_values("market_cap", ascending=False)
         field = sort_by
-        if not has_field(field) and field not in df.columns:
-            return df
-        if field not in df.columns:
-            return df
+        if not field or field not in df.columns:
+            # Unknown/absent sort fields fall back to the largest names first
+            # rather than leaving the rows in storage (alphabetical) order.
+            return df.sort_values("market_cap", ascending=False, na_position="last")
         return df.sort_values(field, ascending=(sort_order.lower() == "asc"), na_position="last")
 
     def _build_viz(self, df: pd.DataFrame) -> dict[str, Any]:
@@ -267,17 +302,27 @@ class ScreenerEngine:
                 "size": _safe_float(row.get("market_cap")),
             }
             for _, row in df.head(400).iterrows()
+            if pd.notna(row.get("pe")) and pd.notna(row.get("roe"))
         ]
-        sector_df = df.groupby("sector", dropna=False, as_index=False).agg(market_cap=("market_cap", "sum"), roe=("roe", "mean"))
-        binned, hist_edges = pd.cut(df["roe"], bins=12, retbins=True)
-        hist_counts = binned.value_counts(sort=False)
-        bins = [round(float(edge), 2) for edge in hist_edges.tolist()]
-        counts = [int(v) for v in hist_counts.values]
+        grouped = df if "sector" in df.columns else df.assign(sector=None)
+        sector_df = grouped.groupby("sector", dropna=False, as_index=False).agg(market_cap=("market_cap", "sum"), roe=("roe", "mean"))
+        known_roe = pd.to_numeric(df["roe"], errors="coerce").dropna()
+        bins: list[float] = []
+        counts: list[int] = []
+        if not known_roe.empty:
+            binned, hist_edges = pd.cut(known_roe, bins=12, retbins=True)
+            hist_counts = binned.value_counts(sort=False)
+            bins = [round(float(edge), 2) for edge in hist_edges.tolist()]
+            counts = [int(v) for v in hist_counts.values]
+
+        def _round_or_none(value: Any) -> float | None:
+            return round(float(value), 2) if pd.notna(value) else None
+
         return {
             "scatter_pe_roe": {"data": scatter, "x_field": "pe", "y_field": "roe", "size_field": "market_cap"},
             "sector_treemap": {
                 "data": [
-                    {"name": str(row["sector"] or "Unknown"), "value": round(float(row["market_cap"]), 2), "roe": round(float(row["roe"]), 2)}
+                    {"name": str(row["sector"] or "Unknown"), "value": _round_or_none(row["market_cap"]), "roe": _round_or_none(row["roe"])}
                     for _, row in sector_df.iterrows()
                 ]
             },
@@ -291,14 +336,15 @@ class ScreenerEngine:
         parsed_order = config.sort_order or parsed.sort_order
         parsed_limit = config.limit or parsed.limit or 100
 
-        market = (config.market or "IN").upper()
+        market = resolve_market(config.universe, config.market)
         cache_key = f"{market}|{config.universe}|{parsed.normalized}|{parsed_sort}|{parsed_order}|{parsed_limit}|{config.offset}|{','.join(config.include_scores or [])}"
         if cache_key in self._cache:
             # Shallow copy: callers (e.g. column trimming) must not mutate the cached entry.
             return {**self._cache[cache_key], "execution_time_ms": _elapsed_ms(started)}
 
         data = self._load_data(config.universe, market=market)
-        filtered = self._apply_filter(data, parsed)
+        unavailable = _unavailable_filter_fields(data, parsed.filter_expr)
+        filtered = self._apply_filter(data, parsed, market=market)
         sorted_df = self._sort(filtered, parsed_sort, parsed_order)
         total = int(len(sorted_df))
         paged = sorted_df.iloc[config.offset : config.offset + parsed_limit].copy()
@@ -306,10 +352,10 @@ class ScreenerEngine:
         scores_requested = config.include_scores or ["piotroski", "altman", "greenblatt", "buffett", "multi_factor"]
         rows: list[dict[str, Any]] = []
         for _, row in paged.iterrows():
-            payload = row.to_dict()
+            payload = {key: _json_safe(value) for key, value in row.to_dict().items()}
             if config.include_sparklines:
-                payload["sparkline_price_1y"] = _make_sparkline(str(payload.get("ticker", "X")), _safe_float(payload.get("price", 100.0)))
-                payload["sparkline_revenue_5y"] = _make_sparkline(f"{payload.get('ticker', 'X')}_rev", max(_safe_float(payload.get("revenue_growth", 20.0)), 1.0))
+                payload["sparkline_price_1y"] = _make_sparkline(str(payload.get("ticker", "X")), _safe_float(payload.get("price") or 100.0))
+                payload["sparkline_revenue_5y"] = _make_sparkline(f"{payload.get('ticker', 'X')}_rev", max(_safe_float(payload.get("revenue_growth") or 20.0), 1.0))
             payload["scores"] = compute_many(scores_requested, payload)
             rows.append(payload)
 
@@ -319,6 +365,10 @@ class ScreenerEngine:
             "execution_time_ms": 0,
             "results": rows,
             "viz_data": self._build_viz(sorted_df),
+            "market": market,
+            # Filter fields with no data for any stock in the universe; such a
+            # filter can never match, which the UI explains instead of a bare 0.
+            "unavailable_fields": unavailable,
         }
         self._cache[cache_key] = output
         if len(self._cache) > 256:

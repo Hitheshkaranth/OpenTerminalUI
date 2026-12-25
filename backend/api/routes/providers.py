@@ -182,6 +182,8 @@ def _build_provider_list(probe_results: dict[str, dict[str, Any]], health: dict[
         # Determine status
         if not configured:
             status = "unconfigured"
+            # An unconfigured provider cannot have served data; don't echo a stale/bogus timestamp.
+            last_success_at = None
         elif probe and probe.get("status") == "ok":
             status = "ok"
         elif (probe and probe.get("status") in ("down",)) or (hs_entry and hs_entry.get("available") is False):

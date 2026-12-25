@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { createPortfolioDefinition, listPortfolioDefinitions, type RebalanceFrequency, type WeightingMethod } from "../api/client";
 import { api } from "../api/base";
+import { apiErrorMessage } from "../utils/apiErrorDetail";
 import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
@@ -54,6 +55,7 @@ export function PortfolioLabPage() {
   const [maxWeight, setMaxWeight] = useState(0.25);
   const [cashBuffer, setCashBuffer] = useState(0);
   const [createMessage, setCreateMessage] = useState<string | null>(null);
+  const [createError, setCreateError] = useState(false);
 
   const portfolios = useQuery({
     queryKey: ["portfolio-lab", "portfolios"],
@@ -77,14 +79,7 @@ export function PortfolioLabPage() {
       void queryClient.invalidateQueries({ queryKey: ["portfolio-lab", "portfolios"] });
     },
     onError: (err: unknown) => {
-      let detail = t("Failed to create portfolio");
-      if (typeof err === "object" && err && "response" in err) {
-        const maybeResponse = (err as { response?: { data?: { detail?: string } } }).response;
-        if (maybeResponse?.data?.detail) detail = maybeResponse.data.detail;
-      } else if (err instanceof Error && err.message) {
-        detail = err.message;
-      }
-      setCreateMessage(detail);
+      setCreateMessage(apiErrorMessage(err, t("Failed to create portfolio")));
     },
   });
 
@@ -102,6 +97,12 @@ export function PortfolioLabPage() {
   const onCreate = (event: FormEvent) => {
     event.preventDefault();
     setCreateMessage(null);
+    setCreateError(false);
+    if (!name.trim()) {
+      setCreateError(true);
+      setCreateMessage(t("Name is required"));
+      return;
+    }
     const normalizedStart = normalizeIsoDate(startDate);
     const normalizedEnd = normalizeIsoDate(endDate);
     createMutation.mutate({
@@ -234,7 +235,7 @@ export function PortfolioLabPage() {
                 {createMutation.isPending ? t("Saving...") : t("Create Portfolio")}
               </TerminalButton>
               {createMessage && (
-                <div className={`rounded border px-2 py-1 ${createMutation.isError ? "border-terminal-neg/60 text-terminal-neg" : "border-terminal-pos/60 text-terminal-pos"}`}>
+                <div className={`rounded border px-2 py-1 ${createError || createMutation.isError ? "border-terminal-neg/60 text-terminal-neg" : "border-terminal-pos/60 text-terminal-pos"}`}>
                   {createMessage}
                 </div>
               )}

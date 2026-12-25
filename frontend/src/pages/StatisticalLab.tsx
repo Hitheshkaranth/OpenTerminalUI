@@ -64,7 +64,9 @@ export function StatisticalLab() {
   // --- Forecast State ---
   const [forecastTicker, setForecastTicker] = useState("RELIANCE");
   const [forecastMethod, setForecastMethod] = useState("");
-  const [forecastHorizon, setForecastHorizon] = useState(30);
+  // Raw text so an empty or invalid entry is caught before the request is sent.
+  const [forecastHorizon, setForecastHorizon] = useState("30");
+  const [forecastInputError, setForecastInputError] = useState<string | null>(null);
 
   // --- Coint State ---
   const [cointTickerA, setCointTickerA] = useState("RELIANCE");
@@ -226,13 +228,29 @@ export function StatisticalLab() {
                   <label className="block text-[10px] uppercase text-terminal-muted mb-1">{t("Horizon (Days)")}</label>
                   <input
                     type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={120}
+                    step={1}
                     value={forecastHorizon}
-                    onChange={(e) => setForecastHorizon(parseInt(e.target.value))}
+                    onChange={(e) => {
+                      setForecastHorizon(e.target.value);
+                      setForecastInputError(null);
+                    }}
                     className="w-full bg-terminal-bg border border-terminal-border px-3 py-2 text-xs text-terminal-text focus:border-terminal-accent focus:outline-none"
                   />
                 </div>
                 <button
-                  onClick={() => forecastMutation.mutate({ ticker: forecastTicker, method: forecastMethod, horizon: forecastHorizon })}
+                  onClick={() => {
+                    const horizon = Number(forecastHorizon.trim());
+                    if (!forecastHorizon.trim() || !Number.isInteger(horizon) || horizon < 1 || horizon > 120) {
+                      forecastMutation.reset();
+                      setForecastInputError(t("Horizon must be a whole number between 1 and 120"));
+                      return;
+                    }
+                    setForecastInputError(null);
+                    forecastMutation.mutate({ ticker: forecastTicker, method: forecastMethod, horizon });
+                  }}
                   disabled={forecastMutation.isPending}
                   className="flex items-center justify-center bg-terminal-accent px-4 py-2 text-xs font-bold uppercase text-black hover:bg-terminal-accent/80 disabled:opacity-50"
                 >
@@ -242,6 +260,12 @@ export function StatisticalLab() {
               </div>
             </TerminalPanel>
 
+            {forecastInputError ? (
+              <div role="alert" className="mb-4 flex items-center rounded border border-terminal-neg/50 bg-terminal-neg/10 p-3 text-xs text-terminal-neg">
+                <AlertCircle className="mr-2 h-4 w-4 shrink-0" />
+                <span>{forecastInputError}</span>
+              </div>
+            ) : null}
             {renderError(forecastMutation)}
 
             {forecastMutation.data ? (

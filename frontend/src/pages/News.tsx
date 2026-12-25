@@ -35,6 +35,12 @@ import { formatDateTime as fmtDateTime, formatTime as fmtTime } from "../i18n/fo
 type SentimentLabel = "Bullish" | "Bearish" | "Neutral";
 type PeriodOption = 1 | 3 | 7 | 14 | 30;
 type SourceMode = "by_ticker" | "search" | "latest" | "failed";
+const NEWS_SOURCE_MODE_LABELS: Record<SourceMode, string> = {
+  by_ticker: "By ticker",
+  search: "Search",
+  latest: "Latest",
+  failed: "Failed",
+};
 
 type UiNewsItem = {
   id: string;
@@ -464,7 +470,7 @@ export function NewsPage() {
                   : t("Sentiment-scored {region} market headlines, refreshed live. Switch the market in the header to change the region.", { region: t(REGION_LABEL[region]) })}
               </p>
               <div className="mt-2 text-[10px] text-terminal-muted">
-                {t("Source:")} {newsQuery.data?.sourceMode || "-"} {newsQuery.data?.searchTerm ? `(${newsQuery.data.searchTerm})` : ""} | {t("Refreshed:")} {fmtTime(new Date(lastRefreshMs))}
+                {t("Source:")} {newsQuery.data?.sourceMode ? t(NEWS_SOURCE_MODE_LABELS[newsQuery.data.sourceMode]) : "-"} {newsQuery.data?.searchTerm ? `(${newsQuery.data.searchTerm})` : ""} | {t("Refreshed:")} {fmtTime(new Date(lastRefreshMs))}
               </div>
             </div>
 

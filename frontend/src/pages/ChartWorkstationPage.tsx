@@ -40,6 +40,7 @@ import { shouldDefaultExtendedHoursOn } from "../shared/chart/candlePresentation
 import { fetchChartData } from "../services/chartDataService";
 import type { ChartPoint } from "../types";
 import { useStockStore } from "../store/stockStore";
+import { useSettingsStore } from "../store/settingsStore";
 import { SavedViewsControl } from "../components/savedViews/SavedViewsControl";
 import {
   LEGACY_WORKSTATION_STORE_KEY,
@@ -504,18 +505,43 @@ function focusLayoutSelector() {
   btn?.focus();
 }
 
+/**
+ * Symbol + market for the 4-TF preset: the active pane's instrument, otherwise the globally
+ * selected symbol with the market it actually trades on. Never a hardcoded ticker.
+ */
+export function resolvePresetInstrument(
+  active: Pick<ChartSlot, "ticker" | "market" | "companyName"> | null | undefined,
+): { ticker: string | null; market: SlotMarket; companyName: string | null } {
+  const settings = useSettingsStore.getState();
+  const fallbackMarket: SlotMarket = settings.selectedCountry === "US" ? "US" : "IN";
+  if (active?.ticker) {
+    return { ticker: active.ticker, market: active.market || fallbackMarket, companyName: active.companyName ?? null };
+  }
+  const stockState = useStockStore.getState();
+  const ticker = (stockState.ticker || "").trim().toUpperCase() || null;
+  if (!ticker) return { ticker: null, market: active?.market || fallbackMarket, companyName: null };
+  const snapshot = stockState.stock;
+  const snapshotMatches = snapshot && String(snapshot.ticker || "").toUpperCase() === ticker;
+  const country = snapshotMatches ? String(snapshot?.country_code || "").toUpperCase() : "";
+  let market: SlotMarket = fallbackMarket;
+  if (country === "IN" || stockState.exchange === "NSE" || stockState.exchange === "BSE") market = "IN";
+  else if (country === "US" || stockState.exchange === "NASDAQ" || stockState.exchange === "NYSE") market = "US";
+  else if (country) market = "US";
+  const companyName = snapshotMatches ? snapshot?.company_name ?? null : null;
+  return { ticker, market, companyName };
+}
+
 function applyMultiTimeframePreset() {
   const state = useChartWorkstationStore.getState();
   const active = state.slots.find((s) => s.id === state.activeSlotId) || state.slots[0];
-  const symbol = active?.ticker || "AAPL";
-  const market = active?.market || "US";
+  const { ticker: symbol, market, companyName } = resolvePresetInstrument(active);
   const nextSlots = [...state.slots];
   while (nextSlots.length < 4) {
     const id = Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
     nextSlots.push({
       id,
       ticker: symbol,
-      companyName: active?.companyName ?? null,
+      companyName,
       market,
       timeframe: "1D",
       chartType: "candle",
@@ -525,7 +551,18 @@ function applyMultiTimeframePreset() {
     });
   }
   const tfs: ChartSlotTimeframe[] = ["1D", "1h", "15m", "5m"];
-  const patched = nextSlots.map((slot, idx) => (idx < 4 ? { ...slot, ticker: symbol, market, timeframe: tfs[idx] } : slot));
+  const patched = nextSlots.map((slot, idx) =>
+    idx < 4
+      ? {
+        ...slot,
+        ticker: symbol,
+        companyName: symbol ? companyName ?? slot.companyName ?? null : null,
+        market,
+        timeframe: tfs[idx],
+        extendedHours: { ...slot.extendedHours, enabled: market === "US" },
+      }
+      : slot,
+  );
   useChartWorkstationStore.setState({
     slots: patched,
     activeSlotId: patched[0]?.id ?? null,
@@ -2363,8 +2400,8 @@ export function ChartWorkstationPage() {
           </div>
         </div>
 
-        {/* Grid Area */}
-        <div className="relative flex-1 min-h-0 pb-16 md:pb-0">
+        {/* Grid Area: keep a usable minimum height so the shell controls can never squeeze the charts to 0px. */}
+        <div className="relative flex-1 min-h-[min(60dvh,28rem)] pb-16 md:pb-0" data-testid="chart-grid-area">
           <ChartGridContainer slotCount={visibleSlots.length} template={gridTemplate}>
             {visibleSlots.map((slot) => (
               <ChartPanel

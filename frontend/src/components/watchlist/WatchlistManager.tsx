@@ -25,6 +25,7 @@ import { TerminalCombobox } from "../terminal/TerminalCombobox";
 import { SymbolContextMenu } from "../common/SymbolContextMenu";
 import { WatchlistImportPanel } from "./WatchlistImportPanel";
 import { useT } from "../../i18n";
+import { extractApiErrorMessage } from "../../api/base";
 
 const PULL_THRESHOLD = 30;
 const RELEASE_THRESHOLD = 70;
@@ -56,6 +57,7 @@ export function WatchlistManager() {
   const ticksByToken = useQuotesStore(s => s.ticksByToken);
 
   const [activeWlId, setActiveWlId] = useState<string | null>(null);
+  const [wlNotice, setWlNotice] = useState<string | null>(null);
   const [viewMode, setViewByMode] = useState<"table" | "heatmap" | "review">(() => searchParams.get("view") === "review" ? "review" : searchParams.get("view") === "heatmap" ? "heatmap" : "table");
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(searchParams.get("symbol")?.toUpperCase() || null);
   const [listFilter, setListFilter] = useState("");
@@ -211,17 +213,34 @@ export function WatchlistManager() {
       setActiveWlId(data.id);
       setIsCreating(false);
       setNewWlName("");
-    }
+      setWlNotice(null);
+    },
+    onError: (error) => setWlNotice(extractApiErrorMessage(error, t("The watchlist could not be created."))),
   });
+  const submitNewWatchlist = () => {
+    if (importPending) return;
+    const name = newWlName.trim();
+    if (!name) {
+      setWlNotice(t("Enter a name for the watchlist."));
+      return;
+    }
+    setWlNotice(null);
+    createMut.mutate(name);
+  };
 
   const deleteMut = useMutation({
     mutationFn: deleteWatchlist,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["watchlists"] })
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["watchlists"] }),
+    onError: (error) => setWlNotice(extractApiErrorMessage(error, t("The watchlist could not be deleted."))),
   });
 
   const addSymbolMut = useMutation({
     mutationFn: ({ id, symbols }: { id: string, symbols: string[] }) => addWatchlistSymbols(id, symbols),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["watchlists"] })
+    onSuccess: () => {
+      setWlNotice(null);
+      return queryClient.invalidateQueries({ queryKey: ["watchlists"] });
+    },
+    onError: (error) => setWlNotice(extractApiErrorMessage(error, t("The symbol could not be added."))),
   });
 
   const removeSymbolMut = useMutation({
@@ -233,16 +252,43 @@ export function WatchlistManager() {
 
   // Add the typed ticker: an exact search match wins, else the top result. Only symbols
   // the search endpoint returned are added, so typos never land in the watchlist.
+  // Enter pressed while the (slow) search is still running is remembered and resolved
+  // when its results arrive, so the user always gets an add or a "not found" message.
+  const pendingAdd = useRef<string | null>(null);
+  const resolveAdd = async (typed: string, results: typeof tickerResults) => {
+    if (!activeWl) return;
+    const listId = activeWl.id;
+    const pick = results.find((r) => String(r.ticker).toUpperCase() === typed) ?? results[0];
+    const notFound = () => setWlNotice(t("No symbol found for {symbol}.", { symbol: typed }));
+    if (!pick) {
+      notFound();
+      return;
+    }
+    // The search echoes any typed ticker back with no metadata; only add it if it has a quote.
+    const unverified = !pick.name || String(pick.name).toUpperCase() === String(pick.ticker).toUpperCase();
+    if (unverified) {
+      const check = await fetchQuotesBatch([pick.ticker], selectedMarket).catch(() => null);
+      if (!check?.quotes?.length) {
+        notFound();
+        return;
+      }
+    }
+    setWlNotice(null);
+    addSymbolMut.mutate({ id: listId, symbols: [pick.ticker] });
+    setSearchQuery("");
+    setIsTickerSearchOpen(false);
+  };
   const addFromSearch = () => {
     if (!activeWl || importPending) return;
     const typed = searchQuery.trim().toUpperCase();
+    if (!typed) return;
     // Results still belong to an earlier query while the debounced search is in flight.
-    if (resultsQuery.trim().toUpperCase() !== typed) return;
-    const pick = tickerResults.find((r) => String(r.ticker).toUpperCase() === typed) ?? tickerResults[0];
-    if (!pick) return;
-    addSymbolMut.mutate({ id: activeWl.id, symbols: [pick.ticker] });
-    setSearchQuery("");
-    setIsTickerSearchOpen(false);
+    if (resultsQuery.trim().toUpperCase() !== typed || isSearching) {
+      pendingAdd.current = typed;
+      setWlNotice(null);
+      return;
+    }
+    void resolveAdd(typed, tickerResults);
   };
 
   // Search logic
@@ -255,11 +301,23 @@ export function WatchlistManager() {
         const results = await searchSymbols(searchQuery, selectedMarket === "NASDAQ" ? "NASDAQ" : "NSE");
         // Drop responses for a query the user has already typed past.
         if (!cancelled) {
-          setTickerResults(results.slice(0, 10));
+          const top = results.slice(0, 10);
+          setTickerResults(top);
           setResultsQuery(searchQuery);
+          if (pendingAdd.current && pendingAdd.current === searchQuery.trim().toUpperCase()) {
+            pendingAdd.current = null;
+            void resolveAdd(searchQuery.trim().toUpperCase(), top);
+          }
         }
       } catch {
-        if (!cancelled) setTickerResults([]);
+        if (!cancelled) {
+          setTickerResults([]);
+          setResultsQuery(searchQuery);
+          if (pendingAdd.current) {
+            pendingAdd.current = null;
+            setWlNotice(t("Symbol search failed. Try again."));
+          }
+        }
       } finally {
         if (!cancelled) setIsSearching(false);
       }
@@ -342,12 +400,13 @@ export function WatchlistManager() {
                 placeholder={t("Name...")}
                 value={newWlName}
                 onChange={e => setNewWlName(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && !importPending && createMut.mutate(newWlName)}
+                onKeyDown={e => { if (e.key === 'Enter') submitNewWatchlist(); }}
               />
               <div className="mt-2 flex gap-2">
-                <TerminalButton size="sm" variant="accent" disabled={importPending} onClick={() => createMut.mutate(newWlName)}>{t("SAVE")}</TerminalButton>
-                <TerminalButton size="sm" onClick={() => setIsCreating(false)}>{t("CANCEL")}</TerminalButton>
+                <TerminalButton size="sm" variant="accent" disabled={importPending || createMut.isPending} onClick={submitNewWatchlist}>{t("SAVE")}</TerminalButton>
+                <TerminalButton size="sm" onClick={() => { setIsCreating(false); setWlNotice(null); }}>{t("CANCEL")}</TerminalButton>
               </div>
+              {wlNotice && <p role="alert" className="mt-2 text-[11px] text-terminal-neg" data-testid="watchlist-create-error">{wlNotice}</p>}
             </div>
           )}
 
@@ -368,7 +427,7 @@ export function WatchlistManager() {
               </button>
               <button
                 disabled={importPending}
-                onClick={(e) => { e.stopPropagation(); if(confirm(t('Delete?'))) deleteMut.mutate(wl.id); }}
+                onClick={(e) => { e.stopPropagation(); if (confirm(t("Delete watchlist {name}?", { name: wl.name }))) deleteMut.mutate(wl.id); }}
                 className="mr-2 text-terminal-neg opacity-0 hover:text-red-400 group-hover:opacity-100 focus:opacity-100"
                 aria-label={t("Delete watchlist {name}", { name: wl.name })}
               >
@@ -388,7 +447,7 @@ export function WatchlistManager() {
               <>
                 <h1 className="text-sm font-bold uppercase text-terminal-accent">{activeWl.name}</h1>
                 <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-0.5 text-[10px] uppercase text-terminal-muted" data-testid="watchlist-route-status">
-                  {quoteMarketsLabel} {connectionState}
+                  {quoteMarketsLabel} {t(connectionState)}
                 </div>
                 <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-0.5 text-[10px] uppercase text-terminal-muted">
                   {t("{count} symbols", { count: activeWl.symbols.length })}
@@ -479,6 +538,13 @@ export function WatchlistManager() {
             </TerminalButton>
           </div>
         </header>
+
+        {wlNotice && !isCreating && (
+          <div role="alert" className="flex items-center justify-between gap-2 border-b border-terminal-border bg-terminal-neg/10 px-4 py-1.5 text-xs text-terminal-neg" data-testid="watchlist-notice">
+            <span>{wlNotice}</span>
+            <button type="button" className="text-terminal-muted hover:text-terminal-text" onClick={() => setWlNotice(null)} aria-label={t("Dismiss")}>×</button>
+          </div>
+        )}
 
         {/* Scrollable body — div.space-y-3.p-4 always present for touch-event targeting */}
         <div className="flex-1 overflow-auto">

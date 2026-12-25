@@ -29,6 +29,16 @@ import { useStockStore } from "../../store/stockStore";
 import { AIQueryResult } from "../../types";
 import { useT } from "../../i18n";
 
+/**
+ * Symbol search echoes an unknown query back as a ticker whose name is the
+ * query itself ("HEATMAP" / "HEATMAP"); only a match with a real name counts.
+ */
+function isVerifiedSymbolMatch(item: { ticker?: string | null; name?: string | null }, symbol: string): boolean {
+  const ticker = String(item.ticker || "").trim().toUpperCase();
+  const name = String(item.name || "").trim().toUpperCase();
+  return ticker === symbol && Boolean(name) && name !== ticker;
+}
+
 type Props = {
   onExecute: (command: string) => Promise<CommandExecutionResult> | CommandExecutionResult;
 };
@@ -162,6 +172,8 @@ export function CommandBar({ onExecute }: Props) {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [instrumentCache, setInstrumentCache] = useState<SearchSymbolItem[]>(() => (typeof window !== "undefined" ? readJson<SearchSymbolItem[]>(INSTRUMENT_CACHE_KEY, []) : []));
   const [isOpen, setIsOpen] = useState(false);
+  // Shown under the bar when Enter could not be resolved (unknown symbol/word).
+  const [notice, setNotice] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const lastFocusedElementRef = useRef<HTMLElement | null>(null);
@@ -376,7 +388,15 @@ export function CommandBar({ onExecute }: Props) {
     const q = value.trim();
     const items: Array<CommandSuggestion & { score: number }> = [];
     const disambiguationOptions = q ? buildAssetDisambiguationOptions(q, searchUniverse) : [];
-    const tickerHints = q ? buildTickerCommandHints(q) : [];
+    const firstToken = (q.split(/\s+/)[0] || "").toUpperCase();
+    // Only offer "<SYM> FA / CH / NEWS" shortcuts for a symbol we actually know;
+    // otherwise any word ("WHAT", "HEATMAP") would be turned into a fake ticker.
+    const knownSymbol =
+      Boolean(firstToken) &&
+      (searchUniverse.some((item) => isVerifiedSymbolMatch(item, firstToken)) ||
+        recentSecurities.some((item) => item.symbol.toUpperCase() === firstToken));
+    const tickerHints = q && knownSymbol ? buildTickerCommandHints(q) : [];
+    const isQuestion = Boolean(q) && q.includes(" ") && parseCommand(q).kind === "natural-language";
 
     if (reverseSearchOpen) {
       if (q) {
@@ -424,6 +444,17 @@ export function CommandBar({ onExecute }: Props) {
           price: security.lastPrice ?? null,
           score: 600 - idx,
         });
+      });
+    }
+
+    if (isQuestion) {
+      items.push({
+        kind: "hint",
+        key: "ask-ai",
+        title: t("Ask AI"),
+        subtitle: "Send this question to the AI assistant",
+        command: q,
+        score: 5000,
       });
     }
 
@@ -581,6 +612,7 @@ export function CommandBar({ onExecute }: Props) {
   useEffect(() => {
     setSelectedIndex(0);
     selectedIndexRef.current = 0;
+    setNotice(null);
   }, [value, reverseSearchOpen]);
 
   const commitHistory = (cmd: string) => {
@@ -644,6 +676,16 @@ export function CommandBar({ onExecute }: Props) {
     }
   };
 
+  const isKnownSymbol = async (symbol: string): Promise<boolean> => {
+    const upper = symbol.trim().toUpperCase();
+    const matches = (item: SearchSymbolItem) => isVerifiedSymbolMatch(item, upper);
+    if (searchUniverse.some(matches) || recentSecurities.some((item) => item.symbol.toUpperCase() === upper)) return true;
+    const settled = await Promise.allSettled([searchSymbols(upper, selectedMarket), fetchCryptoSearch(upper)]);
+    // If search itself is unavailable, do not block navigation on it.
+    if (settled.every((r) => r.status === "rejected")) return true;
+    return settled.some((r) => r.status === "fulfilled" && Array.isArray(r.value) && r.value.some(matches));
+  };
+
   const submitCommand = async (rawCommand?: string) => {
     const command = (rawCommand ?? value).trim();
     if (!command) return;
@@ -655,6 +697,16 @@ export function CommandBar({ onExecute }: Props) {
       setPreview(null);
       commitHistory(command);
       return;
+    }
+
+    setNotice(null);
+    if (parsed.kind === "ticker" || parsed.kind === "ticker-function") {
+      const known = await isKnownSymbol(parsed.ticker);
+      if (!known) {
+        setNotice(t("No symbol or command matches \"{query}\".", { query: parsed.ticker }));
+        triggerFlash("error");
+        return;
+      }
     }
 
     setLoading(true);
@@ -972,6 +1024,12 @@ export function CommandBar({ onExecute }: Props) {
         </div>
       )}
 
+      {notice ? (
+        <div role="status" className="mt-1 px-1 text-[11px] text-terminal-warn">
+          {notice}
+        </div>
+      ) : null}
+
       {isOpen && (suggestions.length > 0 || searchingTickers) ? (
         <div id="command-bar-suggestions" role="listbox" aria-label={t("Command suggestions")} className="absolute left-3 right-3 top-[calc(100%-2px)] z-50 mt-1 overflow-hidden rounded-sm border border-terminal-border bg-[#0F141B] shadow-2xl">
           <div className="flex items-center justify-between border-b border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
@@ -1008,7 +1066,7 @@ export function CommandBar({ onExecute }: Props) {
                         : "border-sky-500/30 text-sky-400"
                   }`}
                 >
-                  {t(item.kind === "function" ? "FN" : item.kind === "hint" ? "FUNC" : item.kind === "disambiguation" ? "ASSET" : item.kind === "recent" ? "HIST" : "SYM")}
+                  {t(item.key === "ask-ai" ? "AI" : item.kind === "function" ? "FN" : item.kind === "hint" ? "FUNC" : item.kind === "disambiguation" ? "ASSET" : item.kind === "recent" ? "HIST" : "SYM")}
                 </span>
                 <span className="min-w-0">
                 <span className="block truncate ot-type-data text-xs text-terminal-text">{item.title}</span>

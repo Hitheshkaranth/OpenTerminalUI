@@ -57,3 +57,27 @@ async def get_one(hid: str, current_user: User = Depends(get_current_user)) -> d
 @router.post("/hypotheses/{hid}/run")
 async def run_saved(hid: str, current_user: User = Depends(get_current_user)) -> dict:
     return await run_hypothesis(hid, str(current_user.id))
+
+
+@router.delete("/hypotheses/{hid}")
+async def delete_saved(hid: str, current_user: User = Depends(get_current_user)) -> dict:
+    """Delete one of the caller's saved hypotheses and its persisted runs."""
+    from backend.research_autopilot import service
+    from backend.research_autopilot.models import ResearchAutopilotHypothesis, ResearchAutopilotRun
+
+    db = service._db_session()
+    try:
+        row = (
+            db.query(ResearchAutopilotHypothesis)
+            .filter(ResearchAutopilotHypothesis.id == hid, ResearchAutopilotHypothesis.user_id == str(current_user.id))
+            .first()
+        )
+        if row is None:
+            raise HTTPException(status_code=404, detail="hypothesis not found")
+        # SQLite does not enforce ON DELETE CASCADE by default, so drop the runs explicitly.
+        db.query(ResearchAutopilotRun).filter(ResearchAutopilotRun.hypothesis_id == row.id).delete(synchronize_session=False)
+        db.delete(row)
+        db.commit()
+        return {"deleted": hid}
+    finally:
+        service._close_db(db)

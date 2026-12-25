@@ -57,7 +57,7 @@ export function QuickAccessBar() {
           </Link>
         ))}
         {recent.length ? <History size={12} aria-label={t("Recent tools")} className="ml-3 mr-1 shrink-0" /> : null}
-        {recent.map((item) => <Link key={item.id} to={item.to} className={linkClass} title={`Recently visited: ${t(item.label)}`}>{t(item.label)}</Link>)}
+        {recent.map((item) => <Link key={item.id} to={item.to} className={linkClass} title={t("Recently visited: {tool}", { tool: t(item.label) })}>{t(item.label)}</Link>)}
         {!pinned.length && !recent.length ? <span className="whitespace-nowrap px-2 text-xs">{t("Pin the tools you use most.")}</span> : null}
       </div>
       {current ? (

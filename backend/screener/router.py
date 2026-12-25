@@ -16,7 +16,7 @@ from backend.services.materialized_store import TABLE_NAME, load_screener_df, up
 from backend.shared.db import engine
 from sqlalchemy import text
 
-from .engine import RunConfig, ScreenerEngine, _load_universe_symbols
+from .engine import RunConfig, ScreenerEngine, _load_universe_symbols, resolve_market
 from .export import to_csv_bytes, to_pdf_bytes, to_xlsx_bytes
 from .fields import list_fields
 from .models import compute_many
@@ -106,7 +106,7 @@ def _run_screen_impl(payload: ScreenerRunRequest) -> dict[str, Any]:
             RunConfig(
                 query=query,
                 universe=payload.universe,
-                market=payload.market.upper(),
+                market=resolve_market(payload.universe, payload.market),
                 sort_by=sort_by,
                 sort_order=sort_order,
                 limit=payload.limit,
@@ -132,7 +132,7 @@ def _run_screen_impl(payload: ScreenerRunRequest) -> dict[str, Any]:
 
 
 async def _hydrate_missing_universe_rows(universe: str, market: str = "IN", refresh_cap: int = 60) -> int:
-    market = market.upper()
+    market = resolve_market(universe, market)
     symbols = _load_universe_symbols(universe, market=market)
     if not symbols:
         return 0

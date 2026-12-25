@@ -9,7 +9,8 @@ import type {
 export async function fetchAlerts(): Promise<AlertRule[]> {
   try {
     const { data } = await api.get<{ alerts: AlertRule[] }>("/alerts");
-    return Array.isArray(data?.alerts) ? data.alerts : [];
+    // Deleted rules are soft-deleted server-side; never list them as live rules.
+    return Array.isArray(data?.alerts) ? data.alerts.filter((row) => (row?.status || "active") !== "deleted") : [];
   } catch (e) {
     console.error("fetchAlerts failed", e);
     return [];

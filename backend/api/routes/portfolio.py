@@ -3,9 +3,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -42,11 +42,37 @@ def _holding_currency(snapshot: dict, classification: dict) -> str | None:
     return _COUNTRY_CURRENCY.get(country)
 
 
+def _validate_buy_date(value: str) -> str:
+    text = str(value or "").strip()
+    if not _DATE_RE.match(text):
+        raise ValueError("buy_date must be YYYY-MM-DD")
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError:
+        raise ValueError("buy_date must be a real calendar date") from None
+    # Allow one day of slack for users east of UTC entering "today".
+    if parsed > date.today() + timedelta(days=1):
+        raise ValueError("buy_date cannot be in the future")
+    return text
+
+
 class HoldingCreate(BaseModel):
-    ticker: str
+    ticker: str = Field(min_length=1)
     quantity: float = Field(gt=0)
     avg_buy_price: float = Field(gt=0)
     buy_date: str
+
+    @field_validator("ticker")
+    @classmethod
+    def _ticker_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("ticker is required")
+        return value
+
+    @field_validator("buy_date")
+    @classmethod
+    def _buy_date_valid(cls, value: str) -> str:
+        return _validate_buy_date(value)
 
 
 class WatchlistCreate(BaseModel):
@@ -117,6 +143,9 @@ async def get_portfolio(
     rows: list[dict[str, object]] = []
     total_cost = 0.0
     total_value = 0.0
+    # P&L only compares holdings that have a live price; unpriced ones stay out of it.
+    priced_cost = 0.0
+    unpriced_count = 0
     # Holdings are priced in their own market's currency. Track totals per currency so a
     # mixed USD/INR book is never summed into one meaningless number.
     by_currency: dict[str, dict[str, float]] = {}
@@ -126,17 +155,22 @@ async def get_portfolio(
         snapshot = await snapshot_tasks[h.id]
         classification = snapshot.get("_classification") if isinstance(snapshot.get("_classification"), dict) else {}
         raw_price = snapshot.get("current_price")
-        price = float(raw_price) if isinstance(raw_price, (int, float)) else None
+        # A missing or non-positive quote means "price unavailable", never a real 0 value.
+        price = float(raw_price) if isinstance(raw_price, (int, float)) and float(raw_price) > 0 else None
         sector = str(snapshot.get("sector") or "").strip() or None
         current_value = float(h.quantity) * float(price) if isinstance(price, (int, float)) else None
         if current_value is not None:
             total_value += current_value
+            priced_cost += cost
+        else:
+            unpriced_count += 1
         currency = _holding_currency(snapshot, classification)
         if currency:
-            bucket = by_currency.setdefault(currency, {"total_cost": 0.0, "total_value": 0.0})
+            bucket = by_currency.setdefault(currency, {"total_cost": 0.0, "total_value": 0.0, "priced_cost": 0.0})
             bucket["total_cost"] += cost
             if current_value is not None:
                 bucket["total_value"] += current_value
+                bucket["priced_cost"] += cost
         rows.append(
             {
                 "id": h.id,
@@ -161,7 +195,7 @@ async def get_portfolio(
         ccy: {
             "total_cost": t["total_cost"],
             "total_value": t["total_value"] if t["total_value"] > 0 else None,
-            "overall_pnl": (t["total_value"] - t["total_cost"]) if t["total_value"] > 0 else None,
+            "overall_pnl": (t["total_value"] - t["priced_cost"]) if t["total_value"] > 0 else None,
         }
         for ccy, t in sorted(by_currency.items())
     }
@@ -176,10 +210,12 @@ async def get_portfolio(
                 "currency": None,
                 "mixed_currency": True,
                 "totals_by_currency": totals_by_currency,
+                "priced_cost": None,
+                "unpriced_count": unpriced_count,
             },
         }
 
-    overall_pnl = total_value - total_cost if total_value > 0 else None
+    overall_pnl = total_value - priced_cost if total_value > 0 else None
     return {
         "items": rows,
         "summary": {
@@ -189,6 +225,8 @@ async def get_portfolio(
             "currency": next(iter(totals_by_currency), None),
             "mixed_currency": False,
             "totals_by_currency": totals_by_currency,
+            "priced_cost": priced_cost,
+            "unpriced_count": unpriced_count,
         },
     }
 

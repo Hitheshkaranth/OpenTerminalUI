@@ -12,6 +12,11 @@ import type {
   ChartBatchSource,
 } from "./types";
 
+export function currencyForMarket(market: string | undefined | null): string {
+  const code = String(market || "").toUpperCase();
+  return code === "NSE" || code === "BSE" ? "INR" : "USD";
+}
+
 export async function getHistory(
   symbol: string,
   market: string,
@@ -32,7 +37,9 @@ export async function getHistory(
       return {
         ticker: symbol.toUpperCase(),
         interval,
-        currency: market.toUpperCase() === "NSE" || market.toUpperCase() === "BSE" ? "INR" : "USD",
+        // Prefer the market the backend resolved the symbol to; the desk market is only a hint
+        // (RELIANCE on a US desk still trades in INR).
+        currency: currencyForMarket(unified.market_hint || market),
         data: (Array.isArray(unified.data) ? unified.data : []).map((row) => ({
           t: Math.floor(Number(row.t) / 1000),
           o: Number(row.o),

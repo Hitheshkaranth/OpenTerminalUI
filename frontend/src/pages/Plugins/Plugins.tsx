@@ -40,7 +40,12 @@ export function PluginsPage() {
                   <button
                     className={`rounded border px-2 py-1 ${row.enabled ? "border-terminal-pos text-terminal-pos" : "border-terminal-border text-terminal-muted"}`}
                     onClick={async () => {
-                      await setPluginEnabled(row.id, !row.enabled);
+                      try {
+                        await setPluginEnabled(row.id, !row.enabled);
+                      } catch {
+                        setError(t("Failed to update plugin"));
+                        return;
+                      }
                       await load();
                     }}
                   >
@@ -49,7 +54,12 @@ export function PluginsPage() {
                   <button
                     className="rounded border border-terminal-border px-2 py-1 text-terminal-muted"
                     onClick={async () => {
-                      await reloadPlugin(row.id);
+                      try {
+                        await reloadPlugin(row.id);
+                      } catch {
+                        setError(t("Failed to reload plugin"));
+                        return;
+                      }
                       await load();
                     }}
                   >

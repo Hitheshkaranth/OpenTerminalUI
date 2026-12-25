@@ -24,6 +24,7 @@ import { api } from "../api/base";
 import { RobustnessPanel } from "../components/modellab/RobustnessPanel";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useT } from "../i18n";
+import { openTearSheet as openAuthedTearSheet } from "../lib/openTearSheet";
 
 type ReportTab = "summary" | "robustness";
 type MonteCarloJob = {
@@ -152,7 +153,7 @@ export function ModelLabRunReportPage() {
 
   const openTearSheet = () => {
     if (!runId) return;
-    window.open(`/api/reports/tearsheets/model-lab/${encodeURIComponent(runId)}?download=false`, "_blank", "noopener,noreferrer");
+    void openAuthedTearSheet("model-lab", runId, t);
   };
 
   if (!runId) return <div className="p-3 text-sm text-terminal-neg">{t("Missing run id.")}</div>;

@@ -14,6 +14,31 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="block space-y-1 text-xs text-terminal-text"><span>{label}</span>{children}</label>;
 }
 
+/** Default order symbol for a portfolio currency: NSE for INR books, a US listing for USD books. */
+export function defaultPaperSymbol(currency: string): string | null {
+  if (currency === "INR") return "NSE:RELIANCE";
+  if (currency === "USD") return "AAPL";
+  return null;
+}
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  pending: "Pending", filled: "Filled", rejected: "Rejected", cancelled: "Cancelled", canceled: "Cancelled",
+  partially_filled: "Partially filled", expired: "Expired",
+};
+export function paperOrderStatusLabel(status: string, tx: (key: string, en: string) => string): string {
+  const label = ORDER_STATUS_LABELS[String(status || "").toLowerCase()];
+  return label ? tx(`${label} (order status)`, label) : status;
+}
+export function paperOrderTypeLabel(orderType: string, t: Translate, tx: (key: string, en: string) => string): string {
+  switch (String(orderType || "").toLowerCase()) {
+    case "market": return tx("Market (order type)", "Market");
+    case "limit": return t("Limit");
+    case "sl": return t("Stop trigger");
+    default: return orderType;
+  }
+}
+
 export function PaperTradingPage() {
   const t = useT();
   // Context-specific keys whose English text differs from the key; falls back to `en` when untranslated.
@@ -28,6 +53,8 @@ export function PaperTradingPage() {
   const [capital, setCapital] = useState("100000");
   const [baseCurrency, setBaseCurrency] = useState("INR");
   const [symbol, setSymbol] = useState("NSE:RELIANCE");
+  // Until the user types a symbol, the default follows the selected portfolio's currency.
+  const symbolTouched = useRef(false);
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [orderType, setOrderType] = useState<"market" | "limit" | "sl">("market");
   const [quantity, setQuantity] = useState("1");
@@ -88,6 +115,11 @@ export function PaperTradingPage() {
   }
   const selected = portfolios.find((item) => item.id === selectedPortfolioId);
   const currency = selected?.base_currency || "INR";
+  useEffect(() => {
+    if (symbolTouched.current) return;
+    const fallback = defaultPaperSymbol(currency);
+    if (fallback) setSymbol(fallback);
+  }, [currency]);
   function money(value: number | null | undefined) {
     return typeof value === "number" && Number.isFinite(value)
       ? `${currency} ${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : t("Unavailable");
@@ -135,7 +167,7 @@ export function PaperTradingPage() {
         await refreshAfterWrite(id);
       }); }}>
         <fieldset disabled={writing || !selected || loadingDetails || detailsError} className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label={t("Symbol")}><input className={inputClass} required value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase())} /></Field>
+          <Field label={t("Symbol")}><input className={inputClass} required value={symbol} onChange={(e) => { symbolTouched.current = true; setSymbol(e.target.value.toUpperCase()); }} /></Field>
           <Field label={t("Side")}><select className={inputClass} value={side} onChange={(e) => setSide(e.target.value as "buy" | "sell")}><option value="buy">{t("Buy")}</option><option value="sell">{t("Sell")}</option></select></Field>
           <Field label={t("Order type")}><select className={inputClass} value={orderType} onChange={(e) => setOrderType(e.target.value as typeof orderType)}><option value="market">{tx("Market (order type)", "Market")}</option><option value="limit">{t("Limit")}</option><option value="sl">{t("Stop trigger")}</option></select></Field>
           <Field label={t("Quantity")}><input className={inputClass} type="number" required min="0.000001" step="any" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></Field>
@@ -161,7 +193,7 @@ export function PaperTradingPage() {
       </section>
       <section className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs"><h2 className="mb-2 text-sm font-semibold">{t("Recent orders")}</h2>
         {!detailsError && orders.slice(0, 12).map((item) => <div key={item.id} className="space-y-2 border-b border-terminal-border py-2">
-          <p>{item.symbol} {item.side.toUpperCase()} {item.quantity} {item.order_type} · {item.status}</p>
+          <p>{item.symbol} {item.side.toUpperCase()} {item.quantity} {paperOrderTypeLabel(item.order_type, t, tx)} · {paperOrderStatusLabel(item.status, tx)}</p>
           {item.risk_rejection && <p className="text-terminal-neg">{t("Risk check: {reason}", { reason: item.risk_rejection })}</p>}
           {item.status === "pending" && <button className={buttonClass} disabled={writing} aria-label={t("Cancel pending order {symbol} {id}", { symbol: item.symbol, id: item.id })}
             onClick={() => { const id = selectedPortfolioId; void write(async () => { await cancelPaperOrder(item.id); if (mounted.current) setNotice(t("Pending order cancelled. Reserved capacity released.")); await refreshAfterWrite(id); }); }}>{t("Cancel pending order")}</button>}

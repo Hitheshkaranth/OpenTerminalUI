@@ -214,6 +214,31 @@ def oms_orders(
     }
 
 
+@router.get("/oms/restricted")
+def oms_restricted_list(
+    include_inactive: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """List restricted symbols so they can be reviewed and lifted from the UI."""
+    query = db.query(RestrictedListORM)
+    if not include_inactive:
+        query = query.filter(RestrictedListORM.active.is_(True))
+    rows = query.order_by(RestrictedListORM.symbol.asc()).all()
+    return {
+        "items": [
+            {
+                "id": row.id,
+                "symbol": row.symbol,
+                "reason": row.reason,
+                "active": bool(row.active),
+                "created_at": row.created_at.isoformat() if row.created_at else None,
+            }
+            for row in rows
+        ]
+    }
+
+
 @router.post("/oms/restricted")
 def oms_restricted(
     payload: RestrictedRequest,

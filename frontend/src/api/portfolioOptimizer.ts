@@ -38,3 +38,13 @@ export async function fetchOptimizerMethods(): Promise<OptimizerMethods> {
 export async function runOptimize(req: OptimizeRequest): Promise<OptimizeResult> {
   const { data } = await api.post<OptimizeResult>("/portfolio-optimizer/optimize", req); return data;
 }
+
+/** Split a "RELIANCE, TCS\nINFY" universe into unique, trimmed tickers. */
+export function parseTickerUniverse(text: string): string[] {
+  const seen = new Set<string>();
+  for (const raw of text.split(/[,\s]+/)) {
+    const ticker = raw.trim().toUpperCase();
+    if (ticker) seen.add(ticker);
+  }
+  return Array.from(seen);
+}

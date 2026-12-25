@@ -60,12 +60,14 @@ export function OverlapAnalysis({ tickers }: Props) {
       key: "symbol",
       label: t("Symbol"),
       sortable: true,
+      sortValue: (h) => h.symbol,
       render: (h) => <span className="font-medium text-terminal-accent">{h.symbol}</span>,
     },
     {
       key: "name",
       label: t("Name"),
       sortable: true,
+      sortValue: (h) => h.name,
       render: (h) => <span className="truncate text-terminal-text">{h.name}</span>,
     },
     {
@@ -73,6 +75,7 @@ export function OverlapAnalysis({ tickers }: Props) {
       label: t("Overlap Weight (%)"),
       align: "right",
       sortable: true,
+      sortValue: (h) => (Number.isFinite(h.weight) ? h.weight : null),
       render: (h) => <span className="text-terminal-text">{Number.isFinite(h.weight) ? `${h.weight.toFixed(2)}%` : "-"}</span>,
     },
   ];

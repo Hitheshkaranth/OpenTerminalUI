@@ -6,6 +6,8 @@ import { useNavigationStore, type NavEvent } from "../store/navigationStore";
 export type NavigationBreadcrumb = {
   label: string;
   path: string;
+  /** The label is data (e.g. a ticker) and must be shown as-is, not replaced by a nav label for the path. */
+  literal?: boolean;
 };
 
 type UseNavigationHistoryOptions = {
@@ -60,7 +62,7 @@ function buildSecurityCrumbs(pathname: string, search: string): NavigationBreadc
   const crumbs: NavigationBreadcrumb[] = [
     { label: "Home", path: "/" },
     ROOT_CRUMBS.equity,
-    { label: symbol, path: `/equity/security/${symbol}` },
+    { label: symbol, path: `/equity/security/${symbol}`, literal: true },
   ];
 
   if (tab && tab.toLowerCase() !== "overview") {
@@ -111,6 +113,7 @@ function buildGenericCrumbs(pathname: string, search: string): NavigationBreadcr
       crumbs.push({
         label: queryTicker.toUpperCase(),
         path: `${currentPath}?ticker=${encodeURIComponent(queryTicker)}`,
+        literal: true,
       });
       crumbs.push({
         label: SEGMENT_LABELS[part] || titleCase(part),

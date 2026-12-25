@@ -97,8 +97,24 @@ def _calculate_rrg_metrics(prices: pd.DataFrame, benchmark_sym: str, window: int
 
     return results
 
+# Yahoo symbol -> display name for the NIFTY sector indices.
+INDIA_SECTOR_INDICES: Dict[str, str] = {
+    "^NSEBANK": "NIFTY BANK",
+    "^CNXIT": "NIFTY IT",
+    "^CNXAUTO": "NIFTY AUTO",
+    "^CNXPHARMA": "NIFTY PHARMA",
+    "^CNXFMCG": "NIFTY FMCG",
+    "^CNXMETAL": "NIFTY METAL",
+    "^CNXENERGY": "NIFTY ENERGY",
+    "^CNXINFRA": "NIFTY INFRA",
+    "^CNXREALTY": "NIFTY REALTY",
+    "^CNXMEDIA": "NIFTY MEDIA",
+}
+
+
 async def fetch_sector_rotation(benchmark: str) -> Dict[str, Any]:
-    cache_key = cache.build_key("analytics", "sector_rotation", {"benchmark": benchmark})
+    # v2: entries cached before the India symbol fix were empty for 4h.
+    cache_key = cache.build_key("analytics", "sector_rotation_v2", {"benchmark": benchmark})
     cached = await cache.get(cache_key)
     if cached:
         return cached
@@ -108,8 +124,9 @@ async def fetch_sector_rotation(benchmark: str) -> Dict[str, Any]:
     if benchmark.upper() in ["SPY", "QQQ"]:
         sectors = ["XLK", "XLF", "XLV", "XLE", "XLI", "XLP", "XLY", "XLU", "XLB", "XLRE", "XLC"]
     elif benchmark.upper() in ["^NSEI", "NIFTY"]:
-        # Indian sectors
-        sectors = ["BANKNIFTY.NS", "NIFTYIT.NS", "NIFTYAUTO.NS", "NIFTYPHARMA.NS", "NIFTYFMCG.NS", "NIFTYMETAL.NS", "NIFTYENERGY.NS", "NIFTYINFRA.NS", "NIFTYREALTY.NS", "NIFTYMEDIA.NS"]
+        # Indian sector indices, by their Yahoo symbols (the "BANKNIFTY.NS"
+        # style names do not exist on Yahoo and returned nothing).
+        sectors = list(INDIA_SECTOR_INDICES)
         benchmark = "^NSEI"
     else:
         # Default to SPY
@@ -140,20 +157,38 @@ async def fetch_sector_rotation(benchmark: str) -> Dict[str, Any]:
         except Exception as e:
             logger.warning("yfinance download failed (%s); falling back to mock data", type(e).__name__)
             close_data = _generate_mock_rrg(benchmark, tickers)
+            is_mock = True
+        else:
+            is_mock = False
 
         # Drop naive timezone if present
         if close_data.index.tz is not None:
              close_data.index = close_data.index.tz_localize(None)
 
         results = _calculate_rrg_metrics(close_data, benchmark)
+        for symbol, entry in results.items():
+            name = INDIA_SECTOR_INDICES.get(symbol)
+            if name:
+                entry["name"] = name
+
+        if not results:
+            # Every sector series was empty: say so and do not cache it.
+            return {
+                "benchmark": benchmark,
+                "sectors": [],
+                "error": "No sector price history available for this benchmark",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
 
         response = {
             "benchmark": benchmark,
             "sectors": list(results.values()),
+            "mock": is_mock,
             "timestamp": datetime.now(timezone.utc).isoformat()
         }
 
-        await cache.set(cache_key, response, ttl=14400) # 4 hours cache
+        # 4h for real data; a sample fallback is retried soon.
+        await cache.set(cache_key, response, ttl=300 if is_mock else 14400)
         return response
 
     except Exception:

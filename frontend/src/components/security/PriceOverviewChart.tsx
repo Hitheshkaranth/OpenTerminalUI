@@ -15,7 +15,7 @@ import { terminalChartTheme } from "../../shared/chart/chartTheme";
 import { terminalColors } from "../../theme/terminal";
 import type { ChartPoint } from "../../types";
 import { useT } from "../../i18n";
-import { formatDate as i18nFormatDate, chartLocalization } from "../../i18n/format";
+import { formatDate as i18nFormatDate, chartLocalization, useChartLocalization } from "../../i18n/format";
 
 const RANGES = [
   { id: "1M", range: "1mo", interval: "1d" },
@@ -66,6 +66,12 @@ export function PriceOverviewChart({ symbol, height = 230, market }: Props) {
   const changePct = change != null && first ? (change / first) * 100 : null;
   const up = (change ?? 0) >= 0;
   const lineColor = up ? terminalColors.positive : terminalColors.negative;
+
+  const localization = useChartLocalization();
+  // The chart is created once, so a later language switch must be pushed in.
+  useEffect(() => {
+    chartRef.current?.applyOptions(localization);
+  }, [localization]);
 
   // Create the chart once; it autosizes to its container.
   useEffect(() => {

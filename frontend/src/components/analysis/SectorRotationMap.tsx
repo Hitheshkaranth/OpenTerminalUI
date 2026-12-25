@@ -6,6 +6,12 @@ import { TerminalPanel } from "../terminal/TerminalPanel";
 import { Play, Pause } from "lucide-react";
 import { useT } from "../../i18n";
 
+/** Indian sector indices come with a display name ("NIFTY IT"); US ETFs use the symbol. */
+function sectorLabel(sector: { symbol: string }): string {
+  const name = (sector as { name?: unknown }).name;
+  return typeof name === "string" && name.trim() ? name : sector.symbol;
+}
+
 type Props = {
   defaultBenchmark?: string;
   width?: number | string;
@@ -28,12 +34,12 @@ function boxesOverlap(a: LabelBox, b: LabelBox): boolean {
  * (drawn with a leader line). Labels that still collide are dropped — the point keeps its
  * hover tooltip — so symbols never render on top of each other as garbled text.
  */
-export function placeRrgLabels(points: Array<{ symbol: string; x: number; y: number }>): Record<string, LabelPlacement> {
+export function placeRrgLabels(points: Array<{ symbol: string; label?: string; x: number; y: number }>): Record<string, LabelPlacement> {
   const placed: LabelBox[] = points.map((p) => ({ x: p.x - 0.6, y: p.y - 0.6, w: 1.2, h: 1.2 })); // dots are obstacles
   const out: Record<string, LabelPlacement> = {};
   const ordered = [...points].sort((a, b) => a.y - b.y || a.x - b.x);
   for (const point of ordered) {
-    const w = point.symbol.length * LABEL_FONT * 0.62;
+    const w = (point.label ?? point.symbol).length * LABEL_FONT * 0.62;
     const h = LABEL_FONT;
     const candidates: Array<{ dx: number; dy: number; anchor: "start" | "end" }> = [
       { dx: 0.8, dy: 0.3, anchor: "start" },
@@ -98,7 +104,7 @@ export function SectorRotationMap({ defaultBenchmark = "SPY", width = "100%", he
       placeRrgLabels(
         processedData
           .filter((sector) => sector.current)
-          .map((sector) => ({ symbol: sector.symbol, x: sector.current.x, y: mapRrgY(sector.current.y) })),
+          .map((sector) => ({ symbol: sector.symbol, label: sectorLabel(sector), x: sector.current.x, y: mapRrgY(sector.current.y) })),
       ),
     [processedData],
   );
@@ -186,6 +192,16 @@ export function SectorRotationMap({ defaultBenchmark = "SPY", width = "100%", he
       </div>
 
       <div className="flex-1 relative overflow-hidden bg-[#0a0a0a]" style={{ width, height, minHeight: 300 }}>
+        {!processedData.length ? (
+          <div className="absolute inset-0 z-10 flex items-center justify-center p-4 text-center text-xs text-terminal-muted" data-testid="sector-rotation-empty">
+            {t("No sector rotation data is available for this benchmark right now.")}
+          </div>
+        ) : null}
+        {(data as { mock?: boolean } | undefined)?.mock && processedData.length ? (
+          <div className="absolute right-2 top-2 z-10 rounded border border-terminal-warn/50 px-1.5 py-0.5 text-[9px] uppercase text-terminal-warn">
+            {t("SAMPLE DATA")}
+          </div>
+        ) : null}
         <svg width="100%" height="100%" viewBox="80 80 40 40" preserveAspectRatio="xMidYMid meet" className="absolute inset-0">
           <defs>
             <marker id="arrowhead" markerWidth="3" markerHeight="3" refX="2.5" refY="1.5" orient="auto">
@@ -260,7 +276,7 @@ export function SectorRotationMap({ defaultBenchmark = "SPY", width = "100%", he
                   strokeWidth="0.1"
                 />
 
-                <title>{`${sector.symbol} — RS-Ratio ${sector.current.x.toFixed(2)}, RS-Mom ${sector.current.y.toFixed(2)}`}</title>
+                <title>{`${sectorLabel(sector)} — RS-Ratio ${sector.current.x.toFixed(2)}, RS-Mom ${sector.current.y.toFixed(2)}`}</title>
 
                 {/* Label: collision-resolved; crowded points without room show on hover only */}
                 {label?.leader ? (
@@ -285,7 +301,7 @@ export function SectorRotationMap({ defaultBenchmark = "SPY", width = "100%", he
                     className="pointer-events-none select-none"
                     style={{ textShadow: "0px 0px 2px #000" }}
                   >
-                    {sector.symbol}
+                    {sectorLabel(sector)}
                   </text>
                 ) : null}
               </g>

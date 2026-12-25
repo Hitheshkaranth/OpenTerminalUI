@@ -15,7 +15,7 @@ import { CrossRatesMatrix } from "../components/forex/CrossRatesMatrix";
 import { CentralBankMonitor, type CentralBankEntry } from "../components/forex/CentralBankMonitor";
 import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
-import { useT } from "../i18n";
+import { useLanguageStore, useT } from "../i18n";
 import { formatDate as fmtDate, formatTime as fmtTime } from "../i18n/format";
 
 type PairCandle = {
@@ -213,6 +213,7 @@ function strengthTone(score: number): string {
 
 export function ForexPage() {
   const t = useT();
+  const language = useLanguageStore((state) => state.language);
   const [searchParams, setSearchParams] = useSearchParams();
   const [crossRates, setCrossRates] = useState<{ currencies: string[]; matrix: number[][] }>({
     currencies: FALLBACK_CURRENCIES,
@@ -288,7 +289,8 @@ export function ForexPage() {
         low: row.l,
         volume: row.v,
       })),
-    [pairData.candles, intradayPair],
+    // Re-format the axis labels when the UI language changes.
+    [pairData.candles, intradayPair, language],
   );
   const lastCandle = pairData.candles[pairData.candles.length - 1];
   const firstCandle = pairData.candles[0];

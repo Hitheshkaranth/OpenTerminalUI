@@ -121,5 +121,15 @@ export function localizeMonthLabel(label: unknown, language: Language = lang()):
  * months, crosshair dates); in English add nothing so the chart keeps its default.
  */
 export function chartLocalization(language: Language = lang()): { localization?: { locale: string } } {
-  return language === "zh" ? { localization: { locale: "zh-CN" } } : {};
+  if (language === "zh") return { localization: { locale: "zh-CN" } };
+  // English keeps the browser default (lightweight-charts' own default), but it
+  // is spelled out so re-applying it after a zh -> en switch resets the axis.
+  const browserLocale = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
+  return { localization: { locale: browserLocale } };
+}
+
+/** Re-apply the chart locale whenever the UI language changes (charts keep their creation locale otherwise). */
+export function useChartLocalization(): { localization?: { locale: string } } {
+  const language = useLanguageStore((state) => state.language);
+  return useMemo(() => chartLocalization(language), [language]);
 }

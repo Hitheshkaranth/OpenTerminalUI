@@ -163,6 +163,8 @@ class CryptoDerivativesTotals(BaseModel):
 class CryptoDerivativesResponse(BaseModel):
     items: list[CryptoDerivativesRow]
     totals: CryptoDerivativesTotals
+    # "estimated": derived from spot market data; "stream": from a derivatives feed.
+    source: str = "estimated"
     ts: str
 
 
@@ -597,41 +599,75 @@ async def crypto_heatmap(limit: int = Query(default=80, ge=1, le=200)) -> Crypto
     return {"items": items, "ts": _now_iso()}
 
 
+# Perpetual open interest typically sits around 1-3% of a coin's market cap, and a
+# day's liquidations are a small fraction of open interest that grows with volatility.
+_EST_OI_TO_MARKET_CAP = 0.02
+_EST_OI_TO_VOLUME = 0.5
+_EST_LIQ_BASE_RATIO = 0.002
+_EST_LIQ_PER_PCT_MOVE = 0.003
+_EST_LIQ_MAX_RATIO = 0.05
+
+
+def _estimate_derivatives_row(row: Any, updated_at: str) -> dict[str, Any]:
+    """Estimate funding/OI/liquidations from spot data.
+
+    Stateless and bounded: the same spot snapshot always yields the same figures, and
+    open interest stays a small fraction of market cap.
+    """
+    change = float(row.change_24h or 0.0)
+    market_cap = max(0.0, float(row.market_cap or 0.0))
+    volume = max(0.0, float(row.volume_24h or 0.0))
+    funding_rate_8h = _clamp(change / 2400.0, -0.003, 0.003)
+    open_interest = market_cap * _EST_OI_TO_MARKET_CAP if market_cap > 0 else volume * _EST_OI_TO_VOLUME
+    liq_ratio = min(_EST_LIQ_MAX_RATIO, _EST_LIQ_BASE_RATIO + abs(change) * _EST_LIQ_PER_PCT_MOVE)
+    total_liq = open_interest * liq_ratio
+    # A rally squeezes shorts; a sell-off flushes longs.
+    long_share = 0.35 if change >= 0 else 0.65
+    long_liq = total_liq * long_share
+    short_liq = total_liq - long_liq
+    return {
+        "symbol": row.symbol,
+        "funding_rate_8h": funding_rate_8h,
+        "open_interest_usd": open_interest,
+        "long_liquidations_24h": long_liq,
+        "short_liquidations_24h": short_liq,
+        "liquidations_24h": long_liq + short_liq,
+        "updated_at": updated_at,
+    }
+
+
 @router.get("/v1/crypto/derivatives", response_model=CryptoDerivativesResponse)
 async def crypto_derivatives(limit: int = Query(default=40, ge=1, le=200)) -> CryptoDerivativesResponse:
     from backend.realtime.binance_ws import get_binance_derivatives_state
 
+    stream_state = get_binance_derivatives_state()
+    if stream_state.has_data():
+        # Real liquidation/funding events from a derivatives stream.
+        snapshot = stream_state.snapshot(limit=limit)
+        items = [
+            {
+                "symbol": item["symbol"],
+                "funding_rate_8h": item["funding_rate_8h"],
+                "open_interest_usd": item["open_interest_usd"],
+                "long_liquidations_24h": item["long_liquidations_24h"],
+                "short_liquidations_24h": item["short_liquidations_24h"],
+                "liquidations_24h": item["liquidations_24h"],
+                "updated_at": item["updated_at"],
+            }
+            for item in snapshot["items"]
+        ]
+        return {"items": items, "totals": snapshot["totals"], "source": "stream", "ts": _now_iso()}
+
     rows = await _load_rows(limit=max(60, limit))
     rows.sort(key=lambda x: abs(x.change_24h), reverse=True)
-    stream_state = get_binance_derivatives_state()
-    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
-
-    for row in rows[:limit]:
-        funding_rate_8h = _clamp(row.change_24h / 2400.0, -0.003, 0.003)
-        liq_scale = max(1.0, row.volume_24h * row.price * abs(row.change_24h) * 0.0001)
-        if row.change_24h >= 0:
-            long_liq = liq_scale * 0.35
-            short_liq = liq_scale * 0.65
-        else:
-            long_liq = liq_scale * 0.65
-            short_liq = liq_scale * 0.35
-        stream_state.ingest_event(row.symbol, funding_rate_8h, long_liq, side="long", ts_ms=now_ms)
-        stream_state.ingest_event(row.symbol, funding_rate_8h, short_liq, side="short", ts_ms=now_ms)
-
-    snapshot = stream_state.snapshot(limit=limit)
-    items = [
-        {
-            "symbol": item["symbol"],
-            "funding_rate_8h": item["funding_rate_8h"],
-            "open_interest_usd": item["open_interest_usd"],
-            "long_liquidations_24h": item["long_liquidations_24h"],
-            "short_liquidations_24h": item["short_liquidations_24h"],
-            "liquidations_24h": item["liquidations_24h"],
-            "updated_at": item["updated_at"],
-        }
-        for item in snapshot["items"]
-    ]
-    return {"items": items, "totals": snapshot["totals"], "ts": _now_iso()}
+    updated_at = _now_iso()
+    items = [_estimate_derivatives_row(row, updated_at) for row in rows[:limit]]
+    items.sort(key=lambda item: item["liquidations_24h"], reverse=True)
+    totals = {
+        key: sum(float(item[key]) for item in items)
+        for key in ("open_interest_usd", "long_liquidations_24h", "short_liquidations_24h", "liquidations_24h")
+    }
+    return {"items": items, "totals": totals, "source": "estimated", "ts": _now_iso()}
 
 
 @router.get("/v1/crypto/defi", response_model=CryptoDefiResponse)

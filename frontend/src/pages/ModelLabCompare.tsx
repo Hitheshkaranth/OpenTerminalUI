@@ -15,6 +15,7 @@ import {
 } from "recharts";
 
 import { compareModelRuns } from "../api/client";
+import { extractApiErrorMessage } from "../api/base";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useT } from "../i18n";
 
@@ -70,9 +71,17 @@ export function ModelLabComparePage() {
     [compareMutation.data],
   );
 
+  const [tooFew, setTooFew] = useState(false);
+
   const runCompare = () => {
     setSearchParams({ runs: runIds.join(",") });
-    if (runIds.length >= 2) compareMutation.mutate();
+    if (runIds.length >= 2) {
+      setTooFew(false);
+      compareMutation.mutate();
+    } else {
+      compareMutation.reset();
+      setTooFew(true);
+    }
   };
 
   return (
@@ -90,7 +99,15 @@ export function ModelLabComparePage() {
           </button>
           <Link className="rounded border border-terminal-border px-3 py-1" to="/backtesting/model-lab">{t("Back to Model Lab")}</Link>
         </div>
-        <div className="mt-2 text-[11px] text-terminal-muted">{t("Need at least 2 run ids.")}</div>
+        {compareMutation.isPending ? (
+          <div role="status" className="mt-2 text-[11px] text-terminal-muted">{t("Comparing runs…")}</div>
+        ) : compareMutation.isError ? (
+          <div role="alert" className="mt-2 text-[11px] text-terminal-neg">
+            {t("Compare failed: {error}", { error: extractApiErrorMessage(compareMutation.error, t("request failed")) })}
+          </div>
+        ) : (
+          <div className={`mt-2 text-[11px] ${tooFew ? "text-terminal-neg" : "text-terminal-muted"}`}>{t("Need at least 2 run ids.")}</div>
+        )}
       </TerminalPanel>
 
       {compareMutation.data && (

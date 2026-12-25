@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { LayoutSelector } from "./LayoutSelector";
 import { TickerDropdown } from "./TickerDropdown";
 import { TerminalBadge } from "../terminal/TerminalBadge";
@@ -8,6 +8,21 @@ import { TerminalInput } from "../terminal/TerminalInput";
 import { WorkspaceSaveDialog } from "../chart/WorkspaceSaveDialog";
 import type { ChartSlot, ChartSlotTimeframe, ChartSlotType, GridTemplate, SlotMarket } from "../../store/chartWorkstationStore";
 import { useT } from "../../i18n";
+
+const CONTROLS_OPEN_STORAGE_KEY = "ot:chart-shell-controls-open";
+
+/** Detailed shell controls take ~450px; only open them by default when the viewport can still show the chart grid. */
+function initialControlsOpen(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const stored = window.localStorage.getItem(CONTROLS_OPEN_STORAGE_KEY);
+    if (stored === "1") return true;
+    if (stored === "0") return false;
+  } catch {
+    // storage unavailable: fall through to the viewport heuristic
+  }
+  return window.innerHeight >= 1300;
+}
 
 const TIMEFRAMES: ChartSlotTimeframe[] = ["1m", "5m", "15m", "1h", "1D", "1W", "1M"];
 const CHART_TYPES: ChartSlotType[] = ["candle", "line", "area"];
@@ -375,6 +390,18 @@ export function ChartShellToolbar({
   onDrillInto,
 }: Props) {
   const t = useT();
+  const [controlsOpen, setControlsOpen] = useState(initialControlsOpen);
+  const toggleControls = () => {
+    setControlsOpen((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(CONTROLS_OPEN_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // ignore storage failures; the toggle still works for this session
+      }
+      return next;
+    });
+  };
   const activeTicker = activeSlot?.ticker?.toUpperCase() ?? null;
   const paneLabel = activePaneIndex > 0 ? t("Pane {index}", { index: activePaneIndex }) : t("No active pane");
   const focusSummary = activeSlot
@@ -458,6 +485,18 @@ export function ChartShellToolbar({
                 {activeTicker ? `${paneLabel}: ${activeTicker}` : paneLabel}
               </TerminalBadge>
             </span>
+            <TerminalButton
+              type="button"
+              size="sm"
+              variant={controlsOpen ? "accent" : "ghost"}
+              className="px-2"
+              aria-expanded={controlsOpen}
+              aria-controls="chart-shell-detail-controls"
+              data-testid="chart-shell-controls-toggle"
+              onClick={toggleControls}
+            >
+              {controlsOpen ? t("Hide Controls") : t("Show Controls")}
+            </TerminalButton>
           </div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg/50 p-2 text-[11px]">
@@ -484,6 +523,12 @@ export function ChartShellToolbar({
             </div>
           </div>
         </div>
+        <div
+          id="chart-shell-detail-controls"
+          className={controlsOpen ? "flex flex-col gap-3" : "hidden"}
+          data-testid="chart-shell-detail-controls"
+          data-open={controlsOpen ? "true" : "false"}
+        >
         <section className="rounded border border-terminal-border bg-terminal-bg/50 p-2 text-[11px]" data-testid="chart-shell-shortcuts">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
             <div className="ot-type-label text-terminal-muted">{t("Keyboard Workflows")}</div>
@@ -986,6 +1031,7 @@ export function ChartShellToolbar({
               </div>
             </div>
           </section>
+        </div>
         </div>
       </div>
     </div>

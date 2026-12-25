@@ -97,8 +97,20 @@ export async function fetchScreenerPresetV3(id: string): Promise<ScreenerPresetV
   return data;
 }
 
-export async function runScreenerV3(payload: ScreenerRunRequestV3): Promise<ScreenerRunResponseV3> {
-  const { data } = await api.post<ScreenerRunResponseV3>("/screener/run-revamped", payload, { timeout: 120000 });
+const US_SCREENER_UNIVERSES = new Set(["sp_500", "nasdaq_100", "us_all"]);
+
+/** Market a screener universe belongs to; S&P 500 / Nasdaq 100 are US, the rest Indian. */
+export function screenerMarketForUniverse(universe: string): "US" | "IN" {
+  return US_SCREENER_UNIVERSES.has(String(universe || "").trim().toLowerCase()) ? "US" : "IN";
+}
+
+export async function runScreenerV3(
+  payload: ScreenerRunRequestV3 & { market?: "US" | "IN" },
+): Promise<ScreenerRunResponseV3 & { unavailable_fields?: string[] }> {
+  const body = { ...payload, market: payload.market ?? screenerMarketForUniverse(payload.universe) };
+  const { data } = await api.post<ScreenerRunResponseV3 & { unavailable_fields?: string[] }>("/screener/run-revamped", body, {
+    timeout: 120000,
+  });
   return data;
 }
 

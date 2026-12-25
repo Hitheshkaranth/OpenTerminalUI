@@ -26,6 +26,7 @@ import { TerminalBadge } from "../terminal/TerminalBadge";
 import { TerminalButton } from "../terminal/TerminalButton";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { useT } from "../../i18n";
+import { apiErrorDetail } from "../../utils/apiErrorDetail";
 import { formatDateTime as fmtDateTime } from "../../i18n/format";
 
 type ScenarioDescriptor = {
@@ -231,6 +232,7 @@ export function StressTestPanel() {
   const [loading, setLoading] = useState(false);
   const [monteCarloLoading, setMonteCarloLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noHoldings, setNoHoldings] = useState(false);
 
   const isCustomSelected = selectedScenarioId === "custom";
 
@@ -275,7 +277,7 @@ export function StressTestPanel() {
           setSelectedScenarioId(nextScenarios[0].id);
         }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : t("Failed to load stress-test data"));
+        setError(t(apiErrorDetail(loadError) ?? "Failed to load stress-test data"));
       }
     })();
   }, []);
@@ -284,6 +286,7 @@ export function StressTestPanel() {
     setLoading(true);
     setMonteCarloLoading(true);
     setError(null);
+    setNoHoldings(false);
     try {
       const [scenarioResult, monteCarloResult] = await Promise.all([
         runStressScenario({
@@ -298,7 +301,15 @@ export function StressTestPanel() {
       setMonteCarlo(monteCarloResult);
       await refreshHistory();
     } catch (runError) {
-      setError(runError instanceof Error ? runError.message : t("Failed to run scenario analysis"));
+      const detail = apiErrorDetail(runError);
+      if (detail === "No holdings available") {
+        // Empty portfolio: explain it instead of a raw "status code 404".
+        setNoHoldings(true);
+        setResult(null);
+        setMonteCarlo(null);
+      } else {
+        setError(t(detail ?? "Failed to run scenario analysis"));
+      }
     } finally {
       setLoading(false);
       setMonteCarloLoading(false);
@@ -436,6 +447,11 @@ export function StressTestPanel() {
       </TerminalPanel>
 
       {error ? <div className="rounded border border-terminal-neg bg-terminal-neg/10 px-3 py-2 text-xs text-terminal-neg">{error}</div> : null}
+      {noHoldings ? (
+        <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-xs text-terminal-muted" data-testid="stress-no-holdings">
+          {t("No holdings — add positions to run a stress test.")}
+        </div>
+      ) : null}
 
       {result ? (
         <div className="grid gap-3 xl:grid-cols-[1.2fr_0.8fr]">

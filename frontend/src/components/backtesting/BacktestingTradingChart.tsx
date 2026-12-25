@@ -63,6 +63,25 @@ function safeIsoDateFromUnixSeconds(ts: number): string | null {
   return d.toISOString().slice(0, 10);
 }
 
+// Trade dates arrive as "YYYY-MM-DD", "YYYY-MM-DD HH:MM:SS" (UTC, intraday runs)
+// or full ISO strings; resolve all of them to the bar's unix second.
+function tradeTimeToUnix(raw: string): number {
+  const text = String(raw ?? "").trim();
+  if (!text) return NaN;
+  let iso = /^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00:00` : text.replace(" ", "T");
+  if (!/[zZ]$|[+-]\d{2}:?\d{2}$/.test(iso)) iso = `${iso}Z`;
+  const ms = new Date(iso).getTime();
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : NaN;
+}
+
+function sameRects(a: ExecutionRect[], b: ExecutionRect[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i].left !== b[i].left || a[i].width !== b[i].width || a[i].pnl !== b[i].pnl) return false;
+  }
+  return true;
+}
+
 export function BacktestingTradingChart({
   bars,
   trades,
@@ -88,13 +107,18 @@ export function BacktestingTradingChart({
   const volumeRef = useRef<ISeriesApi<"Histogram", Time> | null>(null);
   const referenceSeriesRef = useRef<Array<{ label: string; series: ISeriesApi<"Line", Time> }>>([]);
   const [executionRects, setExecutionRects] = useState<ExecutionRect[]>([]);
+  // Parents usually pass an inline callback; keep the latest one in a ref so the
+  // range subscription below is not torn down and re-run on every render (that
+  // re-run called back into the parent's setState and looped forever).
+  const onVisibleRangeRef = useRef(onVisibleLogicalRangeChange);
+  onVisibleRangeRef.current = onVisibleLogicalRangeChange;
   const [dragBrush, setDragBrush] = useState<{ startX: number; currentX: number } | null>(null);
 
   const markers = useMemo(
     () =>
       trades
         .map((t) => {
-          const ts = Math.floor(new Date(`${t.date}T00:00:00Z`).getTime() / 1000) as UTCTimestamp;
+          const ts = tradeTimeToUnix(t.date) as UTCTimestamp;
           if (!Number.isFinite(ts)) return null;
           return {
             time: ts,
@@ -111,7 +135,7 @@ export function BacktestingTradingChart({
   const executionWindows = useMemo<ExecutionWindow[]>(() => {
     const sorted = [...trades]
       .map((t) => ({
-        time: Math.floor(new Date(`${t.date}T00:00:00Z`).getTime() / 1000),
+        time: tradeTimeToUnix(t.date),
         price: Number(t.price),
         action: t.action,
       }))
@@ -248,7 +272,7 @@ export function BacktestingTradingChart({
       const ts = chart.timeScale();
       const host = hostRef.current;
       if (!host) {
-        setExecutionRects([]);
+        setExecutionRects((prev) => (prev.length ? [] : prev));
         return;
       }
       const rects: ExecutionRect[] = [];
@@ -262,11 +286,12 @@ export function BacktestingTradingChart({
         if (width < 1) continue;
         rects.push({ left, width, pnl: window.pnl });
       }
-      setExecutionRects(rects);
-      if (onVisibleLogicalRangeChange) {
+      setExecutionRects((prev) => (sameRects(prev, rects) ? prev : rects));
+      const notify = onVisibleRangeRef.current;
+      if (notify) {
         const range = ts.getVisibleLogicalRange();
-        if (range) onVisibleLogicalRangeChange({ from: range.from, to: range.to });
-        else onVisibleLogicalRangeChange(null);
+        if (range) notify({ from: range.from, to: range.to });
+        else notify(null);
       }
     };
     recalcExecutionRects();
@@ -275,7 +300,7 @@ export function BacktestingTradingChart({
     return () => {
       ts.unsubscribeVisibleLogicalRangeChange(recalcExecutionRects);
     };
-  }, [bars, executionWindows, onVisibleLogicalRangeChange]);
+  }, [bars, executionWindows]);
 
   useEffect(() => {
     candleRef.current?.applyOptions({ visible: chartType === "candle" });

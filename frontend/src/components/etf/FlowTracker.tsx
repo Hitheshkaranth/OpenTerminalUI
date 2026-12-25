@@ -59,6 +59,7 @@ export function FlowTracker({ ticker }: Props) {
       key: "date",
       label: t("Date"),
       sortable: true,
+      sortValue: (f) => f.date,
       render: (f) => <span className="text-terminal-muted">{f.date}</span>,
     },
     {
@@ -66,6 +67,7 @@ export function FlowTracker({ ticker }: Props) {
       label: t("Net Flow ($M)"),
       align: "right",
       sortable: true,
+      sortValue: (f) => (Number.isFinite(f.net_flow) ? f.net_flow : null),
       render: (f) => (
         <span className={f.net_flow >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
           {f.net_flow >= 0 ? "+" : ""}{f.net_flow.toFixed(2)}M

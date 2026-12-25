@@ -6,6 +6,22 @@ import { postGreeks, postImpliedVol, GreeksRequest, GreeksResult } from "../../a
 import { extractApiErrorMessage } from "../../api/base";
 import { useLanguageStore, useT } from "../../i18n";
 
+/** Returns an i18n key for the first invalid input, or null when all inputs are usable. */
+export function validateGreeksInputs(v: { spot: string; strike: string; expiry: string; rate: string; vol: string; div: string }): string | null {
+  const num = (text: string) => (text.trim() === "" ? NaN : Number(text));
+  const spot = num(v.spot);
+  if (!Number.isFinite(spot) || spot <= 0) return "Spot price must be greater than 0";
+  const strike = num(v.strike);
+  if (!Number.isFinite(strike) || strike <= 0) return "Strike price must be greater than 0";
+  const expiry = num(v.expiry);
+  if (!Number.isFinite(expiry) || expiry <= 0) return "Time to expiry must be greater than 0";
+  if (!Number.isFinite(num(v.rate))) return "Enter a valid risk-free rate";
+  const vol = num(v.vol);
+  if (!Number.isFinite(vol) || vol <= 0) return "Volatility must be greater than 0";
+  if (!Number.isFinite(num(v.div))) return "Enter a valid dividend yield";
+  return null;
+}
+
 export function OptionGreeksCalculator() {
   const t = useT();
   const isZh = useLanguageStore((s) => s.language) === "zh";
@@ -29,7 +45,17 @@ export function OptionGreeksCalculator() {
     },
   });
 
+  const [inputError, setInputError] = useState<string | null>(null);
+
   const handleCalculateGreeks = () => {
+    const invalid = validateGreeksInputs({ spot, strike, expiry, rate, vol, div });
+    if (invalid) {
+      greeksMutation.reset();
+      ivMutation.reset();
+      setInputError(t(invalid));
+      return;
+    }
+    setInputError(null);
     const req: GreeksRequest = {
       spot: parseFloat(spot),
       strike: parseFloat(strike),
@@ -44,6 +70,16 @@ export function OptionGreeksCalculator() {
 
   const handleCalculateIV = () => {
     if (!marketPrice) return;
+    const invalid =
+      validateGreeksInputs({ spot, strike, expiry, rate, vol: "1", div }) ??
+      (Number.isFinite(Number(marketPrice)) && Number(marketPrice) > 0 ? null : "Market price must be greater than 0");
+    if (invalid) {
+      greeksMutation.reset();
+      ivMutation.reset();
+      setInputError(t(invalid));
+      return;
+    }
+    setInputError(null);
     const req = {
       spot: parseFloat(spot),
       strike: parseFloat(strike),
@@ -228,7 +264,14 @@ export function OptionGreeksCalculator() {
                 </div>
               </div>
 
-              {(greeksMutation.isError || ivMutation.isError) && (
+              {inputError && (
+                <div role="alert" className="flex items-start gap-2 rounded border border-red-900/50 bg-red-900/10 p-3 text-xs text-red-400">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{inputError}</span>
+                </div>
+              )}
+
+              {!inputError && (greeksMutation.isError || ivMutation.isError) && (
                 <div className="flex items-start gap-2 rounded border border-red-900/50 bg-red-900/10 p-3 text-xs text-red-400">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>

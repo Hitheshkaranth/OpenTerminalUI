@@ -70,9 +70,9 @@ def _seed_order_book(session, symbol, points):
 _SCREENER_DF = pd.DataFrame(
     [
         {"ticker": "AAA", "company_name": "Alpha", "sector": "Technology",
-         "current_price": 100.0, "market_cap": 500.0, "roe_pct": 22.0, "pe": 15.0},
+         "current_price": 100.0, "market_cap": 500.0 * 1e7, "roe_pct": 22.0, "pe": 15.0},
         {"ticker": "BBB", "company_name": "Bravo", "sector": "Consumer",
-         "current_price": 50.0, "market_cap": 300.0, "roe_pct": 12.0, "pe": 20.0},
+         "current_price": 50.0, "market_cap": 300.0 * 1e7, "roe_pct": 12.0, "pe": 20.0},
     ]
 )
 

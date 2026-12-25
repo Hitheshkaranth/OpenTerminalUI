@@ -30,6 +30,12 @@ export function YieldCurveDashboard() {
   const t = useT();
   const [compareDate, setCompareDate] = useState<string>("");
   const [historicalCurves, setHistoricalCurves] = useState<Array<{ date: string; data: any[]; mock?: boolean }>>([]);
+  const [compareError, setCompareError] = useState<string | null>(null);
+  // Local calendar date; a historical curve can only exist up to today.
+  const todayIso = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }, []);
 
   const { data: currentCurve, isLoading: loadingCurrent } = useQuery({
     queryKey: ["yield-curve"],
@@ -44,7 +50,12 @@ export function YieldCurveDashboard() {
   });
 
   const addComparison = async () => {
+    setCompareError(null);
     if (!compareDate) return;
+    if (compareDate > todayIso) {
+      setCompareError(t("Pick a date on or before today; there is no yield curve for future dates."));
+      return;
+    }
     if (historicalCurves.some(c => c.date === compareDate)) return;
 
     try {
@@ -52,6 +63,7 @@ export function YieldCurveDashboard() {
       setHistoricalCurves(prev => [...prev, { date: compareDate, data: hist.data, mock: Boolean(hist.mock) }]);
     } catch (err) {
       console.error("Failed to fetch historical curve", err);
+      setCompareError(t("Could not load the yield curve for {date}.", { date: compareDate }));
     }
   };
 
@@ -126,7 +138,12 @@ export function YieldCurveDashboard() {
             type="date"
             className="rounded border border-terminal-border bg-terminal-bg p-1 text-xs text-terminal-text outline-none focus:border-terminal-accent"
             value={compareDate}
-            onChange={(e) => setCompareDate(e.target.value)}
+            max={todayIso}
+            onChange={(e) => {
+              setCompareDate(e.target.value);
+              setCompareError(null);
+            }}
+            aria-invalid={Boolean(compareError)}
           />
           <button
             onClick={addComparison}
@@ -136,6 +153,11 @@ export function YieldCurveDashboard() {
           </button>
         </div>
       </div>
+      {compareError ? (
+        <p role="alert" className="text-right text-xs text-terminal-neg" data-testid="yield-compare-error">
+          {compareError}
+        </p>
+      ) : null}
 
       {currentCurve?.mock ? (
         <div className="rounded border border-terminal-warn/40 bg-terminal-warn/10 px-3 py-2 text-xs text-terminal-warn">

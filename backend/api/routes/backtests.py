@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 import asyncio
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -33,6 +33,9 @@ class BacktestSubmitPayload(BaseModel):
     start: str | None = None
     end: str | None = None
     limit: int = Field(500, ge=1, le=5000)
+    # Bar interval of the price data the strategy runs on. Intraday values map
+    # straight onto the provider's interval names.
+    timeframe: Literal["1m", "5m", "15m", "1h", "1d"] = "1d"
     strategy: str = "example:sma_crossover"
     context: dict[str, Any] | None = None
     config: dict[str, Any] | None = None
@@ -144,6 +147,7 @@ async def submit_backtest(payload: BacktestSubmitPayload, current_user=Depends(g
             start=payload.start,
             end=payload.end,
             limit=payload.limit,
+            timeframe=payload.timeframe,
             strategy=payload.strategy,
             context=payload.context,
             config=payload.config,
@@ -347,17 +351,22 @@ async def v1_simulate_montecarlo(payload: MonteCarloPayload, current_user=Depend
 @router.post("/v1/backtest/optimize")
 async def v1_optimize(payload: OptimizePayload) -> dict[str, Any]:
     strategy_key = payload.strategy.split(":", 1)[1] if payload.strategy.startswith("example:") else payload.strategy
-    optimization = optimize_strategy_parameters(
-        symbol=payload.symbol,
-        market=payload.market,
-        strategy_key=strategy_key,
-        start=payload.start,
-        end=payload.end,
-        limit=payload.limit,
-        param_space=payload.param_space,
-        config=payload.config,
-        max_trials=payload.max_trials,
-    )
+    try:
+        optimization = await asyncio.to_thread(
+            optimize_strategy_parameters,
+            symbol=payload.symbol,
+            market=payload.market,
+            strategy_key=strategy_key,
+            start=payload.start,
+            end=payload.end,
+            limit=payload.limit,
+            param_space=payload.param_space,
+            config=payload.config,
+            max_trials=payload.max_trials,
+        )
+    except ValueError as exc:
+        # Unknown/unsupported strategy (e.g. a custom script) or bad params.
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {
         "symbol": payload.symbol,
         "market": payload.market,

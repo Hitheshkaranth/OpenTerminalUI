@@ -21,6 +21,18 @@ import { TerminalTabs } from "../components/terminal/TerminalTabs";
 import type { JournalEntry } from "../types";
 import { t as translateNow, useT } from "../i18n";
 import { dateTimeFormat } from "../i18n/format";
+import { extractApiErrorMessage } from "../api/base";
+
+/** Client-side checks that mirror the API's validation, so the user sees why a save fails. */
+export function validateJournalPayload(
+  payload: Pick<JournalEntryPayload, "entry_date" | "exit_date">,
+  t: (key: string) => string,
+): string | null {
+  if (payload.exit_date && payload.entry_date && new Date(payload.exit_date).getTime() < new Date(payload.entry_date).getTime()) {
+    return t("Exit date must be on or after the entry date.");
+  }
+  return null;
+}
 
 const tabs = [
   { id: "journal", label: "Journal" },
@@ -89,6 +101,7 @@ export function TradeJournalPage() {
   const [activeTab, setActiveTab] = useState("journal");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
   const [symbolFilter, setSymbolFilter] = useState("");
   const [strategyFilter, setStrategyFilter] = useState("");
@@ -194,18 +207,38 @@ export function TradeJournalPage() {
   const setupRows = useMemo(() => summarizeGroups(entries, "setup"), [entries]);
 
   async function handleCreate(payload: JournalEntryPayload) {
-    await createMutation.mutateAsync(payload);
+    const invalid = validateJournalPayload(payload, t);
+    if (invalid) {
+      setFormError(invalid);
+      return;
+    }
+    setFormError(null);
+    try {
+      await createMutation.mutateAsync(payload);
+    } catch (error) {
+      setFormError(extractApiErrorMessage(error, t("Could not save the trade.")));
+    }
   }
 
   async function handleUpdate(payload: JournalEntryPayload) {
     if (!editingEntry) return;
-    await updateMutation.mutateAsync({
-      id: editingEntry.id,
-      payload: {
-        ...payload,
-        clear_exit: !payload.exit_date && !payload.exit_price,
-      },
-    });
+    const invalid = validateJournalPayload(payload, t);
+    if (invalid) {
+      setFormError(invalid);
+      return;
+    }
+    setFormError(null);
+    try {
+      await updateMutation.mutateAsync({
+        id: editingEntry.id,
+        payload: {
+          ...payload,
+          clear_exit: !payload.exit_date && !payload.exit_price,
+        },
+      });
+    } catch (error) {
+      setFormError(extractApiErrorMessage(error, t("Could not save the trade.")));
+    }
   }
 
   async function handleAddTag() {
@@ -566,8 +599,12 @@ export function TradeJournalPage() {
         busy={createMutation.isPending}
         strategies={strategies}
         setups={setups}
-        onClose={() => setIsCreateOpen(false)}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setFormError(null);
+        }}
         onSubmit={handleCreate}
+        error={isCreateOpen ? formError : null}
       />
       <JournalEntryForm
         open={Boolean(editingEntry)}
@@ -576,8 +613,12 @@ export function TradeJournalPage() {
         busy={updateMutation.isPending}
         strategies={strategies}
         setups={setups}
-        onClose={() => setEditingEntry(null)}
+        onClose={() => {
+          setEditingEntry(null);
+          setFormError(null);
+        }}
         onSubmit={handleUpdate}
+        error={editingEntry ? formError : null}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { fetchCryptoSearch, searchSymbols, type SearchSymbolItem } from "../../api/client";
 import { CountryFlag } from "../common/CountryFlag";
@@ -41,6 +41,7 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
   const language = useLanguageStore((s) => s.language);
   const setLanguage = useLanguageStore((s) => s.setLanguage);
   const navigate = useNavigate();
+  const location = useLocation();
   const setTicker = useStockStore((s) => s.setTicker);
   const load = useStockStore((s) => s.load);
   const stock = useStockStore((s) => s.stock);
@@ -279,6 +280,14 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
     setIsSuggestionsOpen(false);
     setQuery(symbol);
     setTicker(symbol);
+    // Keep a ?ticker= / ?symbol= deep link in step with the loaded symbol; otherwise the layout
+    // re-applies the stale URL value and a reload or shared link shows the previous symbol.
+    const params = new URLSearchParams(location.search);
+    const urlKey = params.has("ticker") ? "ticker" : params.has("symbol") ? "symbol" : null;
+    if (urlKey && (params.get(urlKey) || "").trim().toUpperCase() !== symbol) {
+      params.set(urlKey, symbol);
+      navigate({ pathname: location.pathname, search: `?${params.toString()}`, hash: location.hash });
+    }
     addRecent(
       symbol,
       item?.name || symbol,
@@ -286,7 +295,7 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
       inferRecentSecurityMarket(item?.country_code || selectedCountry, item?.exchange || selectedMarket),
     );
     void handleLoad();
-  }, [addRecent, handleLoad, selectedCountry, selectedMarket, setTicker]);
+  }, [addRecent, handleLoad, location.hash, location.pathname, location.search, navigate, selectedCountry, selectedMarket, setTicker]);
   const safeTicker = (ticker || "NIFTY").toUpperCase();
 
   return (
@@ -318,7 +327,7 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
             </Link>
           </nav>
         {!hideTickerLoader ? (
-          <div className="ml-2 flex min-w-0 flex-[1.4] items-center gap-1 md:min-w-[360px] xl:min-w-[460px]">
+          <div className="ml-2 flex min-w-0 flex-[1.4] items-center gap-1 md:min-w-[280px] xl:min-w-[320px] 2xl:min-w-[460px]">
             <input
               ref={searchInputRef}
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
@@ -405,14 +414,14 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
             <option value="USD">USD</option>
           </select>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-1 border-l border-terminal-border pl-2 text-[11px] uppercase tracking-wide text-terminal-muted">
+        <div className="hidden shrink-0 items-center gap-1 border-l border-terminal-border pl-2 text-[11px] uppercase tracking-wide text-terminal-muted 2xl:inline-flex">
           <CountryFlag countryCode={selectedCountry} size="sm" />
           <span>{selectedMarket}</span>
         </div>
         <NotificationBell />
         <Link
           to="/"
-          className="inline-flex h-7 shrink-0 items-center border-l border-terminal-border pl-2"
+          className="hidden h-7 shrink-0 items-center border-l border-terminal-border pl-2 2xl:inline-flex"
           aria-label="OpenTerminalUI Home (Top Right)"
           title="OpenTerminalUI"
         >
@@ -476,7 +485,7 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
           {collapsedBreadcrumbs.map((crumb, index) => {
             const isCurrent = index === collapsedBreadcrumbs.length - 1;
             const isEllipsis = crumb.label === "...";
-            const crumbText = isEllipsis ? crumb.label : t(NAV_LABEL_BY_PATH.get(crumb.path.split("?")[0]) ?? crumb.label);
+            const crumbText = isEllipsis || crumb.literal ? crumb.label : t(NAV_LABEL_BY_PATH.get(crumb.path.split("?")[0]) ?? crumb.label);
             return (
               <span key={`${crumb.path}:${index}`} className="inline-flex items-center gap-1">
                 {isEllipsis ? (

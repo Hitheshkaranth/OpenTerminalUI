@@ -1,4 +1,4 @@
-import { useState, useMemo, useContext } from "react";
+import { useState, useMemo, useContext, useEffect, useRef } from "react";
 
 import { useProvidersStatus } from "../../api/providers";
 import { testProvider, useProviderKeys } from "../../api/providerKeys";
@@ -26,6 +26,15 @@ export function DataProvidersPanel() {
   const keysQuery = useProviderKeys(isAdmin);
   const [testResults, setTestResults] = useState<Record<string, { status: string; last_error: string | null; loading: boolean }>>({});
   const [openProvider, setOpenProvider] = useState<string | null>(null);
+  // The key form renders below the provider table, usually off-screen: bring it into view.
+  const keyFormRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!openProvider) return;
+    const node = keyFormRef.current;
+    if (!node) return;
+    node.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    node.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
+  }, [openProvider]);
 
   if (isLoading) {
     return <div className="text-xs text-terminal-muted">{t("Checking providers…")}</div>;
@@ -247,7 +256,7 @@ export function DataProvidersPanel() {
         density="compact"
       />
       {isAdmin && openProvider && (
-        <div className="mt-2">
+        <div className="mt-2 scroll-mt-4" ref={keyFormRef} data-testid="provider-key-form-region">
           {(() => {
             const providerData = data.providers.find((p) => p.id === openProvider);
             if (!providerData) return null;

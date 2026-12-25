@@ -34,6 +34,13 @@ _PERIOD_TO_RANGE: dict[str, str] = {
     "5Y": "5y",
 }
 
+def _require_history(df: pd.DataFrame, symbols: list[str]) -> None:
+    """An unknown or delisted symbol has no history: that is a client error, not an upstream failure."""
+    missing = [s for s in symbols if s not in df.columns]
+    if missing:
+        raise HTTPException(status_code=404, detail=f"No price history found for: {', '.join(missing)}")
+
+
 class PairTestRequest(BaseModel):
     symbol1: str = Field(..., min_length=1)
     symbol2: str = Field(..., min_length=1)
@@ -174,6 +181,7 @@ async def pair_test(
     
     try:
         df = await _load_close_frame(symbols, payload.period)
+        _require_history(df, symbols)
         if df.empty or len(df) < 20:
             raise HTTPException(status_code=404, detail="Insufficient overlapping data for pair test")
         
@@ -207,6 +215,7 @@ async def pair_spread(
     
     try:
         df = await _load_close_frame(symbols, payload.period)
+        _require_history(df, symbols)
         if df.empty or len(df) < payload.zwindow:
             raise HTTPException(status_code=404, detail="Insufficient data for spread calculation")
         
@@ -255,6 +264,7 @@ async def pair_signals(
     
     try:
         df = await _load_close_frame(symbols, payload.period)
+        _require_history(df, symbols)
         if df.empty or len(df) < payload.zwindow:
             raise HTTPException(status_code=404, detail="Insufficient data for signal calculation")
         

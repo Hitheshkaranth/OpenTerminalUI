@@ -30,6 +30,45 @@ import type {
   CorrelationRollingResponse,
 } from "../types";
 import { useT } from "../i18n";
+import { useSettingsStore } from "../store/settingsStore";
+
+type DendrogramNode = { name?: string; distance?: number; children?: DendrogramNode[] };
+
+function dedupeSuggestions(items: SearchSymbolItem[]): SearchSymbolItem[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = `${String(item.ticker || "").toUpperCase()}|${String(item.exchange || "").toUpperCase()}`;
+    if (!item.ticker || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Readable merge tree: each merge shows its linkage distance, leaves show the symbol. */
+function DendrogramTree({ node, maxDistance, depth = 0 }: { node: DendrogramNode; maxDistance: number; depth?: number }) {
+  const t = useT();
+  const children = Array.isArray(node.children) ? node.children : [];
+  if (!children.length) {
+    return (
+      <div className="flex items-center gap-2 py-0.5" style={{ paddingLeft: depth * 14 }}>
+        <span className="rounded border border-terminal-border px-1.5 py-0.5 text-[10px] text-terminal-text">{node.name ?? "?"}</span>
+      </div>
+    );
+  }
+  const distance = Number(node.distance ?? 0);
+  const width = maxDistance > 0 ? Math.max(4, Math.round((distance / maxDistance) * 100)) : 4;
+  return (
+    <div>
+      <div className="flex items-center gap-2 py-0.5 text-[10px] text-terminal-muted" style={{ paddingLeft: depth * 14 }}>
+        <span className="whitespace-nowrap">{t("Merge at distance {distance}", { distance: distance.toFixed(2) })}</span>
+        <span className="h-1.5 rounded bg-terminal-accent/60" style={{ width: `${width}px` }} aria-hidden />
+      </div>
+      {children.map((child, index) => (
+        <DendrogramTree key={`${depth}-${index}-${child.name ?? ""}`} node={child} maxDistance={maxDistance} depth={depth + 1} />
+      ))}
+    </div>
+  );
+}
 
 type DashboardTab = "matrix" | "rolling" | "clusters";
 type MatrixPeriod = "1M" | "3M" | "6M" | "1Y" | "3Y";
@@ -83,6 +122,9 @@ export function CorrelationDashboardPage() {
   const [clustersLoading, setClustersLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+  const [highlighted, setHighlighted] = useState(-1);
+  const selectedMarket = useSettingsStore((state) => state.selectedMarket);
 
   useEffect(() => {
     let cancelled = false;
@@ -112,20 +154,38 @@ export function CorrelationDashboardPage() {
   }, [symbols, selectedPair]);
 
   useEffect(() => {
+    setHighlighted(-1);
     if (!query.trim()) {
       setSuggestions([]);
       return;
     }
+    // A response that lands after the query changed (or was cleared) must not
+    // re-open the dropdown with stale results.
+    let cancelled = false;
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     searchTimeoutRef.current = setTimeout(() => {
-      searchSymbols(query, "NSE")
-        .then((results) => setSuggestions(results.slice(0, 8)))
-        .catch(() => setSuggestions([]));
+      searchSymbols(query, selectedMarket)
+        .then((results) => {
+          if (!cancelled) setSuggestions(dedupeSuggestions(results).slice(0, 8));
+        })
+        .catch(() => {
+          if (!cancelled) setSuggestions([]);
+        });
     }, 250);
     return () => {
+      cancelled = true;
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     };
-  }, [query]);
+  }, [query, selectedMarket]);
+
+  useEffect(() => {
+    if (!suggestions.length) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) setSuggestions([]);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [suggestions.length]);
 
   useEffect(() => {
     if (symbols.length < 2) {
@@ -255,7 +315,7 @@ export function CorrelationDashboardPage() {
         actions={<div className="text-[10px] uppercase text-terminal-muted">{t("{count}/20 symbols", { count: symbols.length })}</div>}
       >
         <div className="space-y-3">
-          <div className="relative">
+          <div className="relative" ref={searchBoxRef}>
             <div className="flex flex-wrap gap-2 rounded border border-terminal-border bg-terminal-bg p-2">
               {symbols.map((symbol) => (
                 <span
@@ -277,6 +337,23 @@ export function CorrelationDashboardPage() {
                 <TerminalInput
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowDown" && suggestions.length) {
+                      event.preventDefault();
+                      setHighlighted((idx) => (idx + 1) % suggestions.length);
+                    } else if (event.key === "ArrowUp" && suggestions.length) {
+                      event.preventDefault();
+                      setHighlighted((idx) => (idx <= 0 ? suggestions.length - 1 : idx - 1));
+                    } else if (event.key === "Enter") {
+                      event.preventDefault();
+                      const picked = highlighted >= 0 ? suggestions[highlighted]?.ticker : query;
+                      if (picked && picked.trim()) addSymbol(picked);
+                    } else if (event.key === "Escape") {
+                      setSuggestions([]);
+                    }
+                  }}
+                  aria-autocomplete="list"
+                  aria-expanded={suggestions.length > 0}
                   placeholder={symbols.length >= 20 ? t("Max 20 symbols reached") : t("Add symbol...")}
                   disabled={symbols.length >= 20}
                   className="border-0 bg-transparent px-0 py-1 focus:border-0"
@@ -286,11 +363,13 @@ export function CorrelationDashboardPage() {
             </div>
             {suggestions.length > 0 ? (
               <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded border border-terminal-border bg-terminal-panel shadow-2xl">
-                {suggestions.map((item) => (
+                {suggestions.map((item, index) => (
                   <button
                     key={`${item.ticker}-${item.exchange ?? ""}`}
                     type="button"
-                    className="flex w-full items-center justify-between border-b border-terminal-border/40 px-3 py-2 text-left text-xs text-terminal-muted hover:bg-terminal-bg hover:text-terminal-text"
+                    className={`flex w-full items-center justify-between border-b border-terminal-border/40 px-3 py-2 text-left text-xs text-terminal-muted hover:bg-terminal-bg hover:text-terminal-text ${
+                      index === highlighted ? "bg-terminal-bg text-terminal-text" : ""
+                    }`}
                     onClick={() => addSymbol(item.ticker)}
                   >
                     <span className="font-semibold text-terminal-text">{item.ticker}</span>
@@ -576,9 +655,16 @@ export function CorrelationDashboardPage() {
             </TerminalPanel>
 
             <TerminalPanel title={t("Dendrogram Snapshot")} subtitle={t("Recursive merge tree summary")}>
-              <pre className="max-h-[320px] overflow-auto rounded border border-terminal-border bg-terminal-bg p-3 text-[10px] text-terminal-muted">
-                {JSON.stringify(clusters?.dendrogram ?? {}, null, 2)}
-              </pre>
+              <div className="max-h-[320px] overflow-auto rounded border border-terminal-border bg-terminal-bg p-3" data-testid="correlation-dendrogram">
+                {clusters?.dendrogram && (clusters.dendrogram as DendrogramNode).children?.length ? (
+                  <DendrogramTree
+                    node={clusters.dendrogram as DendrogramNode}
+                    maxDistance={Number((clusters.dendrogram as DendrogramNode).distance ?? 0)}
+                  />
+                ) : (
+                  <div className="text-[10px] text-terminal-muted">{t("No merge tree available")}</div>
+                )}
+              </div>
             </TerminalPanel>
           </div>
         </div>

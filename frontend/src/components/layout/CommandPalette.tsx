@@ -168,8 +168,9 @@ export function CommandPalette() {
     const recentPageItems = recentPages
       .map((page, idx) => ({
         id: `nav-${page.path}`,
-        label: page.label,
-        description: page.breadcrumbs.join(" > "),
+        // Breadcrumb names ("Home", "Equity", "Yield Curve") are UI text; tickers pass through t() unchanged.
+        label: page.label.split(" - ").map((part) => t(part)).join(" - "),
+        description: page.breadcrumbs.map((crumb) => t(crumb)).join(" > "),
         command: page.path,
         badge: "NAV" as const,
         run: () => {
@@ -247,14 +248,23 @@ export function CommandPalette() {
       })),
     );
 
-    if (q && looksLikeTicker(q) && !disambiguationItems.length) {
+    if (q && looksLikeTicker(q) && !disambiguationItems.length && !isFunctionToken(q)) {
+      // Rank the raw "open as ticker" row first only when symbol search knows
+      // the symbol; otherwise a screen name like "settings" must win.
+      const upper = q.toUpperCase();
+      // Search echoes unknown words back as "<WORD> / <WORD>"; require a real name.
+      const knownSymbol = searchMatches.some((item) => {
+        const ticker = String(item.ticker || "").toUpperCase();
+        const name = String(item.name || "").trim().toUpperCase();
+        return ticker === upper && Boolean(name) && name !== ticker;
+      });
       rows.unshift({
-        id: `ticker-${q.toUpperCase()}`,
-        label: q.toUpperCase(),
+        id: `ticker-${upper}`,
+        label: upper,
         description: "Open market page",
-        command: q.toUpperCase(),
+        command: upper,
         badge: "CMD",
-        score: 2000,
+        score: knownSymbol ? 2000 : 150,
       });
     }
 
@@ -263,7 +273,7 @@ export function CommandPalette() {
       .sort((a, b) => b.score - a.score)
       .slice(0, 12)
       .map(({ score: _score, ...rest }) => rest);
-  }, [navigate, onChartWorkstation, query, recentPages, searchMatches]);
+  }, [navigate, onChartWorkstation, query, recentPages, searchMatches, t]);
 
   useEffect(() => {
     if (!open) return;
@@ -340,7 +350,7 @@ export function CommandPalette() {
               onMouseEnter={() => setSelected(idx)}
               onClick={() => run(item)}
             >
-              <TerminalBadge variant={item.badge === "CHART" || item.badge === "FUNC" ? "accent" : "neutral"} size="sm">{t(item.badge)}</TerminalBadge>
+              <TerminalBadge variant={item.badge === "CHART" || item.badge === "FUNC" ? "accent" : "neutral"} size="sm">{t(item.badge === "NAV" ? "NAV@@palette" : item.badge)}</TerminalBadge>
               <span className="min-w-0">
                 <span className="block truncate text-sm text-terminal-text">{t(item.label)}</span>
                 <span className="block truncate text-xs text-terminal-muted">{t(item.description)}</span>

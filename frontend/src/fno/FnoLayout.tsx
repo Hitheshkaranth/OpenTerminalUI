@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { NavLink, Outlet, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
 import { ErrorBoundary } from "../components/common/ErrorBoundary";
@@ -176,6 +176,22 @@ export function FnoLayout() {
       setExpiry(expiries[0]);
     }
   }, [expiries, expiry]);
+
+  const navigate = useNavigate();
+  // The context rail advertises F1-F9 for the modules; make the keys work.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
+      const link = LINKS.find((item) => item.key === event.key);
+      if (!link) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+      event.preventDefault();
+      if (location.pathname !== link.to) navigate(link.to);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [location.pathname, navigate]);
 
   const ctx: FnoContextValue = { symbol, setSymbol, expiry, setExpiry, expiries, market };
 

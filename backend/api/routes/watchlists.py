@@ -108,9 +108,20 @@ def list_watchlists(db: Session = Depends(get_db), current_user=Depends(get_curr
     return results
 
 
+DUPLICATE_WATCHLIST_DETAIL = "A watchlist with this name already exists."
+
+
+def _name_taken(db: Session, user_id: Any, name: str, exclude_id: str | None = None) -> bool:
+    wanted = name.strip().casefold()
+    rows = db.query(WatchlistORM.id, WatchlistORM.name).filter(WatchlistORM.user_id == user_id).all()
+    return any(str(row.name or "").strip().casefold() == wanted and row.id != exclude_id for row in rows)
+
+
 @router.post("", response_model=WatchlistResponse)
 def create_watchlist(payload: WatchlistCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     user_id = current_user.id
+    if _name_taken(db, user_id, payload.name):
+        raise HTTPException(status_code=409, detail=DUPLICATE_WATCHLIST_DETAIL)
     new_wl = WatchlistORM(
         id=str(uuid4()),
         user_id=user_id,
@@ -140,6 +151,8 @@ def update_watchlist(watchlist_id: str, payload: WatchlistUpdate, db: Session = 
         raise HTTPException(status_code=404, detail="Watchlist not found")
 
     normalized_symbols = _clean_symbols(payload.symbols, MAX_WATCHLIST_SYMBOLS) if payload.symbols is not None else None
+    if payload.name is not None and _name_taken(db, current_user.id, payload.name, exclude_id=wl.id):
+        raise HTTPException(status_code=409, detail=DUPLICATE_WATCHLIST_DETAIL)
     if payload.name is not None:
         wl.name = payload.name
     if payload.symbols is not None:

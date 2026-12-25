@@ -53,6 +53,7 @@ type DerivativesResponse = {
     short_liquidations_24h: number;
     liquidations_24h: number;
   };
+  source?: string;
 };
 
 type DefiResponse = {
@@ -553,6 +554,11 @@ export function CryptoWorkspacePage() {
     if (tab === "derivatives") {
       return (
         <TerminalPanel title={t(activeMeta.title)} subtitle={t(activeMeta.subtitle)}>
+          {derivativesQuery.data?.source === "estimated" ? (
+            <div className="mb-2 text-[11px] text-terminal-warn" data-testid="crypto-derivatives-estimated">
+              {t("Estimated from spot market data, not exchange-reported funding, open interest or liquidations.")}
+            </div>
+          ) : null}
           <CryptoDerivativesPanel
             rows={derivativesQuery.data?.items || []}
             totals={

@@ -1,6 +1,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { api, extractApiErrorMessage } from "../api/base";
 import { createStrategyBlend, listStrategyBlends } from "../api/client";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useT } from "../i18n";
@@ -13,6 +14,23 @@ const STRATEGY_OPTIONS = [
   "macd_crossover",
   "pure_jump_markov_vol",
 ];
+
+/** Returns an i18n key describing why the blend can't be saved, or null. */
+export function validateBlendDraft(name: string, rows: Array<{ weight: number; params_json: string }>): string | null {
+  if (!name.trim()) return "Enter a blend name";
+  if (rows.length === 0) return "Add at least one strategy";
+  const total = rows.reduce((acc, row) => acc + Math.max(0, Number(row.weight) || 0), 0);
+  if (!(total > 0)) return "At least one strategy needs a weight above 0";
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row.params_json || "{}");
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return "Invalid JSON in params";
+    } catch {
+      return "Invalid JSON in params";
+    }
+  }
+  return null;
+}
 
 export function PortfolioLabBlendsPage() {
   const t = useT();
@@ -36,7 +54,18 @@ export function PortfolioLabBlendsPage() {
       setError(null);
       void queryClient.invalidateQueries({ queryKey: ["portfolio-lab", "blends"] });
     },
-    onError: (err) => setError(err instanceof Error ? err.message : t("Failed to create blend")),
+    onError: (err) => setError(extractApiErrorMessage(err, t("Failed to create blend"))),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (blendId: string) => {
+      await api.delete(`/portfolio-lab/blends/${encodeURIComponent(blendId)}`);
+    },
+    onSuccess: () => {
+      setError(null);
+      void queryClient.invalidateQueries({ queryKey: ["portfolio-lab", "blends"] });
+    },
+    onError: (err) => setError(extractApiErrorMessage(err, t("Failed to delete blend"))),
   });
 
   const normalizedRows = useMemo(() => {
@@ -49,9 +78,14 @@ export function PortfolioLabBlendsPage() {
 
   const onSave = (event: FormEvent) => {
     event.preventDefault();
+    const invalid = validateBlendDraft(name, rows);
+    if (invalid) {
+      setError(t(invalid));
+      return;
+    }
     try {
       createMutation.mutate({
-        name,
+        name: name.trim(),
         blend_method: blendMode,
         strategies_json: normalizedRows.map((row) => ({
           model_key: row.model_key,
@@ -75,7 +109,19 @@ export function PortfolioLabBlendsPage() {
           <div className="space-y-2 text-xs">
             {(blends.data || []).map((blend) => (
               <div key={blend.id} className="rounded border border-terminal-border/40 p-2">
-                <div className="font-semibold">{blend.name}</div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold">{blend.name}</div>
+                  <button
+                    type="button"
+                    className="rounded border border-terminal-neg/60 px-2 py-0.5 text-[11px] text-terminal-neg disabled:opacity-50"
+                    disabled={deleteMutation.isPending}
+                    onClick={() => {
+                      if (window.confirm(t("Delete blend \"{name}\"?", { name: blend.name }))) deleteMutation.mutate(blend.id);
+                    }}
+                  >
+                    {t("Delete")}
+                  </button>
+                </div>
                 <div className="text-terminal-muted">{blend.blend_method} | {t("{count} strategies", { count: (blend.strategies_json || []).length })}</div>
                 <div className="mt-1 space-y-1">
                   {(blend.strategies_json || []).map((row, idx) => (

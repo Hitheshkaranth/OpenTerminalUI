@@ -335,11 +335,15 @@ export function useShareholdingPattern(ticker: string, enabled = true) {
   });
 }
 
+/** Delivery % is an end-of-day statistic; the API only serves these bar sizes. */
+export const DELIVERY_SERIES_INTERVALS = new Set(["1d", "1wk", "1mo"]);
+
 export function useDeliverySeries(ticker: string, interval = "1d", range = "1y") {
   return useQuery<DeliverySeriesResponse>({
     queryKey: ["delivery-series", ticker, interval, range],
     queryFn: () => fetchDeliverySeries(ticker, interval, range),
-    enabled: Boolean(ticker),
+    // Intraday timeframes have no delivery data; skip the request instead of getting a 422.
+    enabled: Boolean(ticker) && DELIVERY_SERIES_INTERVALS.has(interval),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });

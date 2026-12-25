@@ -6,6 +6,7 @@ import { AgentLauncher } from "./agent/components/AgentLauncher";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { InstallPrompt } from "./components/pwa/InstallPrompt";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { useAuth } from "./contexts/AuthContext";
 import { RootRedirect } from "./components/RootRedirect";
 import { TerminalBackground } from "./components/TerminalBackground";
 import { ThemeRuntime } from "./components/layout/ThemeRuntime";
@@ -126,13 +127,19 @@ const RouteLoadingFallback = <RouteLoadingFallbackView />;
 
 function App() {
   const { showInstallPrompt, installPrompt, dismissInstallPrompt } = usePWA();
+  const { isAuthenticated } = useAuth();
 
   return (
     <div className="ot-app-shell">
       <ThemeRuntime />
       <TerminalBackground />
-      <AgentConsole />
-      <AgentLauncher />
+      {/* The agent acts on the signed-in user's data: never offer it before sign-in. */}
+      {isAuthenticated ? (
+        <>
+          <AgentConsole />
+          <AgentLauncher />
+        </>
+      ) : null}
       <div className="ot-vignette-overlay" />
       <div className="ot-scanline-overlay" />
       <InstallPrompt show={showInstallPrompt} onInstall={() => installPrompt?.prompt()} onDismiss={dismissInstallPrompt} />

@@ -111,6 +111,139 @@ def _parse_amfi_date(text: str) -> Optional[date]:
     return None
 
 
+# Legacy NAVAll.txt layout (6 columns):
+#   Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Net Asset Value;Date
+# Current layout (8 columns) adds Plan and Option after the scheme name:
+#   Scheme Code;ISIN ...;ISIN ...;Scheme Name;Plan;Option;Net Asset Value;Date
+# Column positions are resolved from the header line so either layout parses.
+_AMFI_DEFAULT_COLUMNS = {"code": 0, "isin1": 1, "isin2": 2, "name": 3, "nav": 4, "date": 5}
+
+
+def _amfi_columns_from_header(line: str) -> dict[str, int]:
+    cols: dict[str, int] = {}
+    for idx, raw in enumerate(line.split(";")):
+        head = raw.strip().lower()
+        if head == "scheme code":
+            cols["code"] = idx
+        elif head.startswith("isin div payout") or head.startswith("isin growth"):
+            cols["isin1"] = idx
+        elif head.startswith("isin div reinvest"):
+            cols["isin2"] = idx
+        elif head == "scheme name":
+            cols["name"] = idx
+        elif head == "plan":
+            cols["plan"] = idx
+        elif head == "option":
+            cols["option"] = idx
+        elif head.startswith("net asset value"):
+            cols["nav"] = idx
+        elif head == "date":
+            cols["date"] = idx
+    if not {"code", "name", "nav", "date"} <= cols.keys():
+        return dict(_AMFI_DEFAULT_COLUMNS)
+    return cols
+
+
+def _amfi_isin(value: str) -> Optional[str]:
+    value = value.strip()
+    return None if not value or value == "-" else value
+
+
+def _parse_amfi_nav_text(text: str) -> list[MutualFund]:
+    rows: list[MutualFund] = []
+    cols = dict(_AMFI_DEFAULT_COLUMNS)
+    scheme_type = "Unknown"
+    scheme_sub_category = "Unknown"
+    scheme_category = "Other"
+    fund_house = "Unknown"
+
+    def _col(parts: list[str], key: str) -> str:
+        idx = cols.get(key)
+        if idx is None or idx >= len(parts):
+            return ""
+        return parts[idx].strip()
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.lower().startswith("scheme code"):
+            cols = _amfi_columns_from_header(line)
+            continue
+
+        if ";" in line:
+            parts = line.split(";")
+            if len(parts) <= max(cols.values()):
+                continue
+            code = _col(parts, "code")
+            if not code.isdigit():
+                continue
+            nav = _safe_float(_col(parts, "nav"))
+            nav_dt = _parse_amfi_date(_col(parts, "date"))
+            if nav is None or nav_dt is None:
+                continue
+            base_name = _col(parts, "name")
+            extras = [x for x in (_col(parts, "plan"), _col(parts, "option")) if x and x != "-"]
+            name = " - ".join([base_name, *extras]) if extras else base_name
+            rows.append(
+                MutualFund(
+                    scheme_code=int(code),
+                    scheme_name=name,
+                    isin_div_payout=_amfi_isin(_col(parts, "isin1")),
+                    isin_growth=_amfi_isin(_col(parts, "isin2")),
+                    nav=nav,
+                    nav_date=nav_dt,
+                    fund_house=fund_house or _fund_house_from_name(name, "Unknown"),
+                    scheme_type=scheme_type,
+                    scheme_category=scheme_category,
+                    scheme_sub_category=scheme_sub_category,
+                )
+            )
+            continue
+
+        low = line.lower()
+        if "ended schemes" in low or "interval fund schemes" in low:
+            # Example: "Open Ended Schemes(Equity Scheme - Large Cap Fund)"
+            scheme_type = line.split("(", 1)[0].strip() or line
+            inner = line.split("(", 1)[1].rstrip(")").strip() if "(" in line else ""
+            if inner:
+                scheme_sub_category = inner.split("-", 1)[-1].strip() or inner
+                scheme_category = _infer_scheme_category(inner)
+            continue
+        if "scheme -" in low or "schemes -" in low:
+            # Example: "Equity Scheme - Large Cap Fund"
+            scheme_sub_category = line.split("-", 1)[-1].strip() or line
+            scheme_category = _infer_scheme_category(line)
+            continue
+        # Mostly fund house separators
+        fund_house = line
+    return rows
+
+
+def _top_fund_candidates(funds: list[MutualFund], cap: int) -> list[int]:
+    """Pick at most ``cap`` scheme codes to score for a top-funds list.
+
+    Each scheme is listed once per plan/option, and every candidate costs one
+    rate-limited NAV-history call, so prefer one Direct/Growth variant per scheme.
+    """
+    def _rank(fund: MutualFund) -> int:
+        low = fund.scheme_name.lower()
+        return (0 if "direct" in low else 1) + (0 if "growth" in low else 2)
+
+    ordered = sorted(funds, key=_rank)
+    seen_bases: set[str] = set()
+    picked: list[int] = []
+    for fund in ordered:
+        base = fund.scheme_name.split(" - ", 1)[0].strip().lower()
+        if base in seen_bases:
+            continue
+        seen_bases.add(base)
+        picked.append(fund.scheme_code)
+        if len(picked) >= cap:
+            break
+    return picked
+
+
 class MutualFundService:
     AMFI_NAV_URL = "https://www.amfiindia.com/spages/NAVAll.txt"
     MFAPI_BASE = "https://api.mfapi.in/mf"
@@ -144,56 +277,7 @@ class MutualFundService:
             resp.raise_for_status()
             text = resp.text
 
-        rows: list[MutualFund] = []
-        scheme_type = "Unknown"
-        scheme_sub_category = "Unknown"
-        scheme_category = "Other"
-        fund_house = "Unknown"
-
-        for raw_line in text.splitlines():
-            line = raw_line.strip()
-            if not line or line.startswith("Scheme Code"):
-                continue
-
-            if ";" in line:
-                parts = line.split(";")
-                if len(parts) < 8:
-                    continue
-                code = parts[0].strip()
-                if not code.isdigit():
-                    continue
-                nav = _safe_float(parts[4].strip())
-                nav_dt = _parse_amfi_date(parts[7].strip())
-                if nav is None or nav_dt is None:
-                    continue
-                name = parts[3].strip()
-                rows.append(
-                    MutualFund(
-                        scheme_code=int(code),
-                        scheme_name=name,
-                        isin_div_payout=(parts[1].strip() or None),
-                        isin_growth=(parts[2].strip() or None),
-                        nav=nav,
-                        nav_date=nav_dt,
-                        fund_house=fund_house or _fund_house_from_name(name, "Unknown"),
-                        scheme_type=scheme_type,
-                        scheme_category=scheme_category,
-                        scheme_sub_category=scheme_sub_category,
-                    )
-                )
-                continue
-
-            low = line.lower()
-            if "ended schemes" in low:
-                scheme_type = line
-                continue
-            if "scheme -" in low:
-                # Example: "Equity Scheme - Large Cap Fund"
-                scheme_sub_category = line.split("-", 1)[-1].strip() or line
-                scheme_category = _infer_scheme_category(line)
-                continue
-            # Mostly fund house separators
-            fund_house = line
+        rows = _parse_amfi_nav_text(text)
 
         await cache.set(cache_key, [x.model_dump() for x in rows], ttl=self._AMFI_TTL)
         return rows
@@ -357,16 +441,14 @@ class MutualFundService:
             {"sort_by": sort_by, "limit": limit},
         )
         cached = await cache.get(cache_key)
-        if isinstance(cached, list):
+        # An empty list is never served from cache: it was most likely a failed upstream fetch.
+        if isinstance(cached, list) and cached:
             return [MutualFundPerformance(**x) if isinstance(x, dict) else x for x in cached]
 
         all_funds = await self._fetch_amfi_rows()
         cat = (category or "").strip().lower()
-        matched_codes = [
-            x.scheme_code
-            for x in all_funds
-            if cat in f"{x.scheme_category} {x.scheme_sub_category}".lower()
-        ]
+        matched = [x for x in all_funds if cat in f"{x.scheme_category} {x.scheme_sub_category}".lower()]
+        matched_codes = _top_fund_candidates(matched, max(30, min(limit, 100) * 2))
 
         sem = asyncio.Semaphore(10)
 
@@ -384,7 +466,8 @@ class MutualFundService:
             reverse=True,
         )
         out = rows[: max(1, min(limit, 100))]
-        await cache.set(cache_key, [x.model_dump() for x in out], ttl=self._TOP_FUNDS_TTL)
+        if out:
+            await cache.set(cache_key, [x.model_dump() for x in out], ttl=self._TOP_FUNDS_TTL)
         return out
 
     async def get_fund_meta(self, scheme_code: int) -> Optional[MutualFund]:

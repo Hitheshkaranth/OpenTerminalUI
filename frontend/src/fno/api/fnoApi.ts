@@ -89,13 +89,22 @@ export async function fetchStrategyPresets(): Promise<Record<string, unknown>> {
   return data?.presets ?? {};
 }
 
-export async function fetchStrategyFromPreset(payload: {
-  preset: string;
-  symbol: string;
-  expiry?: string;
-  strike_gap?: number;
-}): Promise<StrategyPayoffResponse> {
-  const { data } = await api.post<StrategyPayoffResponse>("/fno/strategy/from-preset", payload);
+/** A cold option-chain cache can take well over the default 30 s to build a preset. */
+export const STRATEGY_PRESET_TIMEOUT_MS = 90_000;
+
+export async function fetchStrategyFromPreset(
+  payload: {
+    preset: string;
+    symbol: string;
+    expiry?: string;
+    strike_gap?: number;
+  },
+  options: { signal?: AbortSignal } = {},
+): Promise<StrategyPayoffResponse> {
+  const { data } = await api.post<StrategyPayoffResponse>("/fno/strategy/from-preset", payload, {
+    signal: options.signal,
+    timeout: STRATEGY_PRESET_TIMEOUT_MS,
+  });
   return data;
 }
 
@@ -123,16 +132,21 @@ export async function fetchIVSurface(symbol: string): Promise<IvSurfaceResponse>
   return data;
 }
 
-type HeatmapOIItem = { symbol: string; available?: boolean; ce_oi_total: number | null; pe_oi_total: number | null; pcr_oi: number | null };
-type HeatmapIVItem = { symbol: string; available?: boolean; atm_iv: number | null; iv_rank: number | null };
+// `pending` = the symbol's chain was still loading when the server answered; it keeps
+// warming in the background and a later poll fills it in.
+type HeatmapOIItem = { symbol: string; available?: boolean; pending?: boolean; ce_oi_total: number | null; pe_oi_total: number | null; pcr_oi: number | null };
+type HeatmapIVItem = { symbol: string; available?: boolean; pending?: boolean; atm_iv: number | null; iv_rank: number | null };
+
+/** The server answers within ~18 s even on a cold cache; leave headroom over that. */
+const HEATMAP_TIMEOUT_MS = 60_000;
 
 export async function fetchHeatmapOI(): Promise<HeatmapOIItem[]> {
-  const { data } = await api.get<{ items: HeatmapOIItem[] }>("/fno/heatmap/oi");
+  const { data } = await api.get<{ items: HeatmapOIItem[] }>("/fno/heatmap/oi", { timeout: HEATMAP_TIMEOUT_MS });
   return Array.isArray(data?.items) ? data.items : [];
 }
 
 export async function fetchHeatmapIV(): Promise<HeatmapIVItem[]> {
-  const { data } = await api.get<{ items: HeatmapIVItem[] }>("/fno/heatmap/iv");
+  const { data } = await api.get<{ items: HeatmapIVItem[] }>("/fno/heatmap/iv", { timeout: HEATMAP_TIMEOUT_MS });
   return Array.isArray(data?.items) ? data.items : [];
 }
 

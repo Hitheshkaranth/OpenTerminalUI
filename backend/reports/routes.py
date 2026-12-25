@@ -319,11 +319,21 @@ async def quarterly_reports(
 # Scheduled reports — the scheduler service existed but was never exposed, so the
 # Settings → Scheduled Reports panel 404'd on every load.
 # ---------------------------------------------------------------------------
+import re as _re  # noqa: E402
 from dataclasses import asdict as _asdict  # noqa: E402
 
-from pydantic import BaseModel as _BaseModel, Field as _Field  # noqa: E402
+from fastapi import Request, Response  # noqa: E402
+from pydantic import BaseModel as _BaseModel, Field as _Field, field_validator as _field_validator  # noqa: E402
 
-from backend.reports.scheduler import scheduled_reports_service  # noqa: E402
+from backend.reports.scheduler import scheduled_reports_service, smtp_configured  # noqa: E402
+
+_EMAIL_RE = _re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+SCHEDULED_DATA_TYPES = {"positions", "watchlist", "trades", "screening_results", "backtest_trades", "tax_lots"}
+
+
+def _request_user_id(request: Request) -> str | None:
+    user = getattr(request.state, "current_user", None)
+    return str(user.id) if user is not None and getattr(user, "id", None) is not None else None
 
 
 class ScheduledReportCreate(_BaseModel):
@@ -332,20 +342,114 @@ class ScheduledReportCreate(_BaseModel):
     email: str = _Field(min_length=3, max_length=254)
     data_type: str = _Field(default="positions", max_length=64)
 
+    @_field_validator("email")
+    @classmethod
+    def _valid_email(cls, value: str) -> str:
+        value = value.strip()
+        if not _EMAIL_RE.match(value):
+            raise ValueError("Enter a valid email address")
+        return value
+
+    @_field_validator("data_type")
+    @classmethod
+    def _known_data_type(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value not in SCHEDULED_DATA_TYPES:
+            raise ValueError(f"Unknown data type: {value}")
+        return value
+
+
+def _serialize_schedule(cfg: Any) -> dict[str, Any]:
+    out = _asdict(cfg)
+    out.pop("user_id", None)
+    return out
+
 
 @router.get("/reports/scheduled")
-def list_scheduled_reports() -> dict[str, Any]:
-    return {"items": [_asdict(cfg) for cfg in scheduled_reports_service.list()]}
+def list_scheduled_reports(request: Request) -> dict[str, Any]:
+    items = scheduled_reports_service.list(user_id=_request_user_id(request))
+    return {"items": [_serialize_schedule(cfg) for cfg in items], "delivery_configured": smtp_configured()}
 
 
 @router.post("/reports/scheduled")
-def create_scheduled_report(payload: ScheduledReportCreate) -> dict[str, Any]:
-    cfg = scheduled_reports_service.upsert(payload.report_type, payload.frequency, payload.email, payload.data_type)
-    return _asdict(cfg)
+def create_scheduled_report(payload: ScheduledReportCreate, request: Request) -> dict[str, Any]:
+    cfg = scheduled_reports_service.upsert(
+        payload.report_type, payload.frequency, payload.email, payload.data_type, user_id=_request_user_id(request)
+    )
+    return {**_serialize_schedule(cfg), "delivery_configured": smtp_configured()}
 
 
 @router.delete("/reports/scheduled/{config_id}")
-def delete_scheduled_report(config_id: str) -> dict[str, Any]:
-    if not scheduled_reports_service.delete(config_id):
+def delete_scheduled_report(config_id: str, request: Request) -> dict[str, Any]:
+    cfg = scheduled_reports_service.get(config_id)
+    user_id = _request_user_id(request)
+    if cfg is None or (user_id is not None and cfg.user_id not in (None, user_id)):
         raise HTTPException(status_code=404, detail="Scheduled report not found")
+    scheduled_reports_service.delete(config_id)
     return {"status": "deleted", "id": config_id}
+
+
+# ---------------------------------------------------------------------------
+# On-demand PDF reports (Security Hub "EXPORT REPORT").
+# ---------------------------------------------------------------------------
+class ReportGenerateRequest(_BaseModel):
+    type: str = _Field(pattern="^(stock|portfolio|backtest)$")
+    params: dict[str, Any] = _Field(default_factory=dict)
+
+
+_STOCK_REPORT_FIELDS = (
+    ("ticker", "Ticker"), ("company_name", "Company"), ("exchange", "Exchange"), ("sector", "Sector"),
+    ("industry", "Industry"), ("currency", "Currency"), ("current_price", "Price"), ("change_pct", "Change %"),
+    ("market_cap", "Market cap"), ("pe", "P/E"), ("forward_pe_calc", "Forward P/E"), ("pb_calc", "P/B"),
+    ("ps_calc", "P/S"), ("ev_ebitda", "EV/EBITDA"), ("roe_pct", "ROE %"), ("roa_pct", "ROA %"),
+    ("op_margin_pct", "Operating margin %"), ("net_margin_pct", "Net margin %"), ("rev_growth_pct", "Revenue growth %"),
+    ("eps_growth_pct", "EPS growth %"), ("div_yield_pct", "Dividend yield %"), ("beta", "Beta"),
+    ("high_52w", "52w high"), ("low_52w", "52w low"), ("volume", "Volume"),
+)
+
+
+async def _stock_report_rows(ticker: str) -> list[dict[str, Any]]:
+    from backend.api.routes.stocks import get_stock
+
+    snapshot = await get_stock(ticker)
+    data = snapshot.model_dump() if hasattr(snapshot, "model_dump") else dict(snapshot)
+    rows = [{"field": label, "value": data.get(key)} for key, label in _STOCK_REPORT_FIELDS if data.get(key) not in (None, "")]
+    return rows
+
+
+@router.post("/reports/generate")
+async def generate_report(payload: ReportGenerateRequest, request: Request) -> Response:
+    from backend.reports.generator import generate_pdf_report, rows_for_data_type
+
+    if payload.type == "stock":
+        ticker = str(payload.params.get("ticker") or "").strip().upper()
+        if not ticker:
+            raise HTTPException(status_code=400, detail="ticker is required for a stock report")
+        rows = await _stock_report_rows(ticker)
+        if len(rows) <= 1:
+            raise HTTPException(status_code=404, detail=f"No data available for {ticker}")
+        title, name = f"{ticker} Security Report", f"Report_{ticker}"
+    elif payload.type == "portfolio":
+        user_id = _request_user_id(request)
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Sign in to export a portfolio report")
+        from backend.shared.db import SessionLocal
+
+        db = SessionLocal()
+        try:
+            rows = rows_for_data_type(db, "positions", user_id=user_id)
+        finally:
+            db.close()
+        title, name = "Portfolio Report", "Report_portfolio"
+    else:
+        raise HTTPException(status_code=400, detail="Backtest reports are exported from the backtest tearsheet")
+    try:
+        pdf = generate_pdf_report(rows, title=title)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    safe = _re.sub(r"[^A-Za-z0-9._-]", "_", name)[:120] or "report"
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe}.pdf"'},
+    )

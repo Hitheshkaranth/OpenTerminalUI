@@ -8,7 +8,11 @@ import pandas as pd
 from backend.core.backtesting_models import BacktestConfig
 from backend.core.historical_data_service import get_historical_data_service
 from backend.core.single_asset_backtest import BacktestEngine
-from backend.core.strategy_runner import StrategyRunner
+from backend.core.strategy_runner import StrategyRunner, get_strategy_catalog
+
+
+def _supported_strategy_keys() -> set[str]:
+    return {str(item.get("key", "")).strip().lower() for item in get_strategy_catalog()}
 
 
 def _grid_candidates(param_space: dict[str, list[Any]]) -> list[dict[str, Any]]:
@@ -33,11 +37,18 @@ def optimize_strategy_parameters(
     config: dict[str, Any] | None = None,
     max_trials: int = 64,
 ) -> dict[str, Any]:
+    key = strategy_key.split(":", 1)[1] if strategy_key.startswith("example:") else strategy_key
+    if key.strip().lower() not in _supported_strategy_keys():
+        # Custom scripts and unknown names have no parameter grid to sweep.
+        raise ValueError(f"Parameter optimization is not supported for strategy: {key}")
     grid = _grid_candidates(param_space)[: max(1, max_trials)]
     if not grid:
         return {"best_params": {}, "best_score": 0.0, "trials": []}
     svc = get_historical_data_service()
-    _, bars = svc.fetch_daily_ohlcv(raw_symbol=symbol, market=market, start=start, end=end, limit=limit)
+    # Never optimise against fabricated prices: no bars -> no trials.
+    _, bars = svc.fetch_daily_ohlcv(
+        raw_symbol=symbol, market=market, start=start, end=end, limit=limit, allow_synthetic=False
+    )
     frame = pd.DataFrame(
         [{"date": b.date, "open": b.open, "high": b.high, "low": b.low, "close": b.close, "volume": b.volume} for b in bars]
     )

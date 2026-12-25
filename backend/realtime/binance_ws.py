@@ -43,6 +43,9 @@ class BinanceDerivativesState:
     def reset(self) -> None:
         self._buckets.clear()
 
+    def has_data(self) -> bool:
+        return bool(self._buckets)
+
     def ingest_event(self, symbol: str, funding_rate_8h: float, liquidation_usd: float, side: str, ts_ms: int | None = None) -> None:
         token = (symbol or "").strip().upper()
         if not token:

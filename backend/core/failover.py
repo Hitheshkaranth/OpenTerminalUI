@@ -46,6 +46,22 @@ class FailoverSlot:
         }
 
 
+def has_data(result: Any) -> bool:
+    """A provider that answers with nothing (None, empty list/dict/frame) has not served data.
+
+    Unconfigured or rejected adapters often return an empty value instead of raising; counting
+    that as a success stamped ``last_success_at`` on providers that never delivered anything.
+    """
+    if result is None:
+        return False
+    empty = getattr(result, "empty", None)
+    if isinstance(empty, bool):
+        return not empty
+    if isinstance(result, (list, tuple, dict, set, str, bytes)):
+        return len(result) > 0
+    return True
+
+
 async def call_with_failover(
     chain: list[FailoverSlot],
     method: str,
@@ -59,6 +75,7 @@ async def call_with_failover(
         raise RuntimeError("No providers registered")
 
     last_exc: Exception | None = None
+    empty_hit: tuple[FailoverSlot, Any] | None = None
     for slot in chain:
         if not slot.available():
             continue
@@ -71,11 +88,22 @@ async def call_with_failover(
             slot.mark_failure(exc, threshold=failure_threshold, cooldown_seconds=cooldown_seconds)
             last_exc = exc
             continue
+        if not has_data(result):
+            # Not a failure (no cooldown), but not a success either: try the next provider.
+            if empty_hit is None:
+                empty_hit = (slot, result)
+            continue
         slot.mark_success()
         if on_success is not None:
             on_success(slot)
         return result
 
+    if empty_hit is not None:
+        # Every reachable provider answered with nothing: keep the old contract and return the
+        # first empty answer instead of raising, without recording it as a success.
+        if on_success is not None:
+            on_success(empty_hit[0])
+        return empty_hit[1]
     if last_exc is not None:
         raise RuntimeError(f"All providers failed for method '{method}': {last_exc}") from last_exc
     raise RuntimeError(f"No provider could service method '{method}'")

@@ -26,6 +26,7 @@ import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalInput } from "../components/terminal/TerminalInput";
 import { terminalColors } from "../theme/terminal";
 import { useT } from "../i18n";
+import { apiErrorDetail } from "../utils/apiErrorDetail";
 
 type LabTab = "test" | "spread" | "backtest" | "scan";
 type PeriodOption = "1Y" | "2Y" | "3Y" | "5Y";
@@ -33,6 +34,14 @@ type PeriodOption = "1Y" | "2Y" | "3Y" | "5Y";
 const DEFAULT_SYMBOL1 = "VOO";
 const DEFAULT_SYMBOL2 = "SPY";
 const DEFAULT_SCAN_UNIVERSE = ["VOO", "SPY", "KO", "PEP", "XOM", "CVX", "GLD", "IAU"];
+
+/** Server details are English; translate the known ones (unknown text passes through t() unchanged). */
+function translatePairError(t: (text: string, vars?: Record<string, string | number>) => string, detail: string | null): string | null {
+  if (!detail) return null;
+  const missing = /^No price history found for: (.+)$/.exec(detail);
+  if (missing) return t("No price history found for {symbols}", { symbols: missing[1] });
+  return t(detail);
+}
 
 export function PairTradingLabPage() {
   const t = useT();
@@ -52,9 +61,32 @@ export function PairTradingLabPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const clearResultForTab = (current: LabTab) => {
+    if (current === "test") setTestResult(null);
+    else if (current === "spread") setSpreadResult(null);
+    else if (current === "backtest") setSignalsResult(null);
+    else setScanResult(null);
+  };
+
   const runAnalysis = async () => {
-    setLoading(true);
     setError(null);
+    if (tab !== "scan") {
+      const s1 = symbol1.trim();
+      const s2 = symbol2.trim();
+      const validation = !s1
+        ? t("Symbol 1 is required")
+        : !s2
+          ? t("Symbol 2 is required")
+          : s1.toUpperCase() === s2.toUpperCase()
+            ? t("Enter two different symbols")
+            : null;
+      if (validation) {
+        clearResultForTab(tab);
+        setError(validation);
+        return;
+      }
+    }
+    setLoading(true);
     try {
       if (tab === "test") {
         const res = await fetchPairTest({ symbol1, symbol2, period });
@@ -69,8 +101,10 @@ export function PairTradingLabPage() {
         const res = await fetchPairScan({ symbols: DEFAULT_SCAN_UNIVERSE, period });
         setScanResult(res);
       }
-    } catch (err: any) {
-      setError(err?.message || t("An error occurred during analysis"));
+    } catch (err: unknown) {
+      // Never leave the previous pair's verdict under an error for a different pair.
+      clearResultForTab(tab);
+      setError(translatePairError(t, apiErrorDetail(err)) ?? t("An error occurred during analysis"));
     } finally {
       setLoading(false);
     }
@@ -95,7 +129,11 @@ export function PairTradingLabPage() {
             >
               {isCoint ? t("Cointegrated") : t("Not Cointegrated")}
             </div>
-            <div className="mt-2 text-center text-xs text-terminal-muted">{testResult.verdict}</div>
+            <div className="mt-2 text-center text-xs text-terminal-muted">
+              {Number.isFinite(testResult.coint_pvalue)
+                ? t(isCoint ? "Cointegrated (p={p})" : "Not cointegrated (p={p})", { p: Number(testResult.coint_pvalue).toFixed(4) })
+                : testResult.verdict}
+            </div>
           </TerminalPanel>
 
           <div className="grid grid-cols-2 gap-3 md:col-span-1 lg:col-span-3">

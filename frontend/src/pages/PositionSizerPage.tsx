@@ -197,7 +197,9 @@ export function calculatePositionSizing(inputs: PositionSizerInputs): Calculatio
         kellyFullPct = cappedKelly * 100;
         kellyHalfPct = (cappedKelly * 100) / 2;
         kellyQuarterPct = (cappedKelly * 100) / 4;
-        shares = riskPerShare > 0 ? (inputs.accountSize * cappedKelly) / riskPerShare : 0;
+        // Kelly is the fraction of equity to commit to the position, so it sizes the
+        // notional value (never more than the account), not the capital at risk.
+        shares = inputs.entryPrice > 0 ? (inputs.accountSize * cappedKelly) / inputs.entryPrice : 0;
       }
     }
 
@@ -225,7 +227,9 @@ export function calculatePositionSizing(inputs: PositionSizerInputs): Calculatio
   const maxRisk = shares * riskPerShare;
   const rewardPerShare = inputs.targetPrice != null ? inputs.targetPrice - inputs.entryPrice : null;
   const potentialProfit = rewardPerShare != null ? shares * rewardPerShare : null;
-  const riskRewardRatio = rewardPerShare != null && riskPerShare > 0 ? rewardPerShare / riskPerShare : null;
+  // An invalid setup (e.g. stop above entry on a long) has no meaningful reward/risk.
+  const riskRewardRatio =
+    errors.length === 0 && rewardPerShare != null && riskPerShare > 0 ? rewardPerShare / riskPerShare : null;
 
   return {
     errors,
@@ -578,6 +582,11 @@ export function PositionSizerPage() {
 
         <div className="space-y-4">
           <TerminalPanel title={t("Primary Output")} subtitle={t("Position size, notional value, and account exposure")}>
+            {result.errors.length > 0 ? (
+              <div role="alert" data-testid="position-sizer-output-error" className="mb-3 rounded-sm border border-terminal-neg bg-terminal-neg/10 p-2 text-xs text-terminal-neg">
+                {t("No position: {reason}", { reason: translateMessage(result.errors[0]) })}
+              </div>
+            ) : null}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <InfoCard label={t("Shares to Buy/Sell")} value={formatNumber(result.shares, 2)} accent testId="position-sizer-shares" />
               <InfoCard label={t("Total Position Value")} value={formatCurrency(result.positionValue)} testId="position-sizer-position-value" />

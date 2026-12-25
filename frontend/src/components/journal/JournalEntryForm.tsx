@@ -17,6 +17,8 @@ type Props = {
   setups: string[];
   onClose: () => void;
   onSubmit: (payload: JournalEntryPayload) => Promise<void> | void;
+  /** A save error to show inside the dialog (the dialog covers the page). */
+  error?: string | null;
 };
 
 type FormState = {
@@ -43,9 +45,16 @@ const emotionOptions = [
   { value: "neutral", label: "Neutral", emoji: "😐" },
 ] as const;
 
+/** Journal timestamps are UTC. Older API responses omitted the "Z", which the browser would read as local time. */
+function parseUtcTimestamp(value: string): Date {
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value.trim());
+  const isDateTime = /^\d{4}-\d{2}-\d{2}T/.test(value.trim());
+  return new Date(isDateTime && !hasZone ? `${value.trim()}Z` : value);
+}
+
 function toLocalDateTimeValue(value: string | null | undefined): string {
   if (!value) return "";
-  const date = new Date(value);
+  const date = parseUtcTimestamp(value);
   if (Number.isNaN(date.getTime())) return "";
   const pad = (input: number) => `${input}`.padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -79,6 +88,7 @@ export function JournalEntryForm({
   setups,
   onClose,
   onSubmit,
+  error = null,
 }: Props) {
   const t = useT();
   const [state, setState] = useState<FormState>(() => buildInitialState(entry));
@@ -139,6 +149,11 @@ export function JournalEntryForm({
       }
     >
       <form id="journal-entry-form" className="space-y-4" onSubmit={handleSubmit} data-testid="journal-entry-form">
+        {error ? (
+          <div role="alert" className="rounded border border-terminal-neg bg-terminal-neg/10 px-3 py-2 text-xs text-terminal-neg" data-testid="journal-entry-error">
+            {error}
+          </div>
+        ) : null}
         <div className="grid gap-4 md:grid-cols-2">
           <label className="space-y-1">
             <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Symbol")}</div>

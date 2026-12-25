@@ -138,6 +138,13 @@ export function StockDetailPage() {
   const { data: nextEarnings } = useNextEarnings(ticker);
 
   useEffect(() => {
+    // Bars, crosshair and ticks belong to the previous symbol; never show them for the new one.
+    setCrosshair(null);
+    setRealtimeTick(null);
+    setChartRealtimeMeta({ status: "disconnected", currentBar: null });
+  }, [ticker]);
+
+  useEffect(() => {
     setSnapshotTick(null);
     if (!ticker) return;
     subscribe([ticker]);
@@ -274,9 +281,21 @@ export function StockDetailPage() {
   const derivedChangeFromSnapshot =
     latestPrice !== null && changePct !== null && changePct > -100 ? latestPrice - latestPrice / (1 + changePct / 100) : null;
   const liveTick = ticker ? ticksByToken[`${realtimeMarket}:${ticker.toUpperCase()}`] : undefined;
-  const displayedLatestPrice = realtimeTick?.ltp ?? liveTick?.ltp ?? snapshotTick?.ltp ?? latestPrice;
-  const displayedChange = liveTick?.change ?? snapshotTick?.change ?? derivedChangeFromSnapshot;
-  const displayedChangePct = realtimeTick?.change_pct ?? liveTick?.change_pct ?? snapshotTick?.change_pct ?? changePct;
+  // A zero/negative last price means "no quote" (e.g. an unknown symbol), never a real price.
+  const usableTick = <T extends { ltp: number }>(tick: T | null | undefined): T | undefined =>
+    tick && Number.isFinite(tick.ltp) && tick.ltp > 0 ? tick : undefined;
+  const realtimeQuote = usableTick(realtimeTick);
+  const liveQuote = usableTick(liveTick);
+  const snapshotQuote = usableTick(snapshotTick);
+  const snapshotPrice = latestPrice !== null && latestPrice > 0 ? latestPrice : null;
+  const displayedLatestPrice = realtimeQuote?.ltp ?? liveQuote?.ltp ?? snapshotQuote?.ltp ?? snapshotPrice;
+  const hasQuote = displayedLatestPrice !== null;
+  const displayedChange = hasQuote ? (liveQuote?.change ?? snapshotQuote?.change ?? derivedChangeFromSnapshot) : null;
+  const displayedChangePct = hasQuote
+    ? (realtimeQuote?.change_pct ?? liveQuote?.change_pct ?? snapshotQuote?.change_pct ?? changePct)
+    : null;
+  // Snapshot resolved, but there is no price and no history: the symbol is unknown or has no data.
+  const symbolNotFound = Boolean(stock) && !hasQuote && !isChartLoading && !chartPoints.length;
   const moveClass =
     displayedChangePct === null
       ? "text-terminal-muted"
@@ -469,7 +488,11 @@ export function StockDetailPage() {
               />
             ) : (
               <div className="flex h-full items-center justify-center text-terminal-muted">
-                {chartError ? t("Failed to load chart") : t("No chart data")}
+                {symbolNotFound
+                  ? t("No data found for {symbol}. Check the symbol and try again.", { symbol: ticker.toUpperCase() })
+                  : chartError
+                  ? t("Failed to load chart")
+                  : t("No chart data")}
               </div>
             )}
           </div>

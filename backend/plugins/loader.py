@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import logging
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -155,9 +156,25 @@ class PluginLoader:
         if plugin_id not in self.records:
             raise KeyError("Plugin not found")
         rec = self.records[plugin_id]
+        was_enabled = rec.enabled and rec.instance is not None
         owner = getattr(getattr(rec.instance, "_ot_context", None), "user_id", None)
-        await self.disable(plugin_id)
+        if was_enabled:
+            await self.disable(plugin_id)
+        # Re-import the entry point so code changes are picked up; a broken module raises here.
+        self._reimport(rec)
+        if not was_enabled:
+            # Reload keeps the enabled/disabled state: a disabled plugin stays disabled
+            # (and so never runs without the admin who enabled it as its owner).
+            return rec
         return await self.enable(plugin_id, user_id=owner)
+
+    @staticmethod
+    def _reimport(rec: PluginRecord) -> None:
+        module_name = str(rec.manifest.get("entry_point"))
+        existing = sys.modules.get(module_name)
+        mod = importlib.reload(existing) if existing is not None else importlib.import_module(module_name)
+        if getattr(mod, "PluginImpl", None) is None:
+            raise RuntimeError("Plugin entry point missing PluginImpl")
 
 
 plugin_loader = PluginLoader()

@@ -4,7 +4,7 @@ import csv
 import io
 import logging
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
@@ -53,15 +53,31 @@ def _compute_pnl(direction: str, entry_price: float, exit_price: float | None, q
     return pnl, pnl_pct
 
 
+def _to_naive_utc(value: datetime | None) -> datetime | None:
+    """Journal timestamps are stored as naive UTC; convert aware inputs instead of dropping their offset."""
+    if value is None or value.tzinfo is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def _iso_utc(value: datetime | None) -> str | None:
+    """Serialize a stored (naive UTC) timestamp with an explicit UTC marker so clients don't read it as local time."""
+    if value is None:
+        return None
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value.isoformat() + "Z"
+
+
 def _serialize_entry(row: JournalEntry) -> dict[str, Any]:
     return {
         "id": row.id,
         "user_id": row.user_id,
         "symbol": row.symbol,
         "direction": row.direction,
-        "entry_date": row.entry_date.isoformat() if row.entry_date else None,
+        "entry_date": _iso_utc(row.entry_date),
         "entry_price": row.entry_price,
-        "exit_date": row.exit_date.isoformat() if row.exit_date else None,
+        "exit_date": _iso_utc(row.exit_date),
         "exit_price": row.exit_price,
         "quantity": row.quantity,
         "pnl": row.pnl,
@@ -73,8 +89,8 @@ def _serialize_entry(row: JournalEntry) -> dict[str, Any]:
         "notes": row.notes,
         "tags": list(row.tags or []),
         "rating": row.rating,
-        "created_at": row.created_at.isoformat() if row.created_at else None,
-        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+        "created_at": _iso_utc(row.created_at),
+        "updated_at": _iso_utc(row.updated_at),
     }
 
 
@@ -136,6 +152,11 @@ class JournalEntryBase(BaseModel):
     def validate_direction(cls, value: str) -> str:
         return _normalize_direction(value)
 
+    @field_validator("entry_date", "exit_date")
+    @classmethod
+    def normalize_dates(cls, value: datetime | None) -> datetime | None:
+        return _to_naive_utc(value)
+
     @field_validator("strategy", "setup", "emotion", "notes")
     @classmethod
     def strip_optional(cls, value: str | None) -> str | None:
@@ -190,6 +211,11 @@ class JournalEntryUpdate(BaseModel):
     @classmethod
     def validate_direction(cls, value: str | None) -> str | None:
         return _normalize_direction(value) if value is not None else None
+
+    @field_validator("entry_date", "exit_date")
+    @classmethod
+    def normalize_dates(cls, value: datetime | None) -> datetime | None:
+        return _to_naive_utc(value)
 
     @field_validator("strategy", "setup", "emotion", "notes")
     @classmethod
@@ -258,9 +284,9 @@ def list_journal_entries(
     if emotion:
         query = query.filter(JournalEntry.emotion.ilike(emotion.strip()))
     if start:
-        query = query.filter(JournalEntry.entry_date >= start)
+        query = query.filter(JournalEntry.entry_date >= _to_naive_utc(start))
     if end:
-        query = query.filter(JournalEntry.entry_date <= end)
+        query = query.filter(JournalEntry.entry_date <= _to_naive_utc(end))
     query = query.order_by(JournalEntry.entry_date.desc(), JournalEntry.id.desc())
     tag_filters = _normalize_tags(tags.split(",")) if tags else []
     if tag_filters:
@@ -397,9 +423,9 @@ async def import_journal_csv(
             payload = JournalEntryCreate(
                 symbol=str(record.get("symbol") or ""),
                 direction=str(record.get("direction") or ""),
-                entry_date=datetime.fromisoformat(str(record.get("entry_date") or "")),
+                entry_date=_to_naive_utc(datetime.fromisoformat(str(record.get("entry_date") or ""))),
                 entry_price=float(record.get("entry_price") or 0),
-                exit_date=datetime.fromisoformat(str(record.get("exit_date") or "")) if str(record.get("exit_date") or "").strip() else None,
+                exit_date=_to_naive_utc(datetime.fromisoformat(str(record.get("exit_date") or ""))) if str(record.get("exit_date") or "").strip() else None,
                 exit_price=float(record["exit_price"]) if str(record.get("exit_price") or "").strip() else None,
                 quantity=int(float(record.get("quantity") or 0)),
                 fees=float(record.get("fees") or 0),

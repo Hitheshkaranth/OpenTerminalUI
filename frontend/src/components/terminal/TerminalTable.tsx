@@ -132,7 +132,10 @@ export function TerminalTable<T>({
       column.sortValue ??
       ((row: T, index: number) => {
         const rendered = column.render(row, index);
-        return typeof rendered === "string" || typeof rendered === "number" ? rendered : null;
+        if (typeof rendered === "string" || typeof rendered === "number") return rendered;
+        // Rendered JSX can't be compared; fall back to the row field named by the column key.
+        const raw = (row as Record<string, unknown> | null | undefined)?.[column.key];
+        return typeof raw === "string" || typeof raw === "number" ? raw : null;
       });
     const next = rows.map((row, index) => ({
       row,

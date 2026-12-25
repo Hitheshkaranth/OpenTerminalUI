@@ -54,7 +54,7 @@ import type {
   PortfolioRiskMetrics,
   TaxLotSummary,
 } from "../types";
-import { MOMENTUM_ROTATION_BASKET } from "../utils/constants";
+import { quickPicksForMarket } from "../utils/constants";
 import { formatCompactMoney, formatMoney } from "../utils/formatters";
 import { consumePendingSavedView } from "../workspace/savedViewRestore";
 import { PortfolioImportDrawer } from "../components/portfolio/PortfolioImportDrawer";
@@ -90,6 +90,80 @@ const EMPTY_PORTFOLIO: PortfolioResponse = {
     overall_pnl: 0,
   },
 };
+
+/**
+ * A holding without a positive live quote is "price unavailable", not worth 0:
+ * clear its value/P&L and recompute the totals so its cost never shows as a loss.
+ */
+type PortfolioSummaryExtras = { priced_cost?: number | null; unpriced_count?: number };
+export type NormalizedPortfolioResponse = PortfolioResponse & { summary: PortfolioResponse["summary"] & PortfolioSummaryExtras };
+
+export function normalizePortfolioResponse(res: PortfolioResponse): NormalizedPortfolioResponse {
+  const items = res.items.map((row) =>
+    Number(row.current_price) > 0 && row.current_value != null
+      ? row
+      : { ...row, current_price: null, current_value: null, pnl: null },
+  );
+  const sum = (rows: PortfolioResponse["items"]) => {
+    let cost = 0;
+    let value = 0;
+    let pricedCost = 0;
+    let priced = 0;
+    for (const row of rows) {
+      const rowCost = Number(row.quantity) * Number(row.avg_buy_price);
+      cost += rowCost;
+      if (row.current_value != null) {
+        value += Number(row.current_value);
+        pricedCost += rowCost;
+        priced += 1;
+      }
+    }
+    return {
+      total_cost: cost,
+      total_value: priced > 0 ? value : null,
+      overall_pnl: priced > 0 ? value - pricedCost : null,
+      priced_cost: pricedCost,
+    };
+  };
+  const byCurrency: Record<string, PortfolioResponse["items"]> = {};
+  for (const row of items) {
+    if (row.currency) (byCurrency[row.currency] ??= []).push(row);
+  }
+  const totalsByCurrency = Object.fromEntries(
+    Object.entries(byCurrency).map(([ccy, rows]) => {
+      const { total_cost, total_value, overall_pnl } = sum(rows);
+      return [ccy, { total_cost, total_value, overall_pnl }];
+    }),
+  );
+  const unpricedCount = items.filter((row) => row.current_value == null).length;
+  if (res.summary.mixed_currency) {
+    return { items, summary: { ...res.summary, totals_by_currency: totalsByCurrency, priced_cost: null, unpriced_count: unpricedCount } };
+  }
+  const totals = sum(items);
+  return {
+    items,
+    summary: {
+      ...res.summary,
+      total_cost: totals.total_cost,
+      total_value: totals.total_value,
+      overall_pnl: totals.overall_pnl,
+      priced_cost: totals.priced_cost,
+      unpriced_count: unpricedCount,
+      totals_by_currency: Object.keys(totalsByCurrency).length ? totalsByCurrency : res.summary.totals_by_currency,
+    },
+  };
+}
+
+/**
+ * Benchmark index and risk-free rate for the book: follow the holdings' currency when
+ * it is a single INR/USD book, otherwise the selected market.
+ */
+export function portfolioBenchmarkFor(bookCurrency: string | null | undefined, market: string): { benchmark: string; riskFreeRate: number } {
+  const ccy = String(bookCurrency || "").toUpperCase();
+  const m = String(market || "").toUpperCase();
+  const indian = ccy ? ccy === "INR" : m === "NSE" || m === "BSE" || m === "IN";
+  return indian ? { benchmark: "NIFTY50", riskFreeRate: 0.06 } : { benchmark: "SP500", riskFreeRate: 0.04 };
+}
 
 function buildMonthSlots(items: PortfolioResponse["items"]): MonthSlot[] {
   const now = new Date();
@@ -138,6 +212,8 @@ function computePortfolioTrend(
     const points = (chartByTicker[row.ticker] ?? [])
       .filter((p) => Number.isFinite(Number(p.t)) && Number.isFinite(Number(p.c)))
       .sort((a, b) => Number(a.t) - Number(b.t));
+    // No price history means no value to compare; don't count its cost as a loss.
+    if (!points.length) continue;
     const qty = Number(row.quantity);
     const avg = Number(row.avg_buy_price);
     const buyTs = Math.floor(new Date(`${row.buy_date}T00:00:00Z`).getTime() / 1000);
@@ -225,7 +301,7 @@ export function PortfolioPage() {
   const [portfolioTrendLoading, setPortfolioTrendLoading] = useState(false);
   const [trendRange, setTrendRange] = useState<"1Y" | "3Y" | "5Y" | "ALL">("ALL");
   const [swipeStartX, setSwipeStartX] = useState<number | null>(null);
-  const [ticker, setTicker] = useState(MOMENTUM_ROTATION_BASKET[0]);
+  const [ticker, setTicker] = useState(() => quickPicksForMarket(useSettingsStore.getState().selectedMarket)[0]);
   const [quantity, setQuantity] = useState(10);
   const [avgBuyPrice, setAvgBuyPrice] = useState(2500);
   const [buyDate, setBuyDate] = useState("2025-01-01");
@@ -255,6 +331,20 @@ export function PortfolioPage() {
     if (typeof payload.selectedTicker === "string") setTicker(payload.selectedTicker);
   }, []);
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
+  const quickPicks = quickPicksForMarket(selectedMarket);
+  const tickerBoxRef = useRef<HTMLDivElement | null>(null);
+
+  // Close the suggestion list on any click outside the ticker field (not only on Esc).
+  useEffect(() => {
+    if (!isTickerSuggestionsOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (tickerBoxRef.current && !tickerBoxRef.current.contains(event.target as Node)) {
+        setIsTickerSuggestionsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [isTickerSuggestionsOpen]);
   const searchRequestRef = useRef(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const portfolioSymbols = useMemo(
@@ -291,19 +381,25 @@ export function PortfolioPage() {
   }, [setSearchParams]);
 
   const switchPortfolioView = useCallback((view: "legacy" | "manager") => {
+    // Manager and legacy are equity views; picking one leaves Mutual Funds mode.
+    setPortfolioMode("equity");
     setPortfolioView(view);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
+      next.delete("mode");
       if (view === "manager") next.set("view", "manager");
       else next.delete("view");
       return next;
     }, { replace: true });
   }, [setSearchParams]);
 
+  const tickerFieldFocused = () =>
+    typeof document !== "undefined" && Boolean(tickerBoxRef.current?.contains(document.activeElement));
+
   const doTickerSearch = useCallback(async (q: string) => {
     if (q.length < 2) {
-      setTickerSuggestions(MOMENTUM_ROTATION_BASKET.map((x) => ({ ticker: x, name: "Momentum Basket" })));
-      setIsTickerSuggestionsOpen(true);
+      setTickerSuggestions(quickPicksForMarket(selectedMarket).map((x) => ({ ticker: x, name: t("Quick pick") })));
+      setIsTickerSuggestionsOpen(tickerFieldFocused());
       return;
     }
     const requestId = ++searchRequestRef.current;
@@ -318,13 +414,14 @@ export function PortfolioPage() {
       });
       if (requestId !== searchRequestRef.current) return;
       setTickerSuggestions(res);
-      setIsTickerSuggestionsOpen(res.length > 0);
+      // Results that arrive after the field lost focus must not reopen the list over the page.
+      setIsTickerSuggestionsOpen(res.length > 0 && tickerFieldFocused());
     } catch {
       if (requestId !== searchRequestRef.current) return;
       setTickerSuggestions([]);
       setIsTickerSuggestionsOpen(false);
     }
-  }, [selectedMarket]);
+  }, [selectedMarket, t]);
 
   const pickTicker = useCallback((value: string) => {
     setTicker(value.trim().toUpperCase());
@@ -337,8 +434,9 @@ export function PortfolioPage() {
     setError(null);
     setPortfolioTrendLoading(true);
     try {
-      const res = await fetchPortfolio();
+      const res = normalizePortfolioResponse(await fetchPortfolio());
       setData(res);
+      const marketBenchmark = portfolioBenchmarkFor(res.summary.mixed_currency ? null : res.summary.currency, selectedMarket);
       const symbols = Array.from(new Set(res.items.map((x) => x.ticker).filter(Boolean)));
       const entries = await Promise.all(
         symbols.map(async (s) => {
@@ -364,11 +462,11 @@ export function PortfolioPage() {
       );
       setPortfolioTrend(computePortfolioTrend(res.items, Object.fromEntries(chartEntries)));
       const [riskRes, corrRes, divRes, taxRes, benchRes] = await Promise.all([
-        fetchPortfolioRiskMetrics({ benchmark: "NIFTY50", risk_free_rate: 0.06 }).catch(() => null),
+        fetchPortfolioRiskMetrics({ benchmark: marketBenchmark.benchmark, risk_free_rate: marketBenchmark.riskFreeRate }).catch(() => null),
         fetchPortfolioCorrelation({ window: 60 }).catch(() => null),
         fetchPortfolioDividends({ days: 180 }).catch(() => null),
         fetchTaxLots().catch(() => null),
-        fetchPortfolioBenchmarkOverlay({ benchmark: "NIFTY50" }).catch(() => null),
+        fetchPortfolioBenchmarkOverlay({ benchmark: marketBenchmark.benchmark }).catch(() => null),
       ]);
       setRiskMetrics(riskRes);
       setCorrelation(corrRes);
@@ -405,8 +503,12 @@ export function PortfolioPage() {
 
   const totalCost = data?.summary.total_cost ?? 0;
   const totalValue = data?.summary.total_value ?? 0;
-  const overallPnl = data?.summary.overall_pnl ?? (totalValue - totalCost);
-  const lifetimePct = totalCost > 0 ? (overallPnl / totalCost) * 100 : 0;
+  const extraSummary = (data?.summary ?? {}) as PortfolioSummaryExtras;
+  const pricedCost = extraSummary.priced_cost ?? totalCost;
+  const unpricedCount = extraSummary.unpriced_count ?? 0;
+  // Only priced holdings carry P&L; an unpriced holding's cost is never counted as a loss.
+  const overallPnl = data?.summary.overall_pnl ?? (totalValue - pricedCost);
+  const lifetimePct = pricedCost > 0 ? (overallPnl / pricedCost) * 100 : 0;
   // Holdings are priced in their own currency; a mixed USD/INR book has no single total.
   const bookCurrency = data?.summary.currency ?? null;
   const mixedCurrency = Boolean(data?.summary.mixed_currency);
@@ -545,7 +647,7 @@ export function PortfolioPage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <TerminalBadge variant="accent">{t("Portfolio")}</TerminalBadge>
             <TerminalBadge variant="neutral">{portfolioMode === "mutual_funds" ? t("Mutual Funds") : tx("Equity (asset class)", "Equity")}</TerminalBadge>
-            {(searchParams.get("view") === "legacy" || portfolioView === "manager") && <TerminalBadge variant="info">{portfolioView === "manager" ? t("Portfolio Manager") : t("Legacy")}</TerminalBadge>}
+            {portfolioMode === "equity" && (searchParams.get("view") === "legacy" || portfolioView === "manager") && <TerminalBadge variant="info">{portfolioView === "manager" ? t("Portfolio Manager") : t("Legacy")}</TerminalBadge>}
           </div>
           <h1 className="max-w-4xl font-sans text-2xl font-semibold tracking-normal text-terminal-text md:text-3xl">
             {t("Your holdings, positioned and monitored.")}
@@ -579,11 +681,11 @@ export function PortfolioPage() {
           <TerminalButton size="sm" variant={portfolioMode === "mutual_funds" ? "accent" : "default"} onClick={() => switchPortfolioMode("mutual_funds")}>
             {t("Mutual Funds")}
           </TerminalButton>
-          <TerminalButton size="sm" variant={portfolioView === "manager" ? "accent" : "default"} onClick={() => switchPortfolioView("manager")}>
+          <TerminalButton size="sm" variant={portfolioMode === "equity" && portfolioView === "manager" ? "accent" : "default"} onClick={() => switchPortfolioView("manager")}>
             {t("Portfolio Manager")}
           </TerminalButton>
           {(searchParams.get("view") === "legacy" || portfolioView === "manager") && (
-            <TerminalButton size="sm" variant={portfolioView === "legacy" ? "accent" : "default"} onClick={() => switchPortfolioView("legacy")}>
+            <TerminalButton size="sm" variant={portfolioMode === "equity" && portfolioView === "legacy" ? "accent" : "default"} onClick={() => switchPortfolioView("legacy")}>
               {t("Legacy View")}
             </TerminalButton>
           )}
@@ -801,6 +903,11 @@ export function PortfolioPage() {
                   <span className={`rounded border px-2 py-1 ${overallPnl >= 0 ? "border-terminal-pos/60 bg-terminal-pos/10 text-terminal-pos" : "border-terminal-neg/60 bg-terminal-neg/10 text-terminal-neg"}`}>
                     {t("Net P&L:")} {fmtTotal(overallPnl, "overall_pnl")} ({mixedCurrency ? "-" : `${lifetimePct.toFixed(2)}%`})
                   </span>
+                  {unpricedCount > 0 ? (
+                    <span data-testid="portfolio-unpriced-note" className="rounded border border-terminal-border/80 bg-terminal-bg px-2 py-1 text-terminal-muted">
+                      {t("{count} holding(s) have no live price and are left out of value and P&L.", { count: unpricedCount })}
+                    </span>
+                  ) : null}
                 </div>
                 <div className="overflow-auto">
                   <table className="min-w-full text-xs">
@@ -900,7 +1007,7 @@ export function PortfolioPage() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
           <div>
             <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Ticker")}</label>
-            <div className="relative">
+            <div className="relative" ref={tickerBoxRef}>
               <TerminalInput
                 className="w-full text-xs"
                 value={ticker}
@@ -1032,7 +1139,7 @@ export function PortfolioPage() {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Quick Picks:")}</span>
-          {MOMENTUM_ROTATION_BASKET.map((symbol) => (
+          {quickPicks.map((symbol) => (
             <TerminalButton
               key={symbol}
               className={`px-1.5 py-0.5 text-[10px] normal-case tracking-normal ${

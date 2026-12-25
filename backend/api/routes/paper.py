@@ -122,6 +122,20 @@ def list_virtual_portfolios(
     }
 
 
+def _qualify_paper_symbol(symbol: str, base_currency: str | None) -> str:
+    """Bare symbols in an INR book keep the NSE convention; other books keep them bare.
+
+    A bare symbol in a USD (or other non-INR) portfolio is quoted as-is, so ``AAPL``
+    resolves to its US listing instead of a non-existent ``NSE:AAPL``. Exchange-qualified
+    (``NASDAQ:AAPL``) and suffixed (``RELIANCE.NS``) symbols are never rewritten.
+    """
+    if ":" in symbol or symbol.endswith((".NS", ".BO")):
+        return symbol
+    if (base_currency or "INR").upper() == "INR":
+        return f"NSE:{symbol}"
+    return symbol
+
+
 @router.post("/paper/orders")
 async def place_virtual_order(
     payload: OrderCreateRequest,
@@ -140,8 +154,7 @@ async def place_virtual_order(
     symbol = payload.symbol.strip().upper()
     if not symbol or len(symbol) > 64:
         raise HTTPException(status_code=422, detail="A symbol of one to 64 characters is required")
-    if ":" not in symbol:
-        symbol = f"NSE:{symbol}"
+    symbol = _qualify_paper_symbol(symbol, portfolio.base_currency)
     from backend.paper_trading.currency import quote_currency
     try:
         quote_currency(symbol, {}, portfolio.base_currency)

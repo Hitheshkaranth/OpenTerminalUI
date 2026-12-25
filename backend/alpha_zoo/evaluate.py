@@ -165,6 +165,15 @@ async def _fetch_symbol(symbol: str, range_str: str) -> tuple[str, pd.DataFrame]
     return symbol, frame
 
 
+def _evaluate_frames(
+    frames: dict[str, pd.DataFrame], factors: list[FactorDef], forward_days: int
+) -> tuple[list[dict[str, Any]], str, list[str]]:
+    panels = _build_panels(frames)
+    results = _evaluate_on_panels(panels, factors, forward_days)
+    as_of = panels["close"].index.max().strftime("%Y-%m-%d")
+    return results, as_of, list(panels["close"].columns)
+
+
 async def evaluate(req: EvaluateRequest) -> dict[str, Any]:
     symbols = [str(symbol).strip() for symbol in req.symbols if str(symbol).strip()]
     factors = _select_factors(req)
@@ -181,10 +190,9 @@ async def evaluate(req: EvaluateRequest) -> dict[str, Any]:
         frames[symbol] = frame
     missing.extend([symbol for symbol in symbols if symbol not in frames and symbol not in missing])
     if frames:
-        panels = _build_panels(frames)
-        results = _evaluate_on_panels(panels, factors, req.forward_days)
-        as_of = panels["close"].index.max().strftime("%Y-%m-%d")
-        resolved = list(panels["close"].columns)
+        # Panel building and factor evaluation are CPU-bound pandas work; run them in a
+        # worker thread so the event loop keeps serving other requests meanwhile.
+        results, as_of, resolved = await asyncio.to_thread(_evaluate_frames, frames, factors, req.forward_days)
     else:
         results = []
         as_of = None

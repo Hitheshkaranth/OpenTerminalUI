@@ -324,15 +324,15 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
 
   return (
     <div className="relative max-h-[calc(100vh-260px)] overflow-y-auto rounded border border-terminal-border bg-terminal-panel p-3">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0">
           <div className="text-xs font-semibold uppercase tracking-wide text-terminal-accent">{t("Indicators")}</div>
           <div className="mt-1 text-[11px] text-terminal-muted">
             {t("{active}/{max} active | {favorites} favorites", { active: activeIndicators.length, max: MAX_ACTIVE, favorites: favoriteIds.length })} | {symbol.toUpperCase()}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="text-[11px] text-terminal-muted">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="min-w-[6rem] text-[11px] text-terminal-muted">
             {t("Templates in")}{" "}
             <span className="text-terminal-text" title={getIndicatorTemplateStorageKey(templateScope)}>
               {templateScope === "fno" ? t("F&O workspace") : t("Equity workspace")}
@@ -340,7 +340,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
           </div>
           <button
             type="button"
-            className="rounded border border-terminal-border px-2 py-1 text-[10px] text-terminal-muted hover:text-terminal-text"
+            className="shrink-0 whitespace-nowrap rounded border border-terminal-border px-2 py-1 text-[10px] text-terminal-muted hover:text-terminal-text"
             onClick={resetAllParams}
             disabled={!activeIndicators.length}
             data-testid="indicator-reset-all"
@@ -424,11 +424,11 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                           onClick={() => addIndicator(item.id)}
                           title={item.id}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate">
+                          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                            <span className="min-w-0 break-words leading-snug">
                               {active ? (instances.length > 1 ? `[x${instances.length}]` : "[x]") : "[ ]"} {t(item.name)}
                             </span>
-                            <span className="rounded border border-terminal-border px-1 py-0.5 text-[9px] uppercase tracking-[0.14em] text-terminal-muted">
+                            <span className="shrink-0 rounded border border-terminal-border px-1 py-0.5 text-[9px] uppercase tracking-[0.14em] text-terminal-muted">
                               {item.overlay ? t("Overlay") : t("Pane")}
                             </span>
                           </div>

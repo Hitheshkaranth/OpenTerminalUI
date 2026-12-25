@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPortfolioDefinition, listStrategyBlends, runPortfolioDefinition } from "../api/client";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useT } from "../i18n";
+import { openTearSheet as openAuthedTearSheet } from "../lib/openTearSheet";
 
 function isCompletedStatus(status: string): boolean {
   return status === "succeeded" || status === "completed" || status === "done";
@@ -37,7 +38,7 @@ export function PortfolioLabDetailPage() {
 
   const latestRun = portfolioQuery.data?.runs?.[0];
   const openTearSheet = (runId: string) => {
-    window.open(`/api/reports/tearsheets/portfolio-lab/${encodeURIComponent(runId)}?download=false`, "_blank", "noopener,noreferrer");
+    void openAuthedTearSheet("portfolio-lab", runId, t);
   };
 
   return (

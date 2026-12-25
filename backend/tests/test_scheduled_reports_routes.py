@@ -76,7 +76,17 @@ def test_create_watchlist_keeps_symbols(monkeypatch):
 
     stored = {}
 
+    class _NoRows:
+        def filter(self, *args, **kwargs):
+            return self
+
+        def all(self):
+            return []  # no existing watchlists, so the duplicate-name check passes
+
     class FakeDB:
+        def query(self, *columns):
+            return _NoRows()
+
         def add(self, row):
             stored["row"] = row
 

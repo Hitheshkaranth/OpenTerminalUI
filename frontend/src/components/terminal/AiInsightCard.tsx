@@ -10,13 +10,43 @@ export type InsightSection = {
   points: string[];
 };
 
+export type InsightUnavailable = {
+  subject: string;
+  subject_vars?: Record<string, string>;
+  attempts: Array<{ provider: string; label: string; reason: string }>;
+};
+
 export type InsightData = {
   engine: string;
   model: string;
   summary: string;
   sections: InsightSection[];
   generated_at?: string;
+  /** Present when no provider answered: which providers were tried and why each failed. */
+  unavailable?: InsightUnavailable;
 };
+
+const UNAVAILABLE_REASON_TEXT: Record<string, string> = {
+  rate_limited: "rate limited",
+  auth: "API key rejected",
+  timeout: "timed out",
+  unreachable: "not reachable",
+  no_answer: "returned no usable answer",
+  error: "request failed",
+};
+
+/** Builds the unavailable message in the UI language from the structured backend facts. */
+export function describeUnavailable(t: (text: string, vars?: Record<string, string | number>) => string, info: InsightUnavailable): string {
+  const vars = Object.fromEntries(Object.entries(info.subject_vars ?? {}).map(([key, value]) => [key, key === "scope" ? t(value) : value]));
+  const subject = t(info.subject, vars);
+  if (!info.attempts.length) {
+    return t("{subject} is unavailable - no AI provider is configured. Add an OpenRouter API key or enable a local model in Settings.", { subject });
+  }
+  const tried = info.attempts
+    .map((attempt) => `${t(attempt.label)} ${t(`${UNAVAILABLE_REASON_TEXT[attempt.reason] ?? attempt.reason}@@aiReason`)}`)
+    .join(t("; "));
+  return t("{subject} is unavailable - {tried}. Try again in a moment.", { subject, tried });
+}
 
 type Props = {
   title: string;
@@ -112,7 +142,7 @@ export function AiInsightCard({ title, description, fetcher }: Props) {
         <div className="mt-3 space-y-3">
           {data.summary && (
             <p className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs text-terminal-text">
-              {data.summary}
+              {data.engine === "unavailable" && data.unavailable ? describeUnavailable(t, data.unavailable) : data.summary}
             </p>
           )}
           {data.sections.map((section, idx) => (

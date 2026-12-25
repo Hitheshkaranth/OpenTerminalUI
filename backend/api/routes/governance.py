@@ -55,13 +55,16 @@ def register_run_meta(
 
 
 @router.get("/governance/runs/compare")
-def compare_runs(
+async def compare_runs(
     run_ids: str,
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> dict[str, Any]:
+    from backend.model_lab.service import get_model_lab_service
+
     ids = [x.strip() for x in run_ids.split(",") if x.strip()]
     rows = db.query(ModelRun).filter(ModelRun.id.in_(ids)).all()
+    await get_model_lab_service().sync_run_statuses(db, rows)
     return {
         "items": [
             {

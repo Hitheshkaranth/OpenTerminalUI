@@ -270,7 +270,7 @@ export function ShadowAccountPage() {
       {report?.insufficient_data ? (
         <TerminalPanel title={t("Shadow Account")} subtitle={t("More closed trades needed")}>
           <div className="rounded-sm border border-dashed border-terminal-border p-6 text-sm leading-relaxed text-terminal-muted">
-            <div className="mb-2 text-terminal-text">{report.message || t("There is not enough closed-trade history to build a shadow account yet.")}</div>
+            <div className="mb-2 text-terminal-text">{report.message ? t(report.message) : t("There is not enough closed-trade history to build a shadow account yet.")}</div>
             {t("Log more closed trades in the journal, including setup, strategy, exit, and notes, then return here for bias scoring and counterfactual rules.")}
           </div>
         </TerminalPanel>

@@ -724,15 +724,8 @@ export function HomePage() {
               />
             </div>
 
-            <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label={t("Ideas radar")}>
-              <div className="mb-3">
-                <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{t("Ideas Radar")}</h2>
-                <p className="mt-1 text-sm text-terminal-muted">
-                  {t("Quick hits from the ideas board in the {market} desk.", { market: ideasMarket })}
-                </p>
-              </div>
-              <IdeasRadar market={ideasMarket} />
-            </section>
+            {/* IdeasRadar renders its own titled panel; wrapping it duplicated the heading. */}
+            <IdeasRadar market={ideasMarket} />
 
             {showHomeSection("portfolio") || showHomeSection("health") || showHomeSection("news") ? (
             <section className="grid gap-3 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]" aria-label={t("Portfolio HQ")}>

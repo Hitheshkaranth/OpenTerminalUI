@@ -162,6 +162,7 @@ function normalizeStatementRows(statement: Record<string, unknown>): Array<Recor
 
 export function SecurityHubPage() {
   const t = useT();
+  const [reportStatus, setReportStatus] = useState<{ kind: "busy" | "error"; message?: string } | null>(null);
   const navigate = useNavigate();
   const { ticker: tickerParam } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -396,7 +397,10 @@ export function SecurityHubPage() {
               size="sm"
               variant="default"
               leftIcon={<FileText size={14} />}
+              loading={reportStatus?.kind === "busy"}
+              disabled={reportStatus?.kind === "busy"}
               onClick={async () => {
+                setReportStatus({ kind: "busy" });
                 try {
                   const blob = await generateAdvancedReport("stock", { ticker: activeTicker });
                   const url = window.URL.createObjectURL(blob);
@@ -405,8 +409,9 @@ export function SecurityHubPage() {
                   a.download = `Report_${activeTicker}.pdf`;
                   a.click();
                   window.URL.revokeObjectURL(url);
+                  setReportStatus(null);
                 } catch (e) {
-                  console.error("Export failed", e);
+                  setReportStatus({ kind: "error", message: e instanceof Error ? e.message : undefined });
                 }
               }}
             >
@@ -414,6 +419,14 @@ export function SecurityHubPage() {
             </TerminalButton>
             <ResearchNoteButton symbol={activeTicker} market={selectedMarket} />
           </div>
+          {reportStatus?.kind === "error" ? (
+            <div role="alert" className="mt-2 flex items-center justify-between gap-2 rounded-sm border border-terminal-neg bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">
+              <span>{t("Report export failed: {error}", { error: reportStatus.message || t("Unknown error") })}</span>
+              <button type="button" className="text-terminal-muted hover:text-terminal-text" aria-label={t("Dismiss")} onClick={() => setReportStatus(null)}>
+                <X size={12} />
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {tab === "overview" ? (

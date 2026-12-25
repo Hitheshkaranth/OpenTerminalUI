@@ -172,6 +172,8 @@ const VIZ_TABS: { key: VizTab; label: string; icon: string }[] = [
 ];
 
 const CUSTOM_STRATEGY_VALUE = "custom";
+// Provider (Yahoo) look-back limits per intraday interval; the backend clamps to the same windows.
+const INTRADAY_LOOKBACK_DAYS: Record<"1m" | "5m" | "15m" | "1h", number> = { "1m": 7, "5m": 59, "15m": 59, "1h": 180 };
 const KNOWN_MARKETS: BacktestMarket[] = ["NSE", "BSE", "NYSE", "NASDAQ", "AMEX"];
 
 function strategyIndicator(
@@ -339,8 +341,10 @@ function mapTradeMarkersToTimeframe(
   return trades.map((m: { date: string; price: number; action: string }) => {
     const ts = toUnixSeconds(m.date);
     const key = bucketKey(ts, timeframe);
-    const mapped = key !== "invalid" ? keyToTime.get(key) : undefined;
-    const mappedDate = mapped ? safeIsoDateFromUnixSeconds(mapped) : null;
+    // 1D shows the bars as-is (no aggregation), so the trade's own bar is the target.
+    const mapped = timeframe === "1D" && Number.isFinite(ts) ? ts : key !== "invalid" ? keyToTime.get(key) : undefined;
+    // Keep the full timestamp so markers land exactly on (intraday) bars.
+    const mappedDate = mapped ? new Date(mapped * 1000).toISOString() : null;
     return {
       date: mappedDate ?? m.date,
       price: Number(m.price),
@@ -559,6 +563,8 @@ export function BacktestingPage() {
         start,
         end,
         timeframe: dataTimeframe,
+        // Intraday runs need far more bars than the daily default of 500.
+        ...(dataTimeframe !== "1d" ? { limit: 5000 } : {}),
         strategy,
         context,
         config: {
@@ -676,6 +682,11 @@ export function BacktestingPage() {
         if (active) setWalkForwardWindows([]);
       }
 
+      // Custom scripts have no parameter grid; the optimizer only knows the preset strategies.
+      if (strategyMode === CUSTOM_STRATEGY_VALUE) {
+        if (active) setSensitivityRows([]);
+        return;
+      }
       try {
         const optResp = await apiFetch("/api/v1/backtest/optimize", {
           method: "POST",
@@ -1637,12 +1648,13 @@ export function BacktestingPage() {
             <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Asset (Ticker)")}</span><div className="relative"><input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs uppercase" value={asset} onChange={(e) => { const raw = e.target.value.toUpperCase().trim(); const prefixed = raw.match(/^(NSE|BSE|NYSE|NASDAQ|AMEX):([A-Z0-9._-]+)$/); if (prefixed) { const ex = prefixed[1] as BacktestMarket; setMarket(ex); setAsset(prefixed[2]); } else { if (raw.endsWith(".NS")) setMarket("NSE"); if (raw.endsWith(".BO")) setMarket("BSE"); setAsset(raw); } setShowAssetSuggestions(true); }} onFocus={() => setShowAssetSuggestions(true)} onBlur={() => window.setTimeout(() => setShowAssetSuggestions(false), 150)} />{showAssetSuggestions && assetSuggestions.length > 0 && <div className="absolute left-0 right-0 top-[calc(100%+2px)] z-20 max-h-48 overflow-auto rounded border border-terminal-border bg-terminal-panel shadow-lg">{assetSuggestions.map((item) => (<button key={`${item.ticker}:${item.name}`} type="button" className="flex w-full items-center justify-between border-b border-terminal-border/40 px-2 py-1 text-left text-xs hover:bg-terminal-bg" onMouseDown={(e) => e.preventDefault()} onClick={() => { setAsset((item.ticker || "").toUpperCase()); const ex = (item.exchange || "").toUpperCase(); if (KNOWN_MARKETS.includes(ex as BacktestMarket)) setMarket(ex as BacktestMarket); setShowAssetSuggestions(false); }}><span>{item.ticker}</span><span className="ml-2 truncate text-[10px] text-terminal-muted">{item.name}</span></button>))}</div>}</div></label>
             <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Market")}</span><select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs uppercase" value={market} onChange={(e) => setMarket(e.target.value as BacktestMarket)}><option value="NSE">NSE</option><option value="BSE">BSE</option><option value="NYSE">NYSE</option><option value="NASDAQ">NASDAQ</option><option value="AMEX">AMEX</option></select></label>
             <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Data TF")}</span><select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={dataTimeframe} onChange={(e) => setDataTimeframe(e.target.value as "1m" | "5m" | "15m" | "1h" | "1d")}><option value="1d">{t("Daily")}</option><option value="1h">{t("1 Hour")}</option><option value="15m">{t("15 Min")}</option><option value="5m">{t("5 Min")}</option><option value="1m">{t("1 Min")}</option></select></label>
-            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Start")}</span><input type="date" className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={start} onChange={(e) => setStart(e.target.value)} min={dataTimeframe !== "1d" ? new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : undefined} /></label>
+            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Start")}</span><input type="date" className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={start} onChange={(e) => setStart(e.target.value)} min={dataTimeframe !== "1d" ? new Date(Date.now() - INTRADAY_LOOKBACK_DAYS[dataTimeframe] * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : undefined} /></label>
             <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("End")}</span><input type="date" className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
             <label className="md:col-span-2"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Model")}</span><select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={strategyMode} onChange={(e) => setStrategyMode(e.target.value)}>{STRATEGY_CATALOG.map((opt) => <option key={opt.key} value={opt.key}>[{t(opt.category).toUpperCase()}] {t(opt.label)}</option>)}<option value={CUSTOM_STRATEGY_VALUE}>{t("Custom Python Script")}</option></select></label>
             <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Trade Capital")}</span><input type="number" min={1} step={100} className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={tradeCapital} onChange={(e) => setTradeCapital(Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : 0)} /></label>
           </div>
-          {dataTimeframe !== "1d" && <div className="mt-2 text-[10px] text-terminal-warning">{t("Intraday data is heavy. Start date is limited to the last 6 months. Fetching may take longer.")}</div>}
+          {dataTimeframe === "1h" && <div className="mt-2 text-[10px] text-terminal-warning">{t("Intraday data is heavy. Start date is limited to the last 6 months. Fetching may take longer.")}</div>}
+          {dataTimeframe !== "1d" && dataTimeframe !== "1h" && <div className="mt-2 text-[10px] text-terminal-warning">{t("Intraday data is heavy. {interval} bars are only available for the last {days} days; an earlier start date is moved forward. Fetching may take longer.", { interval: dataTimeframe, days: INTRADAY_LOOKBACK_DAYS[dataTimeframe] })}</div>}
           <div className="mt-2 grid grid-cols-1 gap-2 text-xs md:grid-cols-7">
             <label className="md:col-span-2">
               <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Data Version ID")}</span>

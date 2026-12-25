@@ -14,6 +14,8 @@ import {
   type Market,
 } from "../api/ideasThemes";
 import { fetchIntelligenceTimeline, type IntelligenceTimelineItem } from "../api/intelligence";
+import { searchSymbols } from "../api/marketData";
+import type { SearchSymbolItem } from "../api/types";
 import { useT } from "../i18n";
 
 const LIMIT = 40;
@@ -44,14 +46,31 @@ function toTimelineItem(event: TimelineEvent, index: number): IntelligenceTimeli
   };
 }
 
-function sortItems(items: IntelligenceTimelineItem[]): IntelligenceTimelineItem[] {
+/** Epoch ms for a date-only ("2026-12-20") or full ISO timestamp; 0 when unparseable. */
+export function timelineTimestampMs(value: string | undefined | null): number {
+  const text = String(value ?? "").trim();
+  if (!text) return 0;
+  // A bare date is read as UTC midnight; anything with a time part is parsed as-is.
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(`${text}T00:00:00Z`) : Date.parse(text);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function sortItems(items: IntelligenceTimelineItem[]): IntelligenceTimelineItem[] {
   return items
     .concat()
-    .sort((left, right) => {
-      const leftTs = left.timestamp ? Date.parse(`${left.timestamp}T00:00:00Z`) : 0;
-      const rightTs = right.timestamp ? Date.parse(`${right.timestamp}T00:00:00Z`) : 0;
-      return (Number.isFinite(rightTs) ? rightTs : 0) - (Number.isFinite(leftTs) ? leftTs : 0);
-    });
+    .sort((left, right) => timelineTimestampMs(right.timestamp) - timelineTimestampMs(left.timestamp));
+}
+
+/** Which desk a ticker belongs to, from its own listing (country/exchange), not the global selector. */
+export function marketForListing(hit: SearchSymbolItem | undefined, fallback: Market): Market {
+  if (!hit) return fallback;
+  const country = String(hit.country_code || "").toUpperCase();
+  if (country === "IN") return "IN";
+  if (country === "US") return "US";
+  const exchange = String(hit.exchange || "").toUpperCase();
+  if (exchange === "NSE" || exchange === "BSE") return "IN";
+  if (exchange) return "US";
+  return fallback;
 }
 
 export function IntelligenceTimelinePage() {
@@ -63,11 +82,35 @@ export function IntelligenceTimelinePage() {
   const [symbol, setSymbol] = useState(normalizeTicker(storeTicker || "AAPL"));
   const symbols = useMemo(() => [symbol].filter(Boolean), [symbol]);
 
-  const market: Market = useMemo(() => marketFromDesk(selectedMarket), [selectedMarket]);
+  const deskMarket: Market = useMemo(() => marketFromDesk(selectedMarket), [selectedMarket]);
+  const [symbolMarket, setSymbolMarket] = useState<{ symbol: string; market: Market } | null>(null);
   const [merged, setMerged] = useState<IntelligenceTimelineItem[] | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Resolve the ticker's own market (RELIANCE → India even on the US desk).
   useEffect(() => {
+    let active = true;
+    if (!symbol) {
+      setSymbolMarket({ symbol, market: deskMarket });
+      return;
+    }
+    void searchSymbols(symbol, selectedMarket)
+      .then((rows) => {
+        const hit = (rows ?? []).find((row) => normalizeTicker(row.ticker) === symbol);
+        if (active) setSymbolMarket({ symbol, market: marketForListing(hit, deskMarket) });
+      })
+      .catch(() => {
+        if (active) setSymbolMarket({ symbol, market: deskMarket });
+      });
+    return () => {
+      active = false;
+    };
+  }, [symbol, selectedMarket, deskMarket]);
+
+  const market: Market | null = symbolMarket && symbolMarket.symbol === symbol ? symbolMarket.market : null;
+
+  useEffect(() => {
+    if (!market) return;
     let active = true;
     setMerged(null);
     setLoading(true);
@@ -124,11 +167,11 @@ export function IntelligenceTimelinePage() {
       </div>
 
       <div className="mb-2 flex items-center gap-2 text-[11px] text-terminal-muted">
-        {loading ? <span>{t("Freshening…")}</span> : <span>{t("Live · {market} desk · {symbol}", { market, symbol: symbol || "—" })}</span>}
+        {loading || !market ? <span>{t("Freshening…")}</span> : <span>{t("Live · {market} desk · {symbol}", { market, symbol: symbol || "—" })}</span>}
       </div>
 
       <IntelligenceTimeline
-        market={market}
+        market={market ?? deskMarket}
         symbol={symbol}
         symbols={symbols}
         limit={LIMIT}

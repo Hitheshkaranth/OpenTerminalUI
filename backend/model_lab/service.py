@@ -114,6 +114,7 @@ class ModelLabService:
                 .order_by(ModelRun.started_at.desc())
                 .all()
             )
+            await self.sync_run_statuses(db, runs)
             return {
                 **self._summary(row),
                 "params_json": row.params_json or {},
@@ -141,6 +142,16 @@ class ModelLabService:
             if mapped in {"succeeded", "failed"}:
                 row.finished_at = datetime.now(timezone.utc).isoformat()
             db.commit()
+
+    async def sync_run_statuses(self, db, rows: list[ModelRun]) -> None:  # noqa: ANN001
+        """Refresh queued/running runs from their backtest jobs.
+
+        A run's status is only stored when it is synced, so every listing must sync the
+        runs that have not finished yet or they read "queued" forever.
+        """
+        for row in rows:
+            if row.status in {"queued", "running"} and row.backtest_run_id:
+                await self._sync_run_status(db, row)
 
     async def enqueue_run(self, experiment_id: str, force_refresh: bool = False) -> dict:
         db = next(get_db())

@@ -8,7 +8,7 @@ concise, sectioned narrative via the locally hosted Gemma model:
 * ``POST /api/ai/risk-insights``     - narrative interpretation of portfolio risk
 
 All three share one structured-output schema (``llm_insights.INSIGHT_SCHEMA``)
-and degrade gracefully when LM Studio is unavailable.
+and degrade gracefully when no AI provider answers.
 """
 
 from __future__ import annotations
@@ -86,10 +86,8 @@ async def stock_briefing(
         system_prompt,
         user_content,
         max_tokens=2000,
-        unavailable_summary=(
-            f"AI briefing for {symbol} is unavailable - start LM Studio with a Gemma "
-            "model to enable it."
-        ),
+        subject="AI briefing for {symbol}",
+        subject_vars={"symbol": symbol},
     )
     payload = {"ticker": symbol, "company_name": name, **result}
     # Never cache a failure: one timeout used to pin "unavailable" for the whole TTL.
@@ -121,7 +119,7 @@ async def backtest_explain(payload: dict[str, Any]) -> dict[str, Any]:
         system_prompt,
         user_content,
         max_tokens=2000,
-        unavailable_summary="AI backtest analysis is unavailable - start LM Studio with a Gemma model.",
+        subject="AI backtest analysis",
     )
 
 
@@ -153,7 +151,8 @@ async def collection_briefing(payload: dict[str, Any]) -> dict[str, Any]:
         system_prompt,
         user_content,
         max_tokens=2000,
-        unavailable_summary=f"AI {scope} analysis is unavailable - start LM Studio with a Gemma model.",
+        subject="AI {scope} analysis",
+        subject_vars={"scope": scope},
     )
 
 
@@ -179,5 +178,5 @@ async def risk_insights(payload: dict[str, Any]) -> dict[str, Any]:
         system_prompt,
         user_content,
         max_tokens=2000,
-        unavailable_summary="AI risk analysis is unavailable - start LM Studio with a Gemma model.",
+        subject="AI risk analysis",
     )

@@ -114,6 +114,21 @@ api.interceptors.response.use(
   },
 );
 
+/** Turn one FastAPI/Pydantic 422 detail item into "Field: message" text. */
+export function formatValidationItem(item: unknown): string {
+  if (typeof item === "string") return item;
+  if (!item || typeof item !== "object") return String(item ?? "");
+  const record = item as { loc?: unknown; msg?: unknown };
+  const msg = typeof record.msg === "string" ? record.msg.replace(/^Value error,\s*/i, "").trim() : "";
+  if (!msg) return JSON.stringify(item);
+  const loc = Array.isArray(record.loc)
+    ? record.loc.filter((part) => part !== "body" && part !== "query" && part !== "path" && typeof part !== "number")
+    : [];
+  const field = loc.length ? String(loc[loc.length - 1]).replace(/_/g, " ") : "";
+  if (!field) return msg;
+  return `${field.charAt(0).toUpperCase()}${field.slice(1)}: ${msg}`;
+}
+
 export function extractApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
     const detail = error.response?.data?.detail;
@@ -121,7 +136,10 @@ export function extractApiErrorMessage(error: unknown, fallback: string): string
       return detail.trim();
     }
     if (Array.isArray(detail) && detail.length) {
-      return detail.map((item) => (typeof item === "string" ? item : JSON.stringify(item))).join("; ");
+      return detail.map(formatValidationItem).filter(Boolean).join("; ");
+    }
+    if (detail && typeof detail === "object" && typeof (detail as { message?: unknown }).message === "string") {
+      return String((detail as { message: string }).message).trim();
     }
     if (typeof error.message === "string" && error.message.trim()) {
       return error.message.trim();

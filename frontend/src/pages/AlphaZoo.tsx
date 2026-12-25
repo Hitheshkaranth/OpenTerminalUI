@@ -63,7 +63,15 @@ function StatusChip({ status }: { status: AlphaResultStatus }) {
 function ResultsTable({ evaluation }: { evaluation: AlphaEvaluateResponse | null }) {
   const t = useT();
   const rows = useMemo(
-    () => [...(evaluation?.results ?? [])].sort((a, b) => Math.abs(b.rank_ic) - Math.abs(a.rank_ic)),
+    () =>
+      [...(evaluation?.results ?? [])].sort((a, b) => {
+        // Rows without a usable IC (insufficient data / null) go last, then strongest |IC| first.
+        const score = (row: typeof a) => {
+          const ic = Number(row.rank_ic);
+          return row.status === "insufficient" || row.rank_ic == null || !Number.isFinite(ic) ? -1 : Math.abs(ic);
+        };
+        return score(b) - score(a);
+      }),
     [evaluation?.results],
   );
 
@@ -192,7 +200,7 @@ export function AlphaZooPage() {
               <div className="mb-2 flex flex-wrap gap-2">
                 <TerminalBadge variant="accent">{t("Alpha Zoo")}</TerminalBadge>
                 <TerminalBadge variant="neutral">{t("{count} factors", { count: factors.length })}</TerminalBadge>
-                {evaluation ? <TerminalBadge variant="info">{t("as of {date}", { date: evaluation.as_of })}</TerminalBadge> : null}
+                {evaluation?.as_of ? <TerminalBadge variant="info">{t("as of {date}", { date: evaluation.as_of })}</TerminalBadge> : null}
               </div>
               <h1 className="font-sans text-2xl font-semibold tracking-normal text-terminal-text md:text-3xl">
                 {t("Rank formulaic factors by forward signal.")}

@@ -80,8 +80,12 @@ function OverlayChart({ leftData, rightData }: { leftData: ChartPoint[]; rightDa
 export function SplitComparisonPage() {
   const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
+  // Applied symbols drive the queries; the inputs are drafts until Apply so typing doesn't fetch partial tickers.
   const [leftTicker, setLeftTicker] = useState((searchParams.get("left") || "AAPL").toUpperCase());
   const [rightTicker, setRightTicker] = useState((searchParams.get("right") || "MSFT").toUpperCase());
+  const [leftInput, setLeftInput] = useState(leftTicker);
+  const [rightInput, setRightInput] = useState(rightTicker);
+  const [applyError, setApplyError] = useState<string | null>(null);
   const [timeframe, setTimeframe] = useState<Timeframe>(() => {
     const tf = searchParams.get("tf");
     return tf && tf in RANGE_BY_TIMEFRAME ? (tf as Timeframe) : "3M";
@@ -114,6 +118,29 @@ export function SplitComparisonPage() {
     return { left: calc(leftData), right: calc(rightData) };
   }, [leftData, rightData]);
 
+  const applySymbols = () => {
+    const left = leftInput.trim().toUpperCase();
+    const right = rightInput.trim().toUpperCase();
+    if (!left || !right) {
+      setApplyError(!left ? t("Enter a symbol for the left side") : t("Enter a symbol for the right side"));
+      return;
+    }
+    setApplyError(null);
+    setLeftTicker(left);
+    setRightTicker(right);
+    setSearchParams({ left, right, tf: timeframe });
+  };
+
+  // A symbol is unknown when its lookups finished without a quote, a name, or any bars.
+  const isMissing = (snapshot: typeof leftSnapshot, history: typeof leftHistory, data: ChartPoint[]) => {
+    const noBars = history.isError || (history.isSuccess && !data.length);
+    const noQuote = snapshot.isError || (snapshot.isSuccess && !snapshot.data?.company_name && snapshot.data?.current_price == null);
+    return noBars && noQuote;
+  };
+  const leftMissing = isMissing(leftSnapshot, leftHistory, leftData);
+  const rightMissing = isMissing(rightSnapshot, rightHistory, rightData);
+  const missingSymbols = [leftMissing ? leftTicker : null, rightMissing ? rightTicker : null].filter(Boolean) as string[];
+
   return (
     <div className="h-full min-h-0 overflow-auto p-3">
       <div className="mb-2 rounded border border-terminal-border bg-terminal-panel px-3 py-2">
@@ -121,16 +148,24 @@ export function SplitComparisonPage() {
           <div>
             <label className="block text-[10px] uppercase text-terminal-muted">{t("Left")}</label>
             <input
-              value={leftTicker}
-              onChange={(e) => setLeftTicker(e.target.value.toUpperCase())}
+              value={leftInput}
+              aria-label={t("Left")}
+              onChange={(e) => setLeftInput(e.target.value.toUpperCase())}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applySymbols();
+              }}
               className="w-28 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs ot-type-data outline-none focus:border-terminal-accent"
             />
           </div>
           <div>
             <label className="block text-[10px] uppercase text-terminal-muted">{t("Right")}</label>
             <input
-              value={rightTicker}
-              onChange={(e) => setRightTicker(e.target.value.toUpperCase())}
+              value={rightInput}
+              aria-label={t("Right")}
+              onChange={(e) => setRightInput(e.target.value.toUpperCase())}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applySymbols();
+              }}
               className="w-28 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs ot-type-data outline-none focus:border-terminal-accent"
             />
           </div>
@@ -150,13 +185,7 @@ export function SplitComparisonPage() {
           </div>
           <button
             type="button"
-            onClick={() =>
-              setSearchParams({
-                left: leftTicker,
-                right: rightTicker,
-                tf: timeframe,
-              })
-            }
+            onClick={applySymbols}
             className="rounded border border-terminal-accent bg-terminal-accent/10 px-2 py-1 text-xs text-terminal-accent"
           >
             {t("Apply")}
@@ -166,16 +195,32 @@ export function SplitComparisonPage() {
             {t("Overlay on left chart")}
           </label>
         </div>
+        {applyError ? (
+          <div role="alert" className="mb-2 rounded border border-terminal-neg/60 bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">{applyError}</div>
+        ) : null}
+        {missingSymbols.length ? (
+          <div role="alert" className="mb-2 rounded border border-terminal-neg/60 bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">
+            {t("Symbol not found or has no price data: {symbols}", { symbols: missingSymbols.join(", ") })}
+          </div>
+        ) : null}
         <div className="grid grid-cols-1 gap-2 text-[11px] md:grid-cols-2">
           <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
             <div className="ot-type-label text-terminal-muted">{leftTicker}</div>
             <div className="text-terminal-text">{leftSnapshot.data?.company_name || leftTicker}</div>
-            <div className={stats.left.ret >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{stats.left.ret.toFixed(2)}%</div>
+            {leftData.length ? (
+              <div className={stats.left.ret >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{stats.left.ret.toFixed(2)}%</div>
+            ) : (
+              <div className="text-terminal-muted">--</div>
+            )}
           </div>
           <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
             <div className="ot-type-label text-terminal-muted">{rightTicker}</div>
             <div className="text-terminal-text">{rightSnapshot.data?.company_name || rightTicker}</div>
-            <div className={stats.right.ret >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{stats.right.ret.toFixed(2)}%</div>
+            {rightData.length ? (
+              <div className={stats.right.ret >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{stats.right.ret.toFixed(2)}%</div>
+            ) : (
+              <div className="text-terminal-muted">--</div>
+            )}
           </div>
         </div>
       </div>

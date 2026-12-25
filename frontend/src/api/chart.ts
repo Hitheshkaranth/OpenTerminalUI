@@ -10,6 +10,8 @@ export async function listChartDrawings(
   symbol: string,
   opts?: { timeframe?: string; workspaceId?: string },
 ): Promise<ChartDrawingRecord[]> {
+  // No symbol yet (e.g. a cleared compare field): nothing to load, and /chart-drawings/ would 404.
+  if (!symbol.trim()) return [];
   const { data } = await api.get<{ items: ChartDrawingRecord[] }>(`/chart-drawings/${encodeURIComponent(symbol)}`, {
     params: {
       timeframe: opts?.timeframe,

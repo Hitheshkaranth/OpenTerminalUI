@@ -16,6 +16,7 @@ export function MutualFundSearch({ onSelect }: Props) {
   const [category, setCategory] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<MutualFund[]>([]);
+  const [error, setError] = useState(false);
   const canSearch = query.trim().length >= 2;
 
   useEffect(() => {
@@ -24,15 +25,22 @@ export function MutualFundSearch({ onSelect }: Props) {
     const handle = setTimeout(async () => {
       if (!canSearch) {
         setRows([]);
+        setError(false);
         setLoading(false);
         return;
       }
       setLoading(true);
       try {
         const next = await searchMutualFunds(query.trim(), category || undefined);
-        if (!cancelled) setRows(next);
+        if (!cancelled) {
+          setRows(next);
+          setError(false);
+        }
       } catch {
-        if (!cancelled) setRows([]);
+        if (!cancelled) {
+          setRows([]);
+          setError(true);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -77,7 +85,15 @@ export function MutualFundSearch({ onSelect }: Props) {
       </div>
       <div className="rounded border border-terminal-border bg-terminal-panel p-2">
         {loading && <div className="text-xs text-terminal-muted">{t("Searching funds...")}</div>}
-        {!loading && !shown.length && <div className="text-xs text-terminal-muted">{t("Type at least 2 characters to search.")}</div>}
+        {!loading && !shown.length && !canSearch && (
+          <div className="text-xs text-terminal-muted">{t("Type at least 2 characters to search.")}</div>
+        )}
+        {!loading && !shown.length && canSearch && error && (
+          <div className="text-xs text-terminal-neg" role="alert">{t("Fund search failed. Try again.")}</div>
+        )}
+        {!loading && !shown.length && canSearch && !error && (
+          <div className="text-xs text-terminal-muted">{t("No funds found.")}</div>
+        )}
         {!loading && shown.length > 0 && (
           <div className="max-h-80 overflow-auto">
             <table className="min-w-full text-xs">

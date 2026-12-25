@@ -26,6 +26,7 @@ import {
   runOptimize,
   OptimizeRequest,
   OptimizeResult,
+  parseTickerUniverse,
 } from "../api/portfolioOptimizer";
 import { useT } from "../i18n";
 
@@ -51,6 +52,8 @@ export function PortfolioOptimizer() {
     queryFn: fetchOptimizerMethods,
   });
 
+  const [inputError, setInputError] = useState<string | null>(null);
+
   const optimizeMutation = useMutation({
     mutationFn: (req: OptimizeRequest) => runOptimize(req),
   });
@@ -66,8 +69,20 @@ export function PortfolioOptimizer() {
   }, [methods, model, objective, riskMeasure, covMethod]);
 
   const handleRunOptimize = () => {
+    const universe = parseTickerUniverse(tickers);
+    if (universe.length < 2) {
+      optimizeMutation.reset();
+      setInputError(t("Enter at least 2 tickers"));
+      return;
+    }
+    if (!Number.isFinite(minWeight) || !Number.isFinite(maxWeight) || minWeight > maxWeight) {
+      optimizeMutation.reset();
+      setInputError(t("Min weight must be a number no larger than max weight"));
+      return;
+    }
+    setInputError(null);
     const req: OptimizeRequest = {
-      tickers: tickers.split(",").map((s) => s.trim()).filter(Boolean),
+      tickers: universe,
       start: startDate || null,
       end: endDate || null,
       model,
@@ -120,7 +135,14 @@ export function PortfolioOptimizer() {
         </button>
       </div>
 
-      {optimizeMutation.isError && (
+      {inputError && (
+        <div role="alert" className="mb-4 p-3 bg-terminal-neg/10 border border-terminal-neg/30 rounded flex items-center gap-2 text-terminal-neg text-xs">
+          <AlertCircle size={14} />
+          {inputError}
+        </div>
+      )}
+
+      {!inputError && optimizeMutation.isError && (
         <div className="mb-4 p-3 bg-terminal-neg/10 border border-terminal-neg/30 rounded flex items-center gap-2 text-terminal-neg text-xs">
           <AlertCircle size={14} />
           {extractApiErrorMessage(optimizeMutation.error, t("Optimization failed"))}
@@ -176,7 +198,7 @@ export function PortfolioOptimizer() {
                 >
                   {methods?.models.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.label}
+                      {t(m.label)}
                     </option>
                   ))}
                 </select>
@@ -191,7 +213,7 @@ export function PortfolioOptimizer() {
                 >
                   {methods?.covariance_methods.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.label}
+                      {t(m.label)}
                     </option>
                   ))}
                 </select>
@@ -207,7 +229,7 @@ export function PortfolioOptimizer() {
                 >
                   {methods?.objectives.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.label}
+                      {t(m.label)}
                     </option>
                   ))}
                 </select>
@@ -223,7 +245,7 @@ export function PortfolioOptimizer() {
                 >
                   {methods?.risk_measures.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.label}
+                      {t(m.label)}
                     </option>
                   ))}
                 </select>

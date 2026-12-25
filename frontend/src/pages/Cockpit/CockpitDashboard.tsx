@@ -142,6 +142,21 @@ function fmtCurrency(value: unknown, currency = "USD", digits = 0): string {
   }
 }
 
+/** Large amounts such as market cap: "₹16.63T", "$1.23B". */
+function fmtCompactCurrency(value: unknown, currency = "USD"): string {
+  const next = asNumber(value);
+  if (next == null) return "--";
+  try {
+    return next.toLocaleString("en-US", { style: "currency", currency, notation: "compact", maximumFractionDigits: 2 });
+  } catch {
+    return `${currency} ${next.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 })}`;
+  }
+}
+
+function isMarketCapMetric(metric: unknown): boolean {
+  return /market[\s_-]*cap/i.test(String(metric ?? ""));
+}
+
 function fmtSignedCurrency(value: unknown, currency = "USD", digits = 0): string {
   const next = asNumber(value);
   if (next == null) return "--";
@@ -918,7 +933,7 @@ export function CockpitDashboard() {
                     </div>
                     <div className="rounded-sm border border-terminal-border px-2 py-1">
                       <div className="text-terminal-muted">{t("Market Cap")}</div>
-                      <div className="ot-type-data text-terminal-text">{fmtCurrency(stock?.market_cap, currency, 0)}</div>
+                      <div className="ot-type-data text-terminal-text">{fmtCompactCurrency(stock?.market_cap, currency)}</div>
                     </div>
                   </div>
                 </div>
@@ -940,8 +955,8 @@ export function CockpitDashboard() {
                     {peerMetrics.slice(0, 8).map((metric) => (
                       <tr key={metric.metric} className="border-b border-terminal-border/60">
                         <td className="px-2 py-1 text-terminal-text">{metric.metric}</td>
-                        <td className="px-2 py-1 text-right">{fmtNumber(metric.target_value, 2)}</td>
-                        <td className="px-2 py-1 text-right">{fmtNumber(metric.peer_median, 2)}</td>
+                        <td className="px-2 py-1 text-right">{isMarketCapMetric(metric.metric) ? fmtCompactCurrency(metric.target_value, currency) : fmtNumber(metric.target_value, 2)}</td>
+                        <td className="px-2 py-1 text-right">{isMarketCapMetric(metric.metric) ? fmtCompactCurrency(metric.peer_median, currency) : fmtNumber(metric.peer_median, 2)}</td>
                         <td className="px-2 py-1 text-right">{metric.target_percentile != null ? fmtPct(metric.target_percentile, 1) : "--"}</td>
                       </tr>
                     ))}

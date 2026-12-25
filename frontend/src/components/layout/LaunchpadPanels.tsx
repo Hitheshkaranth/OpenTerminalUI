@@ -316,6 +316,10 @@ export function LaunchpadChartPanel({ panel }: PanelProps) {
   const range = ["1mo", "3mo", "6mo", "1y", "5y"].includes(String(panel.props?.range)) ? String(panel.props?.range) : "3mo";
   const dateRange = panel.props?.dateRange as WorkspaceGroupContext["dateRange"];
   const history = useStockHistory(symbol, dateRange?.from ? "5y" : range, "1d");
+  // The instrument's own listing currency (RELIANCE is INR even on a US desk); the
+  // history payload's currency is derived from the desk market and is only a fallback.
+  const instrument = useStock(symbol);
+  const sourceCurrency = instrument.data?.classification?.currency || instrument.data?.currency || history.data?.currency;
   const data = (history.data?.data ?? []).filter((row) => withinDateRange(row.t, dateRange));
   const linkGroup =
     panel.linkGroup === "red" || panel.linkGroup === "blue" || panel.linkGroup === "green" || panel.linkGroup === "yellow"
@@ -325,7 +329,7 @@ export function LaunchpadChartPanel({ panel }: PanelProps) {
         : "red";
   return (
     <div className="h-full p-1">
-      <p className="text-xs text-terminal-muted">{t("Source currency: {currency}", { currency: history.data?.currency || t("unavailable") })}{panel.props?.reportingCurrency && panel.props.reportingCurrency !== history.data?.currency ? t(" · Requested {currency}; conversion unavailable", { currency: String(panel.props.reportingCurrency) }) : ""}{dateRange?.from || dateRange?.to ? t(" · Filtered to group dates within available history") : ""}</p>
+      <p className="text-xs text-terminal-muted">{t("Source currency: {currency}", { currency: sourceCurrency || t("unavailable") })}{panel.props?.reportingCurrency && panel.props.reportingCurrency !== sourceCurrency ? t(" · Requested {currency}; conversion unavailable", { currency: String(panel.props.reportingCurrency) }) : ""}{dateRange?.from || dateRange?.to ? t(" · Filtered to group dates within available history") : ""}</p>
       <div className="h-[calc(100%-24px)] rounded border border-terminal-border bg-terminal-bg p-1">
         <TradingChart
           ticker={symbol}

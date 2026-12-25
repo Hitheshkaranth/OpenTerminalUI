@@ -6,6 +6,34 @@ import { postBondAnalytics, BondAnalyticsRequest, BondAnalyticsResult } from "..
 import { extractApiErrorMessage } from "../../api/base";
 import { useLanguageStore, useT } from "../../i18n";
 
+/** Returns an i18n key for the first invalid input, or null when all inputs are usable. */
+export function validateBondInputs(v: {
+  couponRate: string;
+  yearsToMaturity: string;
+  frequency: string;
+  faceValue: string;
+  solveMode: "ytm" | "price";
+  ytmInput: string;
+  priceInput: string;
+}): string | null {
+  const num = (text: string) => (text.trim() === "" ? NaN : Number(text));
+  const coupon = num(v.couponRate);
+  if (!Number.isFinite(coupon) || coupon < 0) return "Coupon rate must be 0 or greater";
+  const face = num(v.faceValue);
+  if (!Number.isFinite(face) || face <= 0) return "Face value must be greater than 0";
+  const years = num(v.yearsToMaturity);
+  if (!Number.isFinite(years) || years <= 0) return "Years to maturity must be greater than 0";
+  const freq = num(v.frequency);
+  if (!Number.isInteger(freq) || freq < 1 || freq > 12) return "Frequency must be a whole number from 1 to 12";
+  if (v.solveMode === "price") {
+    if (!Number.isFinite(num(v.ytmInput))) return "Enter a valid yield to maturity";
+  } else {
+    const price = num(v.priceInput);
+    if (!Number.isFinite(price) || price <= 0) return "Market price must be greater than 0";
+  }
+  return null;
+}
+
 export function BondAnalyticsCalculator() {
   const t = useT();
   const isZh = useLanguageStore((s) => s.language) === "zh";
@@ -21,7 +49,16 @@ export function BondAnalyticsCalculator() {
     mutationFn: (req: BondAnalyticsRequest) => postBondAnalytics(req),
   });
 
+  const [inputError, setInputError] = useState<string | null>(null);
+
   const handleCalculate = () => {
+    const invalid = validateBondInputs({ couponRate, yearsToMaturity, frequency, faceValue, solveMode, ytmInput, priceInput });
+    if (invalid) {
+      mutation.reset();
+      setInputError(t(invalid));
+      return;
+    }
+    setInputError(null);
     const req: BondAnalyticsRequest = {
       coupon_rate: parseFloat(couponRate) / 100,
       years_to_maturity: parseFloat(yearsToMaturity),
@@ -182,7 +219,14 @@ export function BondAnalyticsCalculator() {
                 {t("CALCULATE ANALYTICS")}
               </button>
 
-              {mutation.isError && (
+              {inputError && (
+                <div role="alert" className="flex items-start gap-2 rounded border border-red-900/50 bg-red-900/10 p-3 text-xs text-red-400">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{inputError}</span>
+                </div>
+              )}
+
+              {!inputError && mutation.isError && (
                 <div className="flex items-start gap-2 rounded border border-red-900/50 bg-red-900/10 p-3 text-xs text-red-400">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{extractApiErrorMessage(mutation.error, t("Calculation failed. Check inputs."))}</span>

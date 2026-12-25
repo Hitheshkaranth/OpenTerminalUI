@@ -437,8 +437,13 @@ export function DenseTable<T>({
           >
             <span className="truncate">{col.title}</span>
             {col.sortable ? (
-              <span className="text-[10px]">
-                {isSorted === "asc" ? t("ASC") : isSorted === "desc" ? t("DESC") : t("SORT")}
+              // A compact glyph keeps the column name readable; aria-sort carries the state.
+              <span
+                aria-hidden="true"
+                data-testid={`dense-sort-${col.key}`}
+                className={`shrink-0 text-[9px] leading-none ${isSorted === "none" ? "opacity-30 group-hover:opacity-80" : "text-terminal-accent"}`}
+              >
+                {isSorted === "asc" ? "▲" : isSorted === "desc" ? "▼" : "↕"}
               </span>
             ) : null}
           </button>

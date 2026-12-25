@@ -6,6 +6,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, Line
 import { getPortfolioRunReport } from "../api/client";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useT } from "../i18n";
+import { openTearSheet as openAuthedTearSheet } from "../lib/openTearSheet";
 
 function pct(value: number | undefined): string {
   if (!Number.isFinite(Number(value))) return "-";
@@ -73,7 +74,7 @@ export function PortfolioLabRunReportPage() {
 
   const openTearSheet = () => {
     if (!runId) return;
-    window.open(`/api/reports/tearsheets/portfolio-lab/${encodeURIComponent(runId)}?download=false`, "_blank", "noopener,noreferrer");
+    void openAuthedTearSheet("portfolio-lab", runId, t);
   };
 
   return (

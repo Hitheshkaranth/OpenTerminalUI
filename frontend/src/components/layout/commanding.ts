@@ -196,6 +196,22 @@ function isKnownFunctionToken(token: string): boolean {
   return FUNCTION_LOOKUP.has(normalizeToken(token));
 }
 
+// Words that open a question or request; "is MSFT a buy?" must not become ticker IS.
+const QUESTION_WORDS = new Set([
+  "WHAT", "WHATS", "WHAT'S", "WHY", "HOW", "WHEN", "WHERE", "WHO", "WHICH", "IS", "ARE", "SHOULD", "CAN", "COULD",
+  "WOULD", "WILL", "DOES", "DO", "DID", "SHOW", "TELL", "EXPLAIN", "GIVE", "FIND", "LIST", "PLEASE",
+]);
+
+/** True for free-text questions/requests that belong to the AI/search, not to a ticker or function. */
+export function looksLikeNaturalLanguage(input: string): boolean {
+  const raw = input.trim();
+  if (!raw) return false;
+  const tokens = raw.split(/\s+/).map(normalizeToken).filter(Boolean);
+  if (tokens.length < 2) return false;
+  if (raw.endsWith("?")) return true;
+  return QUESTION_WORDS.has(tokens[0]) && !FUNCTION_LOOKUP.has(tokens[0]);
+}
+
 export function parseCommand(input: string): ParsedCommand {
   const raw = input.trim();
   const tokens = raw
@@ -207,6 +223,10 @@ export function parseCommand(input: string): ParsedCommand {
     return { kind: "natural-language", raw, query: "" };
   }
 
+  if (looksLikeNaturalLanguage(raw)) {
+    return { kind: "natural-language", raw, query: raw };
+  }
+
   if (tokens.length === 1) {
     if (tokens[0] === "ONBOARD") return { kind: "function", raw, func: "SETUP", modifiers: [] };
     if (["WORKFLOW", "WORKFLOWS", "START"].includes(tokens[0])) {
@@ -215,6 +235,11 @@ export function parseCommand(input: string): ParsedCommand {
     if (COMMAND_FUNCTIONS.some((fn) => fn.code === tokens[0])) {
       return { kind: "function", raw, func: tokens[0] as CommandFunctionCode, modifiers: [] };
     }
+    // A spelled-out screen name ("SETTINGS", "SCREENER", "PORTFOLIO") is the
+    // function, not a ticker. Short aliases (COST, GOLD, OIL, N...) can be real
+    // symbols, so those keep resolving as tickers.
+    const aliasFn = FUNCTION_LOOKUP.get(tokens[0]);
+    if (aliasFn && tokens[0].length >= 5) return { kind: "function", raw, func: aliasFn, modifiers: [] };
     if (looksLikeTicker(tokens[0])) return { kind: "ticker", raw, ticker: tokens[0] };
     const fn = FUNCTION_LOOKUP.get(tokens[0]);
     if (fn) return { kind: "function", raw, func: fn, modifiers: [] };
@@ -242,6 +267,12 @@ export function parseCommand(input: string): ParsedCommand {
         }
         return { kind: "ticker-function", raw, ticker: previousTokens[0], func: lastAsFn, modifiers: [] };
       }
+    }
+
+    // "AAPL foo" still opens AAPL, but a longer phrase with no function in it
+    // is free text ("apple earnings call notes"), not a ticker named APPLE.
+    if (tokens.length >= 4) {
+      return { kind: "natural-language", raw, query: raw };
     }
 
     return { kind: "ticker", raw, ticker: tokens[0] };
@@ -808,6 +839,10 @@ export function buildTickerCommandHints(input: string): CommandTickerHint[] {
   }
 
   if (tokens.length === 1 && isKnownFunctionToken(tokens[0])) {
+    return [];
+  }
+
+  if (parseCommand(input).kind === "natural-language") {
     return [];
   }
 

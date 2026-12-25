@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { compareGovernanceRuns, promoteGovernanceModel, registerGovernanceRun } from "../api/client";
 import { useT } from "../i18n";
+import { extractApiErrorMessage } from "../api/base";
 
 export function ModelGovernancePage() {
   const t = useT();
@@ -10,7 +11,28 @@ export function ModelGovernancePage() {
   const [codeHash, setCodeHash] = useState("");
   const [compareIds, setCompareIds] = useState("");
   const [compareRows, setCompareRows] = useState<Array<Record<string, unknown>>>([]);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Every action reports its outcome; a failed request never becomes an unhandled rejection.
+  const runAction = async (action: () => Promise<string | null>) => {
+    if (busy) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const text = await action();
+      if (text) setMessage({ tone: "ok", text });
+    } catch (error) {
+      setMessage({ tone: "error", text: t(extractApiErrorMessage(error, t("Request failed."))) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const requireRunId = (): string | null => {
+    const id = runId.trim();
+    if (!id) setMessage({ tone: "error", text: t("Enter a run ID first.") });
+    return id || null;
+  };
 
   return (
     <div className="space-y-3 p-4">
@@ -22,9 +44,14 @@ export function ModelGovernancePage() {
           <input className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" placeholder={t("Code Hash")} value={codeHash} onChange={(e) => setCodeHash(e.target.value)} />
           <button
             className="rounded border border-terminal-border px-2 py-1 text-xs"
-            onClick={async () => {
-              await registerGovernanceRun({ run_id: runId, data_version_id: dataVersionId || undefined, code_hash: codeHash || undefined, execution_profile: {} });
-              setMessage(t("Run governance metadata updated"));
+            disabled={busy}
+            onClick={() => {
+              const id = requireRunId();
+              if (!id) return;
+              void runAction(async () => {
+                await registerGovernanceRun({ run_id: id, data_version_id: dataVersionId || undefined, code_hash: codeHash || undefined, execution_profile: {} });
+                return t("Run governance metadata updated");
+              });
             }}
           >
             {t("Register Run Meta")}
@@ -38,9 +65,18 @@ export function ModelGovernancePage() {
           <input className="flex-1 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" placeholder="run1,run2,run3" value={compareIds} onChange={(e) => setCompareIds(e.target.value)} />
           <button
             className="rounded border border-terminal-border px-2 py-1 text-xs"
-            onClick={async () => {
-              const rows = await compareGovernanceRuns(compareIds.split(",").map((x) => x.trim()).filter(Boolean));
-              setCompareRows(rows);
+            disabled={busy}
+            onClick={() => {
+              const ids = compareIds.split(",").map((x) => x.trim()).filter(Boolean);
+              if (!ids.length) {
+                setMessage({ tone: "error", text: t("Enter one or more run IDs to compare.") });
+                return;
+              }
+              void runAction(async () => {
+                const rows = await compareGovernanceRuns(ids);
+                setCompareRows(rows);
+                return rows.length ? null : t("No matching runs found.");
+              });
             }}
           >
             {t("Compare")}
@@ -58,14 +94,27 @@ export function ModelGovernancePage() {
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
         <button
           className="rounded border border-terminal-accent px-2 py-1 text-xs text-terminal-accent"
-          onClick={async () => {
-            await promoteGovernanceModel({ registry_name: "default-model", run_id: runId, stage: "staging" });
-            setMessage(t("Model promoted"));
+          disabled={busy}
+          onClick={() => {
+            const id = requireRunId();
+            if (!id) return;
+            void runAction(async () => {
+              await promoteGovernanceModel({ registry_name: "default-model", run_id: id, stage: "staging" });
+              return t("Model promoted");
+            });
           }}
         >
           {t("Promote To Staging")}
         </button>
-        {message && <div className="mt-2 text-xs text-terminal-muted">{message}</div>}
+        {message && (
+          <div
+            role={message.tone === "error" ? "alert" : "status"}
+            className={`mt-2 text-xs ${message.tone === "error" ? "text-terminal-neg" : "text-terminal-muted"}`}
+            data-testid="governance-message"
+          >
+            {message.text}
+          </div>
+        )}
       </div>
     </div>
   );

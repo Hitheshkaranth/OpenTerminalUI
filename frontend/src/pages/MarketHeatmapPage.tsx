@@ -82,7 +82,11 @@ function buildTreemap(groups: HeatmapGroup[], width: number, height: number): Tr
     children: groups as unknown as HeatmapGroup[] | HeatmapLeaf[],
   } as { children: HeatmapGroup[] })
     .sum((node) => {
+      // d3 adds a node's own value to its children's sum, so only leaves may
+      // carry a value; group nodes from the API already hold their children's
+      // total and counting it again doubled every sector box.
       const candidate = node as Partial<HeatmapLeaf> & Partial<HeatmapGroup>;
+      if (Array.isArray(candidate.children) && candidate.children.length) return 0;
       return Number(candidate.value ?? 0);
     })
     .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
@@ -222,7 +226,8 @@ export function MarketHeatmapPage() {
                 onClick={() => setGroup(value)}
                 className={`rounded border px-2 py-1 capitalize ${group === value ? "border-terminal-accent bg-terminal-accent/15 text-terminal-accent" : "border-terminal-border text-terminal-muted hover:text-terminal-text"}`}
               >
-                {t(value)}
+                {/* Context keys: the shared glossary maps both "sector" and "industry" to 行业. */}
+                {t(value === "sector" ? "Sector@@heatmapGroup" : "Industry@@heatmapGroup")}
               </button>
             ))}
           </div>
@@ -399,9 +404,9 @@ export function MarketHeatmapPage() {
               <div className="font-semibold">{tooltip.item.symbol}</div>
               <div className="text-terminal-muted">{tooltip.item.name}</div>
                 <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
-                  <span className="text-terminal-muted">{t("Sector")}</span>
+                  <span className="text-terminal-muted">{t("Sector@@heatmapGroup")}</span>
                   <span>{tSector(tooltip.item.sector)}</span>
-                  <span className="text-terminal-muted">{t("Industry")}</span>
+                  <span className="text-terminal-muted">{t("Industry@@heatmapGroup")}</span>
                   <span>{tooltip.item.industry}</span>
                   <span className="text-terminal-muted">{t("Price")}</span>
                   <span>{formatCurrency(tooltip.item.price, market)}</span>
@@ -448,7 +453,7 @@ export function MarketHeatmapPage() {
               ) : null}
               <div className="flex items-center justify-between">
                 <span className="text-terminal-muted">{t("Grouping")}</span>
-                <span className="capitalize text-terminal-text">{t(group)}</span>
+                <span className="capitalize text-terminal-text">{t(group === "sector" ? "Sector@@heatmapGroup" : "Industry@@heatmapGroup")}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-terminal-muted">{t("Size Metric")}</span>

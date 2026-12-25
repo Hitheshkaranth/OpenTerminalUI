@@ -34,6 +34,12 @@ function EvidenceList({ evidence }: { evidence: DossierEvidence[] }) {
   </li>)}</ul>;
 }
 
+/** Revision history shows schema field names; translate known ones, otherwise humanise the key. */
+function dossierFieldLabel(t: (text: string) => string, field: string): string {
+  const label = t(`${field}@@dossierField`);
+  return label === field ? field.replace(/_/g, " ") : label;
+}
+
 export function ResearchDossiersPage() {
   const t = useT();
   const client = useQueryClient();
@@ -107,7 +113,7 @@ export function ResearchDossiersPage() {
             <label className="block text-sm">{t("Claim")}<input required className={field} value={newEvidence.claim} onChange={(e) => setNewEvidence({ ...newEvidence, claim: e.target.value })} /></label>
             <label className="block text-sm">{t("Source URL")}<input type="url" required className={field} value={newEvidence.source_url} onChange={(e) => setNewEvidence({ ...newEvidence, source_url: e.target.value })} /></label>
             <label className="block text-sm">{t("Source title")}<input className={field} value={newEvidence.source_title} onChange={(e) => setNewEvidence({ ...newEvidence, source_title: e.target.value })} /></label>
-            <label className="block text-sm">{t("Published date")} <span className="text-terminal-muted">(optional)</span><input type="date" aria-label={t("Published date")} className={field} value={newEvidence.published_at} onChange={(e) => setNewEvidence({ ...newEvidence, published_at: e.target.value })} /></label>
+            <label className="block text-sm">{t("Published date")} <span className="text-terminal-muted">{t("(optional)")}</span><input type="date" aria-label={t("Published date")} className={field} value={newEvidence.published_at} onChange={(e) => setNewEvidence({ ...newEvidence, published_at: e.target.value })} /></label>
             <label className="block text-sm">{t("Source quotation")}<textarea className={field} value={newEvidence.quote} onChange={(e) => setNewEvidence({ ...newEvidence, quote: e.target.value })} /></label>
             <label className="block text-sm">{t("Relationship to thesis")}<select className={field} value={newEvidence.stance} onChange={(e) => setNewEvidence({ ...newEvidence, stance: e.target.value as DossierEvidence["stance"] })}><option value="neutral">{t("Neutral / needs review")}</option><option value="supporting">{t("Supporting")}</option><option value="opposing">{t("Opposing")}</option></select></label>
             <button disabled={perform.isPending} className={button}>{t("Save evidence")}</button>
@@ -124,7 +130,7 @@ export function ResearchDossiersPage() {
             <button className={button} onClick={() => { if (window.confirm(t("Delete {title} and its research history?", { title: selected.title }))) run(async () => { await deleteDossier(selected.id); setParams({}); await refresh(); }); }}>{t("Delete dossier")}</button>
           </div>
           {shareUrl && <label className="mt-3 block text-sm">{t("Read-only research link")}<input readOnly className={field} value={shareUrl} onFocus={(e) => e.target.select()} /></label>}
-          {showHistory && <div className="mt-4"><h3 className="font-semibold">{t("Saved revisions")}</h3>{history.isLoading ? <p>{t("Loading revisions…")}</p> : history.isError ? <p role="alert">{t("Unable to load revisions.")}</p> : <ol className="divide-y divide-terminal-border">{history.data?.map((entry) => <li key={entry.revision} className="py-3"><strong className="text-sm">{t("Revision {revision}", { revision: entry.revision })}</strong><time className="ml-3 text-xs text-terminal-muted">{fmtDateTime(new Date(entry.created_at))}</time><ul className="mt-2 space-y-2 text-sm">{entry.changes.map((change, index) => <li key={index}>{change.reason || (change.field ? t("Updated {field}", { field: change.field.replace(/_/g, " ") }) : t("Research created"))}{change.material === true && <span className="ml-2 text-terminal-accent">{t("Review needed")}</span>}{change.after && typeof change.after === "object" && "claim" in change.after ? <EvidenceList evidence={[change.after as DossierEvidence]} /> : null}</li>)}</ul><details className="mt-2 text-sm"><summary className="cursor-pointer">{t("Read saved thesis")}</summary><p className="mt-2 whitespace-pre-wrap">{entry.snapshot.thesis}</p></details></li>)}</ol>}</div>}
+          {showHistory && <div className="mt-4"><h3 className="font-semibold">{t("Saved revisions")}</h3>{history.isLoading ? <p>{t("Loading revisions…")}</p> : history.isError ? <p role="alert">{t("Unable to load revisions.")}</p> : <ol className="divide-y divide-terminal-border">{history.data?.map((entry) => <li key={entry.revision} className="py-3"><strong className="text-sm">{t("Revision {revision}", { revision: entry.revision })}</strong><time className="ml-3 text-xs text-terminal-muted">{fmtDateTime(new Date(entry.created_at))}</time><ul className="mt-2 space-y-2 text-sm">{entry.changes.map((change, index) => <li key={index}>{change.reason || (change.field ? t("Updated {field}", { field: dossierFieldLabel(t, change.field) }) : t("Research created"))}{change.material === true && <span className="ml-2 text-terminal-accent">{t("Review needed")}</span>}{change.after && typeof change.after === "object" && "claim" in change.after ? <EvidenceList evidence={[change.after as DossierEvidence]} /> : null}</li>)}</ul><details className="mt-2 text-sm"><summary className="cursor-pointer">{t("Read saved thesis")}</summary><p className="mt-2 whitespace-pre-wrap">{entry.snapshot.thesis}</p></details></li>)}</ol>}</div>}
         </> : !editing && !query.isLoading && <div className="dossier-empty"><span className="dossier-empty-mark" aria-hidden="true">↗</span><h2>{query.data?.length ? t("Your next decision starts here") : t("Give your research a place to grow")}</h2><p>{query.data?.length ? t("Select research to review its thesis and evidence.") : t("Create a dossier to capture an investment thesis, attach sources, and track what changes.")}</p><p className="dossier-empty-hint">{t("Use New dossier above, or save a research answer from the agent.")}</p></div>}
       </section>
     </div>

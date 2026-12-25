@@ -12,6 +12,7 @@ import type {
   ScreenerRunResponseV3,
   UserScreenV3,
 } from "../../../types";
+import { t } from "../../../i18n";
 import { consumePendingSavedView } from "../../../workspace/savedViewRestore";
 
 export type ScreenerView = "table" | "charts" | "treemap" | "scatter" | "scorecard" | "split";
@@ -134,12 +135,20 @@ export function ScreenerProvider({ children }: { children: React.ReactNode }) {
           universe,
           limit: 250,
           offset: 0,
-          sort_by: "composite_score",
-          sort_order: "desc",
+          // No explicit sort: the backend applies the preset's own ranking
+          // (e.g. quality_score) and otherwise ranks by market cap.
           include_sparklines: true,
         });
         setResult(data);
         setSelectedRow(data.results[0] ?? null);
+        const unavailable = Array.isArray(data.unavailable_fields) ? data.unavailable_fields : [];
+        if (!data.total_results && unavailable.length) {
+          setError(
+            t("No stock in this universe has data for {fields}, so filters on those fields cannot match.", {
+              fields: unavailable.join(", "),
+            }),
+          );
+        }
       } catch (err) {
         if (typeof err === "object" && err !== null && "response" in err) {
           const response = (err as { response?: { data?: { detail?: unknown } } }).response;

@@ -41,6 +41,29 @@ export function RobustnessPanel(props: {
   const { data, loading } = props;
   const t = useT();
 
+  // Hooks must run on every render, before any early return.
+  const histogram = useMemo(() => {
+    const permutation_test = data?.permutation_test;
+    if (!permutation_test || !permutation_test.distribution || permutation_test.distribution.length === 0) return null;
+    const dist = permutation_test.distribution;
+    const bins = 40;
+    const min = Math.min(...dist, permutation_test.observed);
+    const max = Math.max(...dist, permutation_test.observed);
+    const range = max - min || 1;
+    const binSize = range / bins;
+    const counts = new Array(bins).fill(0);
+
+    dist.forEach((val) => {
+      const b = Math.min(bins - 1, Math.floor((val - min) / binSize));
+      counts[b]++;
+    });
+
+    const maxCount = Math.max(...counts);
+    const observedBin = Math.min(bins - 1, Math.floor((permutation_test.observed - min) / binSize));
+
+    return { counts, maxCount, observedBin, min, max };
+  }, [data?.permutation_test]);
+
   if (loading) {
     return (
       <div className="flex h-[56vh] min-h-[360px] items-center justify-center rounded border border-terminal-border/40 bg-terminal-bg/50 text-center">
@@ -71,27 +94,6 @@ export function RobustnessPanel(props: {
       : permutation_test.p_value < 0.1
       ? "text-terminal-warning"
       : "text-terminal-muted";
-
-  const histogram = useMemo(() => {
-    if (!permutation_test.distribution || permutation_test.distribution.length === 0) return null;
-    const dist = permutation_test.distribution;
-    const bins = 40;
-    const min = Math.min(...dist, permutation_test.observed);
-    const max = Math.max(...dist, permutation_test.observed);
-    const range = max - min || 1;
-    const binSize = range / bins;
-    const counts = new Array(bins).fill(0);
-
-    dist.forEach((val) => {
-      const b = Math.min(bins - 1, Math.floor((val - min) / binSize));
-      counts[b]++;
-    });
-
-    const maxCount = Math.max(...counts);
-    const observedBin = Math.min(bins - 1, Math.floor((permutation_test.observed - min) / binSize));
-
-    return { counts, maxCount, observedBin, min, max };
-  }, [permutation_test.distribution, permutation_test.observed]);
 
   return (
     <div className="space-y-4 overflow-auto">

@@ -15,9 +15,11 @@ def test_run_handles_multiword_query_and_builds_viz_with_sparse_columns(monkeypa
                 "company_name": "Reliance Industries",
                 "sector": "Energy",
                 "current_price": 100.0,
-                "market_cap": 1000.0,
+                # Raw rupees (1000 crore); filters are written in crore.
+                "market_cap": 1000.0 * 1e7,
                 "roe_pct": 20.0,
                 "pe": 10.0,
+                "debt_equity": 0.2,
             }
         ]
     )
