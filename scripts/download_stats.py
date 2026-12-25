@@ -84,7 +84,7 @@ def build_series(daily: dict[str, int], total: int) -> list[tuple[str, int, int]
 def write_csv(path: Path, rows: list[tuple[str, int, int]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as fh:
-        writer = csv.writer(fh)
+        writer = csv.writer(fh, lineterminator="\n")
         writer.writerow(["date", "daily", "total"])
         writer.writerows(rows)
 
