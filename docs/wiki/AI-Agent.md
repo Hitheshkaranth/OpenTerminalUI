@@ -97,12 +97,13 @@ A worker holds a lease with a 10-second heartbeat; after 90 seconds without one 
 
 ## LLM providers
 
-The agent talks to any OpenAI-compatible chat endpoint. `backend/services/llm/factory.py` supports five providers:
+The agent talks to any OpenAI-compatible chat endpoint. `backend/services/llm/factory.py` supports six providers:
 
 | `AGENT_PROVIDER` | Endpoint | Key | Model setting |
 |---|---|---|---|
 | `openrouter` (default) | `OPENROUTER_BASE_URL` (default `https://openrouter.ai/api/v1`) | `OPENROUTER_API_KEY` | `AGENT_MODEL` (default `openai/gpt-oss-20b:free`), with `AGENT_FALLBACK_MODELS` tried on 429/404 |
 | `aimlapi` | `https://api.aimlapi.com/v1` (fixed) | `AIMLAPI_API_KEY` | `AIMLAPI_MODEL` (default `openai/gpt-4.1-mini`) |
+| `martllm` | `https://api.martllm.com/v1` (fixed) | `MARTLLM_API_KEY` | `MARTLLM_MODEL` (default `deepseek/deepseek-v4.1-flash`) |
 | `lmstudio` | `LM_STUDIO_BASE_URL` (default `http://localhost:1234/v1`) | `LM_STUDIO_API_KEY` (optional, for gateways such as vLLM that need a bearer token) | `LM_STUDIO_MODEL` |
 | `gemini` | Google's OpenAI-compatible endpoint | `GEMINI_API_KEY` | `AGENT_MODEL` (e.g. `gemini-2.0-flash`) |
 | `openai` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `AGENT_MODEL` |
@@ -110,14 +111,14 @@ The agent talks to any OpenAI-compatible chat endpoint. `backend/services/llm/fa
 ### How the provider is chosen
 
 1. `OPENTERMINALUI_AGENT_PROVIDER`, then `AGENT_PROVIDER`, then `agent_provider` in `backend/config/settings.yaml`.
-2. If none is set, OpenRouter, except when an AI/ML API key is the only hosted LLM key present (no OpenRouter, OpenAI or Gemini key). Then `aimlapi` is picked automatically.
+2. If none is set, OpenRouter, except when an AI/ML API key is the only hosted LLM key present (no OpenRouter, OpenAI or Gemini key). Then `aimlapi` is picked automatically. `martllm` is never auto-picked; set `AGENT_PROVIDER=martllm`.
 3. A run can name its own `provider`/`model` through the API; the console uses the server default and shows the model handling the request as a chip in the header.
 
 Most variables also accept an `OPENTERMINALUI_` prefix, which wins over the plain name.
 
-Admins can set `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY` and `LM_STUDIO_BASE_URL` from **Settings → Data Providers**; these apply without a restart.
+Admins can set `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY`, `MARTLLM_API_KEY` and `LM_STUDIO_BASE_URL` from **Settings → Data Providers**; these apply without a restart.
 
-**Docker Compose:** the backend container receives the variables listed under the `backend` service in `docker-compose.yml`, which pass through every model key above (`OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `AIMLAPI_API_KEY`, `AIMLAPI_MODEL`, the `LM_STUDIO_*` and `AGENT_*` settings) from `.env`. `AGENT_PROVIDER` is passed through empty unless you set it, so the AI/ML API auto-pick works in Docker too. Note that `.env.example` sets `AGENT_PROVIDER=openrouter`; clear it to use the auto-pick.
+**Docker Compose:** the backend container receives the variables listed under the `backend` service in `docker-compose.yml`, which pass through every model key above (`OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `AIMLAPI_API_KEY`, `AIMLAPI_MODEL`, `MARTLLM_API_KEY`, `MARTLLM_MODEL`, the `LM_STUDIO_*` and `AGENT_*` settings) from `.env`. `AGENT_PROVIDER` is passed through empty unless you set it, so the AI/ML API auto-pick works in Docker too. Note that `.env.example` sets `AGENT_PROVIDER=openrouter`; clear it to use the auto-pick.
 
 ### Other AI features
 
@@ -144,6 +145,7 @@ Filings analysis, news emotion, and the stock-briefing, backtest and risk explan
 | `AGENT_SCREENER_ENABLED` | `true` | Allow Screener mode |
 | `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL` | – | OpenRouter |
 | `AIMLAPI_API_KEY`, `AIMLAPI_MODEL` | –, `openai/gpt-4.1-mini` | AI/ML API |
+| `MARTLLM_API_KEY`, `MARTLLM_MODEL` | –, `deepseek/deepseek-v4.1-flash` | MartLLM |
 | `GEMINI_API_KEY` | – | Gemini |
 | `OPENAI_API_KEY` | – | OpenAI |
 | `LM_STUDIO_BASE_URL`, `LM_STUDIO_MODEL`, `LM_STUDIO_API_KEY` | `http://localhost:1234/v1`, `google/gemma-4-26b-a4b`, – | Local or self-hosted OpenAI-compatible server |

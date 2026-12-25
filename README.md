@@ -265,7 +265,7 @@ Run `make keys` for a guided wizard, or as an admin use **Settings → Data Prov
 
 ## AI models
 
-Every AI feature (agent, briefings, filings analysis and Q&A, concall summaries, KPI and value-chain extraction, news emotion) uses one OpenAI-compatible gateway. Set `AGENT_PROVIDER` to one of `openrouter`, `openai`, `gemini`, `aimlapi` or `lmstudio`.
+Every AI feature (agent, briefings, filings analysis and Q&A, concall summaries, KPI and value-chain extraction, news emotion) uses one OpenAI-compatible gateway. Set `AGENT_PROVIDER` to one of `openrouter`, `openai`, `gemini`, `aimlapi`, `martllm` or `lmstudio`.
 
 | Setup | Configuration |
 |---|---|
@@ -273,6 +273,7 @@ Every AI feature (agent, briefings, filings analysis and Q&A, concall summaries,
 | OpenAI | `AGENT_PROVIDER=openai`, `OPENAI_API_KEY`, `AGENT_MODEL=<model id>` |
 | Gemini | `AGENT_PROVIDER=gemini`, `GEMINI_API_KEY`, `AGENT_MODEL=<gemini model>` |
 | AI/ML API | `AGENT_PROVIDER=aimlapi`, `AIMLAPI_API_KEY`, optional `AIMLAPI_MODEL` (default `openai/gpt-4.1-mini`). Picked automatically if `AGENT_PROVIDER` is unset and it is the only hosted LLM key |
+| MartLLM | `AGENT_PROVIDER=martllm`, `MARTLLM_API_KEY` ([get a key](https://martllm.com/signup?ref=agent:openterminalui&next=/dashboard/keys)), optional `MARTLLM_MODEL` (default `deepseek/deepseek-v4.1-flash`; ids from `https://api.martllm.com/v1/models`) |
 | Local (LM Studio, vLLM or similar) | `AGENT_PROVIDER=lmstudio`, `LM_STUDIO_BASE_URL=http://localhost:1234/v1`, `LM_STUDIO_MODEL=<model id>`, plus `LM_STUDIO_API_KEY` if the server needs a token |
 
 Useful settings: `AGENT_FALLBACK_MODELS` (comma-separated models tried when the primary is rate-limited or unavailable), `AGENT_MAX_TOKENS` (default `4096`), `OPENTERMINALUI_LM_STUDIO_TIMEOUT_SECONDS` for slow local models.
