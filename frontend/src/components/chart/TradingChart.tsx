@@ -1501,6 +1501,11 @@ export function TradingChart({
       chart.unsubscribeClick(onClick);
       chart.remove();
       apiRef.current = null;
+      // The next chart starts with empty series. Forget what was drawn so the data effect does a
+      // full setData instead of a tail update; StrictMode's dev remount otherwise leaves 1 bar.
+      lastParsedRef.current = [];
+      lastRenderConfigKeyRef.current = "";
+      lastAutoViewportKeyRef.current = "";
       setIndicatorChartApi(null);
       candleRef.current = null;
       lineRef.current = null;
