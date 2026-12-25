@@ -359,6 +359,8 @@ make gate                                         # backend tests + frontend bui
 | `Ctrl+G` | Focus the GO bar: symbols, commands and questions |
 | `Ctrl+K` / `Cmd+K` | Command palette |
 | `Ctrl+J` / `Cmd+J` | Toggle the AI agent console |
+| `Ctrl+/` | Show all keyboard shortcuts |
+| `g` then `h` / `s` / `p` / `w` / `n` / `c` / `b` | Go to Heatmap, Screener, Portfolio, Watchlist, News, Chart Workstation, Backtesting |
 | `F1`–`F9` | Switch F&O modules (inside F&O) |
 | `1`–`7` | Chart timeframes in the Chart Workstation (1m to 1M) |
 | `Esc` | Close the palette or active menu |

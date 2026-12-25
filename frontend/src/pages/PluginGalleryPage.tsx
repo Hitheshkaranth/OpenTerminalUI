@@ -17,10 +17,11 @@ function truncate(str: string, maxLen = 100): string {
 export function PluginGalleryPage() {
   const t = useT();
   const queryClient = useQueryClient();
-  const [selectedPlugin, setSelectedPlugin] = useState<PluginManifestItem | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [filterQuery, setFilterQuery] = useState("");
 
-  const { data: plugins, isLoading, isFetching } = useQuery({
+  const { data: plugins, isLoading, isFetching, error: loadError } = useQuery({
     queryKey: ["plugins"],
     queryFn: fetchPlugins,
     staleTime: 5_000,
@@ -28,13 +29,22 @@ export function PluginGalleryPage() {
 
   const toggleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => setPluginEnabled(id, enabled),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["plugins"] }),
+    onMutate: () => setActionError(null),
+    onError: () => setActionError(t("Failed to update plugin")),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["plugins"] }),
   });
 
   const reloadMutation = useMutation({
     mutationFn: (id: string) => reloadPlugin(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["plugins"] }),
+    onMutate: () => setActionError(null),
+    onError: () => setActionError(t("Failed to reload plugin")),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["plugins"] }),
   });
+
+  // Derive the open plugin from the live list so the modal reflects enable/disable at once.
+  const selectedPlugin: PluginManifestItem | null = plugins?.find((p) => p.id === selectedId) ?? null;
+  const toggling = (id: string) => toggleMutation.isPending && toggleMutation.variables?.id === id;
+  const reloading = (id: string) => reloadMutation.isPending && reloadMutation.variables === id;
 
   let filtered = plugins || [];
   if (filterQuery.trim()) {
@@ -54,7 +64,7 @@ export function PluginGalleryPage() {
         <div>
           <div className="text-sm font-semibold text-terminal-accent">{t("Plugin Gallery")}</div>
           <div className="text-[11px] text-terminal-muted">
-            {t("{count} plugins", { count: plugins?.length || 0 })} · {isFetching ? t("Loading...") : ""}
+            {t("{count} plugins", { count: plugins?.length || 0 })}{isFetching ? ` · ${t("Loading...")}` : ""}
           </div>
         </div>
         <TerminalInput
@@ -65,10 +75,23 @@ export function PluginGalleryPage() {
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {loadError ? (
+        <div role="alert" className="text-xs text-terminal-neg">
+          {loadError instanceof Error ? loadError.message : t("Failed to load plugins")}
+        </div>
+      ) : null}
+      {actionError ? (
+        <div role="alert" className="text-xs text-terminal-neg">
+          {actionError}
+        </div>
+      ) : null}
+
+      {isLoading ? (
+        <div className="py-8 text-center text-xs text-terminal-muted">{t("Loading...")}</div>
+      ) : filtered.length === 0 ? (
         <TerminalPanel title={t("No Plugins")}>
           <div className="py-8 text-center text-xs text-terminal-muted">
-            {plugins?.length === 0 ? t("No plugins installed") : t("No plugins match your search")}
+            {!plugins?.length ? t("No plugins installed") : t("No plugins match your search")}
           </div>
         </TerminalPanel>
       ) : (
@@ -81,7 +104,7 @@ export function PluginGalleryPage() {
                   ? "border-terminal-accent bg-terminal-accent/5"
                   : "border-terminal-border hover:border-terminal-accent/50"
               }`}
-              onClick={() => setSelectedPlugin(plugin)}
+              onClick={() => setSelectedId(plugin.id)}
             >
               <div className="flex items-start justify-between">
                 <div>
@@ -105,7 +128,7 @@ export function PluginGalleryPage() {
                     e.stopPropagation();
                     void toggleMutation.mutate({ id: plugin.id, enabled: !plugin.enabled });
                   }}
-                  loading={toggleMutation.isPending}
+                  loading={toggling(plugin.id)}
                 >
                   {plugin.enabled ? t("Disable") : t("Enable")}
                 </TerminalButton>
@@ -116,7 +139,7 @@ export function PluginGalleryPage() {
                     e.stopPropagation();
                     void reloadMutation.mutate(plugin.id);
                   }}
-                  loading={reloadMutation.isPending}
+                  loading={reloading(plugin.id)}
                 >
                   {t("Reload")}
                 </TerminalButton>
@@ -128,7 +151,7 @@ export function PluginGalleryPage() {
 
       <TerminalModal
         open={Boolean(selectedPlugin)}
-        onClose={() => setSelectedPlugin(null)}
+        onClose={() => setSelectedId(null)}
         title={selectedPlugin?.name || ""}
         subtitle={`v${selectedPlugin?.version || ""}`}
       >
@@ -153,7 +176,7 @@ export function PluginGalleryPage() {
               </div>
               <div>
                 <div className="text-terminal-muted">{t("Entry Point")}</div>
-                <div className="font-mono text-terminal-text">{selectedPlugin.entry_point}</div>
+                <div className="break-all font-mono text-terminal-text">{selectedPlugin.entry_point}</div>
               </div>
               <div>
                 <div className="text-terminal-muted">{t("Status")}</div>
@@ -182,7 +205,7 @@ export function PluginGalleryPage() {
                 onClick={() => {
                   void toggleMutation.mutate({ id: selectedPlugin.id, enabled: !selectedPlugin.enabled });
                 }}
-                loading={toggleMutation.isPending}
+                loading={toggling(selectedPlugin.id)}
               >
                 {selectedPlugin.enabled ? t("Disable") : t("Enable")}
               </TerminalButton>
@@ -191,7 +214,7 @@ export function PluginGalleryPage() {
                 onClick={() => {
                   void reloadMutation.mutate(selectedPlugin.id);
                 }}
-                loading={reloadMutation.isPending}
+                loading={reloading(selectedPlugin.id)}
               >
                 {t("Reload")}
               </TerminalButton>

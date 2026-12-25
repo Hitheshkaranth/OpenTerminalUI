@@ -18,6 +18,7 @@ All keys are optional and live in the single root `.env`. Copy `.env.example`, r
 | **FRED** | Macro series and yield-curve history | `FRED_API_KEY` | Free key from the St. Louis Fed |
 | **FXMacroData** | Economic calendar and macro indicators | `FXMACRODATA_API_KEY` (optional) | Public USD data works without a key |
 | **CoinGecko** | Crypto spot quotes | none | Free. Yahoo is the fallback, and crypto history comes from Yahoo |
+| **Binance USD-M futures** | Crypto derivatives: funding (normalised to 8 h) and open interest for the 60 most-traded coin perpetuals, polled every 60 s; liquidations from the `!forceOrder` stream | none | Free public data. Blocked in some regions (e.g. the US); then the panel falls back to labelled estimates. Turn off with `BINANCE_DERIVATIVES_ENABLED=false` |
 | **AMFI / MFAPI** | Indian mutual fund NAVs and history | none | Free |
 | **SEC EDGAR** | US filings (10-K, 10-Q, 8-K) for filings analysis and Q&A | none | Free |
 | **Google News RSS** | Free-form news search | none | Free |
@@ -45,7 +46,9 @@ There are three main paths. Each one tries sources in order and moves on when on
 
 Quotes try the adapter chain for the symbol's exchange first:
 
-| Exchange | Adapter chain (`backend/adapters/registry.py`) |
+The chains come from `backend/config/adapters.yaml` (set `ADAPTERS_CONFIG_PATH` to use another file):
+
+| Exchange | Adapter chain |
 |---|---|
 | NSE, BSE | Kite adapter (Kite quote if a token is set, else NSE), then Yahoo |
 | NASDAQ, NYSE, AMEX | Alpaca, then Yahoo |
@@ -97,7 +100,7 @@ Places where data is synthetic or estimated, and labelled as such:
 
 - **Order book / DOM** snapshots (`/api/ws/depth`, DOM ladder) are always generated and marked `synthetic`.
 - **Heatmap** rows with no provider price are flagged `synthetic`, and the response counts them in `synthetic_count`.
-- **Crypto derivatives** (funding, open interest, liquidations) are returned with `source: "estimated"` unless a derivatives stream has data.
+- **Crypto derivatives** come from Binance futures (`source: "binance"`). Liquidations are counted from when the stream connected (`liquidations_since`, at most 24 h back), and Binance sends at most one per symbol per second, so they are a lower bound. When Binance is unreachable or its data is older than 10 minutes, the panel returns spot-based estimates with `source: "estimated"` and says so.
 - **Backtests** can opt in to a simulated price series when no real prices exist. The result is labelled `data_source: "synthetic"`.
 - **Shareholding** falls back to FMP institutional data (`source: "fallback"`) when NSE is unavailable or the symbol is not on NSE.
 - The **mock adapter** exists for tests and demos. It is not in any default chain. If it is configured as primary, quotes are marked `synthetic`.

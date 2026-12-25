@@ -1,3 +1,8 @@
+# Market data routing: which adapter serves each exchange, and the fallbacks tried
+# in order when it fails. Read by backend/adapters/registry.py at startup.
+# Point ADAPTERS_CONFIG_PATH at another file to override it.
+# Adapters: kite, alpaca, yahoo, crypto, alpha_vantage, us_options, mock.
+
 default:
   primary: kite
   fallback:
@@ -13,11 +18,17 @@ exchanges:
     fallback:
       - yahoo
   NASDAQ:
-    primary: yahoo
-    fallback: []
+    primary: alpaca
+    fallback:
+      - yahoo
   NYSE:
-    primary: yahoo
-    fallback: []
+    primary: alpaca
+    fallback:
+      - yahoo
+  AMEX:
+    primary: alpaca
+    fallback:
+      - yahoo
   CRYPTO:
     primary: crypto
     fallback:

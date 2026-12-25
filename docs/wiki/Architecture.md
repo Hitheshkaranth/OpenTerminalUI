@@ -54,7 +54,7 @@ All backend code is under `backend/`. Most HTTP routes live in `backend/api/rout
 | `adapters/` | Pluggable market-data adapters (Kite, Alpaca, Yahoo, crypto, Alpha Vantage, US options, mock) and `registry.py` with failover |
 | `providers/chart_data.py` | OHLCV waterfall for charts (India and US), backed by the tiered OHLCV cache |
 | `services/` | Market data hub, candle aggregator, Kite and Finnhub streams, US tick stream, Redis quote bus, forex, commodities, economics, LLM clients, and more |
-| `realtime/` | Crypto derivatives state container (`binance_ws.py`) |
+| `realtime/` | Binance futures feed for crypto derivatives (`binance_ws.py`): REST poll for funding and open interest, WebSocket for liquidations |
 | `bg_services/` | News ingestor, instruments loader, PCR snapshot, scanner alert scheduler |
 | `alerts/` | Alert rules, evaluator service, delivery (in-app, webhook, Telegram, Discord) |
 | `paper_trading/` | Simulated paper-trading engine. Fills are simulated against live ticks. It never places broker orders |
@@ -194,7 +194,7 @@ frontend/src/
   store/             zustand stores (chart, workstation, settings, screener, alerts,
                      notifications, navigation, watchlist view, shortcuts, …)
   realtime/          WebSocket hooks (useQuotesStream, useUsQuotesStream), wsAuth
-  contexts/          AuthContext, crosshair sync, keyboard navigation, symbol linking
+  contexts/          AuthContext, crosshair sync, symbol linking
   hooks/             Data hooks (useStockData, useChart, useAlerts, …)
   i18n/              t() translation, English and Simplified Chinese dictionaries
   lib/queryClient.ts TanStack Query defaults (30 s staleTime, 5 min gcTime, 1 retry)

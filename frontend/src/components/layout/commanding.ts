@@ -3,6 +3,7 @@ import type { NavigateFunction } from "react-router-dom";
 import type { SearchSymbolItem } from "../../api/client";
 import { inferRecentSecurityAssetClass } from "../../hooks/useRecentSecurities";
 import { useStockStore } from "../../store/stockStore";
+import { DEFAULT_SHORTCUTS } from "../../store/shortcutStore";
 
 export type CommandFunctionCode =
   | "REVIEW"
@@ -721,9 +722,13 @@ export const SHORTCUT_SPECS: ShortcutSpec[] = [
   { id: "palette.toggle", combo: "Ctrl/Cmd+K", description: "Toggle command palette", scope: "global" },
   { id: "shortcuts.help", combo: "Ctrl/Cmd+/", description: "Open shortcut help", scope: "global" },
   { id: "command.focus", combo: "Ctrl/Cmd+G", description: "Focus GO command bar", scope: "command-bar" },
-  { id: "news.open", combo: "Ctrl/Cmd+N", description: "Open news", scope: "global" },
-  { id: "watchlist.open", combo: "Ctrl/Cmd+W", description: "Open watchlist (non-workstation pages)", scope: "global" },
-  { id: "launchpad.open", combo: "Ctrl/Cmd+9", description: "Open launchpad", scope: "global" },
+  // "g" then a letter, handled by useKeyboardShortcuts (TerminalShell).
+  ...DEFAULT_SHORTCUTS.map((s): ShortcutSpec => ({
+    id: `nav.${s.id}`,
+    combo: s.keys.toUpperCase().split(/\s+/).join(" → "),
+    description: s.label,
+    scope: "global",
+  })),
   { id: "ws.panel.next", combo: "Tab", description: "Focus next visible chart panel", scope: "chart-workstation" },
   { id: "ws.panel.prev", combo: "Shift+Tab", description: "Focus previous visible chart panel", scope: "chart-workstation" },
   { id: "ws.panel.pick", combo: "1-9", description: "Focus visible chart panel by index", scope: "chart-workstation" },

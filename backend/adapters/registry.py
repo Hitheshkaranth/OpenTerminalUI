@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,6 +19,11 @@ from backend.adapters.us_options_adapter import USOptionsAdapter
 from backend.core.failover import FailoverSlot, call_with_failover
 
 
+logger = logging.getLogger(__name__)
+
+DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[1] / "config" / "adapters.yaml"
+
+
 @dataclass
 class AdapterChain:
     primary: str
@@ -25,7 +32,8 @@ class AdapterChain:
 
 class AdapterRegistry:
     def __init__(self, config_path: Path | None = None, *, failure_threshold: int = 3, cooldown_seconds: int = 30) -> None:
-        self.config_path = config_path or (Path(__file__).resolve().parents[2] / "config" / "adapters.yaml")
+        env_path = os.getenv("ADAPTERS_CONFIG_PATH", "").strip()
+        self.config_path = config_path or (Path(env_path) if env_path else DEFAULT_CONFIG_PATH)
         self._config = self._load_config()
         self._instances: dict[str, DataAdapter] = {}
         self._slots: dict[str, FailoverSlot] = {}
@@ -43,6 +51,7 @@ class AdapterRegistry:
 
     def _load_config(self) -> dict[str, Any]:
         if not self.config_path.exists():
+            logger.warning("Adapter config %s not found; using built-in routing", self.config_path)
             return {
                 "default": {"primary": "kite", "fallback": ["yahoo"]},
                 "exchanges": {
@@ -62,11 +71,6 @@ class AdapterRegistry:
         row = exchanges.get(ex) or self._config.get("default") or {"primary": "kite", "fallback": ["yahoo"]}
         primary = str(row.get("primary") or "kite").strip().lower()
         fallback = [str(x).strip().lower() for x in (row.get("fallback") or []) if str(x).strip()]
-        if ex in {"NASDAQ", "NYSE", "AMEX"}:
-            if primary != "alpaca":
-                primary = "alpaca"
-            if "yahoo" not in fallback:
-                fallback.append("yahoo")
         return AdapterChain(primary=primary, fallback=fallback)
 
     def _instance(self, key: str) -> DataAdapter:

@@ -24,7 +24,6 @@ import { AlertToasts } from "./AlertToasts";
 import { useNotificationStore } from "../../store/notificationStore";
 import { HotKeyPanelFloat } from "../trading/HotKeyPanelFloat";
 import { useKeyboardShortcuts } from "../../hooks/useKeyboardShortcuts";
-import { ShortcutOverlay } from "../common/ShortcutOverlay";
 import { WORKSPACE_PRESET_STORAGE_KEY } from "../../workspace/presets";
 import { useDocumentLanguage, useT } from "../../i18n";
 
@@ -271,7 +270,6 @@ export function TerminalShell({
         <CommandPalette />
         <HudOverlay />
         <AlertToasts />
-        <ShortcutOverlay />
       </div>
     </TerminalShellContext.Provider>
   );

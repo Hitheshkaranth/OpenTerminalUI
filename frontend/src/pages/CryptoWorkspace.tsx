@@ -54,6 +54,7 @@ type DerivativesResponse = {
     liquidations_24h: number;
   };
   source?: string;
+  liquidations_since?: string | null;
 };
 
 type DefiResponse = {
@@ -557,6 +558,15 @@ export function CryptoWorkspacePage() {
           {derivativesQuery.data?.source === "estimated" ? (
             <div className="mb-2 text-[11px] text-terminal-warn" data-testid="crypto-derivatives-estimated">
               {t("Estimated from spot market data, not exchange-reported funding, open interest or liquidations.")}
+            </div>
+          ) : null}
+          {derivativesQuery.data?.source === "binance" ? (
+            <div className="mb-2 text-[11px] text-terminal-muted" data-testid="crypto-derivatives-source">
+              {t("Binance USD-M futures. Liquidations counted since {time} (24 h max); Binance reports at most one per symbol per second, so totals are a lower bound.", {
+                time: derivativesQuery.data.liquidations_since
+                  ? new Date(derivativesQuery.data.liquidations_since).toLocaleString()
+                  : "—",
+              })}
             </div>
           ) : null}
           <CryptoDerivativesPanel

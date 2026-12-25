@@ -42,6 +42,8 @@ const dict: Record<string, string> = {
   // Yield curve compare
   "Pick a date on or before today; there is no yield curve for future dates.": "请选择今天或更早的日期；未来日期没有收益率曲线。",
   "Could not load the yield curve for {date}.": "无法加载 {date} 的收益率曲线。",
+  "Binance USD-M futures. Liquidations counted since {time} (24 h max); Binance reports at most one per symbol per second, so totals are a lower bound.":
+    "币安 U 本位合约。爆仓自 {time} 起统计（最多 24 小时）；币安每个品种每秒最多推送一笔，因此合计为下限。",
 };
 
 export default dict;

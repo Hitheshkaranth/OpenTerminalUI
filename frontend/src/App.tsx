@@ -48,7 +48,7 @@ const CorrelationDashboardPage = lazyWithRetry(() => import("./pages/Correlation
 const OmsCompliancePage = lazyWithRetry(() => import("./pages/OmsCompliance").then((m) => ({ default: m.OmsCompliancePage })));
 const OpsDashboardPage = lazyWithRetry(() => import("./pages/OpsDashboard").then((m) => ({ default: m.OpsDashboardPage })));
 const SettingsPage = lazyWithRetry(() => import("./pages/Settings").then((m) => ({ default: m.SettingsPage })));
-const PluginsPage = lazyWithRetry(() => import("./pages/Plugins/Plugins").then((m) => ({ default: m.PluginsPage })));
+const PluginGalleryPage = lazyWithRetry(() => import("./pages/PluginGalleryPage").then((m) => ({ default: m.PluginGalleryPage })));
 const ChartWorkstationPage = lazyWithRetry(() => import("./pages/ChartWorkstationPage").then((m) => ({ default: m.ChartWorkstationPage })));
 const ResearchPage = lazyWithRetry(() => import("./pages/ResearchPage").then((m) => ({ default: m.ResearchPage })));
 const ResearchDossiersPage = lazyWithRetry(() => import("./pages/ResearchDossiers").then((m) => ({ default: m.ResearchDossiersPage })));
@@ -197,7 +197,7 @@ function App() {
             <Route path="pair-trading" element={<PairTradingLabPage />} />
             <Route path="oms" element={<OmsCompliancePage />} />
             <Route path="ops" element={<OpsDashboardPage />} />
-            <Route path="plugins" element={<PluginsPage />} />
+            <Route path="plugins" element={<PluginGalleryPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="chart-workstation" element={<ChartWorkstationPage />} />
             <Route path="research" element={<ResearchPage />} />

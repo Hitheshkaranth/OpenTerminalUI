@@ -144,6 +144,11 @@ async def _start_background_services(stack: AsyncExitStack, fetcher: Any) -> Non
     from backend.screen_monitoring.scheduler import start_screen_monitor, stop_screen_monitor
     await start_screen_monitor()
     stack.push_async_callback(_guarded_stop("screen monitor", stop_screen_monitor))
+    from backend.realtime.binance_ws import feed_enabled, get_binance_derivatives_feed
+    if feed_enabled():
+        binance_feed = get_binance_derivatives_feed()
+        await binance_feed.start()
+        stack.push_async_callback(_guarded_stop("binance derivatives feed", binance_feed.stop))
     from backend.filings_watch.scheduler import start_filings_watch, stop_filings_watch
     try:
         await start_filings_watch()

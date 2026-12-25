@@ -107,3 +107,21 @@ async def test_adapter_registry_invoke_falls_back_and_tracks_health() -> None:
     assert health["kite"]["available"] is False
     assert health["kite"]["last_error"] == "primary down"
     assert health["yahoo"]["available"] is True
+
+
+def test_registry_reads_the_shipped_config_file() -> None:
+    from backend.adapters.registry import DEFAULT_CONFIG_PATH
+
+    registry = AdapterRegistry()
+    assert registry.config_path == DEFAULT_CONFIG_PATH
+    assert DEFAULT_CONFIG_PATH.exists()
+    assert registry._chain_for_exchange("AMEX").primary == "alpaca"
+
+
+def test_registry_config_can_route_us_to_yahoo(tmp_path, monkeypatch) -> None:
+    cfg = tmp_path / "adapters.yaml"
+    cfg.write_text("exchanges:\n  NASDAQ:\n    primary: yahoo\n    fallback: []\n", encoding="utf-8")
+    monkeypatch.setenv("ADAPTERS_CONFIG_PATH", str(cfg))
+    registry = AdapterRegistry()
+    chain = registry.get_chain("NASDAQ")
+    assert [type(a) for a in chain] == [YahooFinanceAdapter]

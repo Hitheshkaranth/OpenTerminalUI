@@ -163,8 +163,10 @@ class CryptoDerivativesTotals(BaseModel):
 class CryptoDerivativesResponse(BaseModel):
     items: list[CryptoDerivativesRow]
     totals: CryptoDerivativesTotals
-    # "estimated": derived from spot market data; "stream": from a derivatives feed.
+    # "estimated": derived from spot market data; "binance": Binance USD-M futures.
     source: str = "estimated"
+    # With source "binance": liquidations are counted from this time (at most 24 h back).
+    liquidations_since: str | None = None
     ts: str
 
 
@@ -642,7 +644,7 @@ async def crypto_derivatives(limit: int = Query(default=40, ge=1, le=200)) -> Cr
 
     stream_state = get_binance_derivatives_state()
     if stream_state.has_data():
-        # Real liquidation/funding events from a derivatives stream.
+        # Exchange-reported funding, open interest and liquidations from Binance futures.
         snapshot = stream_state.snapshot(limit=limit)
         items = [
             {
@@ -656,7 +658,13 @@ async def crypto_derivatives(limit: int = Query(default=40, ge=1, le=200)) -> Cr
             }
             for item in snapshot["items"]
         ]
-        return {"items": items, "totals": snapshot["totals"], "source": "stream", "ts": _now_iso()}
+        return {
+            "items": items,
+            "totals": snapshot["totals"],
+            "source": "binance",
+            "liquidations_since": snapshot["liquidations_since"],
+            "ts": _now_iso(),
+        }
 
     rows = await _load_rows(limit=max(60, limit))
     rows.sort(key=lambda x: abs(x.change_24h), reverse=True)

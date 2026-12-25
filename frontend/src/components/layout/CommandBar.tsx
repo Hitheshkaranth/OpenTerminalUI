@@ -237,11 +237,17 @@ export function CommandBar({ onExecute }: Props) {
       }
     };
 
+    // A rebound "Focus GO Bar" shortcut arrives as an app action.
+    const onAction = (ev: Event) => {
+      if ((ev as CustomEvent).detail === "focus-go-bar") focusCommandBar();
+    };
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("focus-command-bar", focusCommandBar as EventListener);
+    window.addEventListener("otui-action", onAction);
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("focus-command-bar", focusCommandBar as EventListener);
+      window.removeEventListener("otui-action", onAction);
     };
   }, [closeCommandPalette]);
 
