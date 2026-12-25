@@ -99,6 +99,29 @@ def test_crypto_search_returns_matches(monkeypatch) -> None:
     assert any(item["symbol"] == "BTC-USD" for item in result["items"])
 
 
+def test_crypto_search_finds_nano(monkeypatch) -> None:
+    class _FakeFetcher:
+        yahoo = object()
+
+    async def _fake_get_unified_fetcher():
+        return _FakeFetcher()
+
+    monkeypatch.setattr(crypto, "get_unified_fetcher", _fake_get_unified_fetcher)
+    for term in ("xno", "nano"):
+        result = asyncio.run(crypto.search_crypto(q=term, limit=10))
+        assert {"id": "xno-usd", "symbol": "XNO-USD", "name": "Nano"} in result["items"], term
+
+
+def test_crypto_universe_lists_nano() -> None:
+    from backend.services import crypto_market_service
+
+    for meta in (crypto._CRYPTO_META, crypto_market_service._CRYPTO_META):
+        assert meta["XNO-USD"] == {"id": "nano", "name": "Nano", "sector": "L1"}
+        # appended last, so a limited universe (e.g. limit=6) keeps the symbols it had before
+        assert list(meta)[-1] == "XNO-USD"
+        assert list(meta)[5] == "UNI-USD"
+
+
 def test_crypto_candles_returns_chart_response(monkeypatch) -> None:
     class _FakeYahoo:
         async def get_chart(self, symbol: str, range_str: str = "1y", interval: str = "1d"):  # noqa: ARG002

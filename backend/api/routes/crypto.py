@@ -43,6 +43,7 @@ _CRYPTO_META: dict[str, dict[str, str]] = {
     "GALA-USD": {"id": "gala", "name": "Gala", "sector": "Gaming"},
     "ONDO-USD": {"id": "ondo-finance", "name": "Ondo", "sector": "RWA"},
     "MKR-USD": {"id": "maker", "name": "Maker", "sector": "RWA"},
+    "XNO-USD": {"id": "nano", "name": "Nano", "sector": "L1"},
 }
 
 
