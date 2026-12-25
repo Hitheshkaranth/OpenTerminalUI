@@ -1,56 +1,60 @@
-# OpenTerminalUI Installation (Docker, Fresh Clone)
+# OpenTerminalUI installation
 
-This guide is for a new machine starting from a public git clone.
-Only Docker Desktop/Engine + Docker Compose are required; local Python/Node are not needed for this path.
+The full guide, including manual development setup and environment variables, is in the wiki: [Getting Started](https://github.com/Hitheshkaranth/OpenTerminalUI/wiki/Getting-Started).
 
 ## 1) Clone
 
 ```bash
-git clone <PUBLIC_REPO_URL>
+git clone https://github.com/Hitheshkaranth/OpenTerminalUI.git
 cd OpenTerminalUI
 ```
 
-## 2) Start in one command
+## 2) Install and start
 
-Windows PowerShell:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\docker-up.ps1
-```
+The installer creates `.env` with generated secrets, seeds an admin account, uses Docker when a Docker daemon is running (otherwise a local Python + Node setup) and prints your login.
 
 macOS/Linux:
 
 ```bash
-sh ./scripts/docker-up.sh
+./install.sh
+```
+
+Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 ## 3) Open
 
 - App: `http://127.0.0.1:8000`
-- API docs: `http://127.0.0.1:8000/docs`
-- Health: `http://127.0.0.1:8000/health`
+- Health: `http://127.0.0.1:8000/health` and readiness: `http://127.0.0.1:8000/ready`
+- API docs: `http://127.0.0.1:8000/docs` (development mode only; hidden in production)
 
-## Optional profiles
+## Restarting with Docker later
 
-Windows PowerShell:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\docker-up.ps1 -Redis
-powershell -ExecutionPolicy Bypass -File .\scripts\docker-up.ps1 -Redis -Postgres
-powershell -ExecutionPolicy Bypass -File .\scripts\docker-up.ps1 -Port 8010
-```
-
-macOS/Linux:
+Once `.env` has its secrets, start the stack again with:
 
 ```bash
-sh ./scripts/docker-up.sh --redis
-sh ./scripts/docker-up.sh --redis --postgres
-sh ./scripts/docker-up.sh --port 8010
+docker compose up -d --build        # or: sh ./scripts/docker-up.sh [--port 8010]
 ```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\docker-up.ps1 [-Port 8010]
+```
+
+The stack always runs the app, Postgres and a password-protected Redis. There are no optional profiles to enable.
+
+## Required settings
+
+An empty `OPENTERMINALUI_ENV` means production: `JWT_SECRET_KEY`, `CACHE_SIGNING_KEY`, `REDIS_PASSWORD` and `POSTGRES_PASSWORD` must be set, SQLite is refused and self-registration is off. The installers fill in blank secrets and never overwrite values you set. For a local single-user install, use `OPENTERMINALUI_ENV=development`.
+
+Upgrading an install from before 1.0.0? Read [UPGRADING-security-rehaul.md](UPGRADING-security-rehaul.md) first.
 
 ## Common issues
 
-- Docker not running: start Docker Desktop and wait until engine is ready.
-- `docker compose` not found: install/update Docker Desktop (Compose v2 required).
-- Missing provider credentials: update root `.env` with your own API keys.
-- Port `8000` already in use: use `-Port 8010` or `--port 8010`.
+- Docker not running: start Docker Desktop and wait until the engine is ready.
+- `docker compose` not found: install or update Docker (Compose v2 is required).
+- `set POSTGRES_PASSWORD in .env` or a similar error: a required secret is empty. Run the installer once, or set it with `openssl rand -hex 32`.
+- Port `8000` already in use: use `--port 8010` / `-Port 8010`.
+- Indian data looks synthetic in Docker: NSE often blocks container and cloud IPs. The fallback data is labelled in the UI.

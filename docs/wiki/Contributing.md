@@ -1,160 +1,154 @@
 # Contributing
 
-Thank you for your interest in contributing to OpenTerminalUI. This page covers the development setup, coding conventions, task system, and PR checklist.
+Contributions are welcome: bug fixes, new data providers, plugins, translations and features. This page explains how to set up a dev environment, run the tests CI runs, and follow the project's conventions. The short version also lives in [CONTRIBUTING.md](https://github.com/Hitheshkaranth/OpenTerminalUI/blob/main/CONTRIBUTING.md) in the repository.
 
 ---
 
-## Development Setup
+## Development setup
 
-### 1. Fork and clone
+Requirements: Python 3.11, Node 22.12+ with npm, git. Docker is optional.
 
 ```bash
-git clone https://github.com/YOUR_ORG/OpenTerminalUI.git
+git clone https://github.com/Hitheshkaranth/OpenTerminalUI.git
 cd OpenTerminalUI
+
+# Backend
+python3.11 -m venv .venv
+source .venv/bin/activate                    # Windows: .venv\Scripts\activate
+pip install -r backend/requirements-dev.txt   # runtime deps + pytest tooling
+cp .env.example .env                         # set OPENTERMINALUI_ENV=development and the secrets
+PYTHONPATH=. alembic -c backend/alembic.ini upgrade head
+PYTHONPATH=. python scripts/seed_admin.py
+PYTHONPATH=. uvicorn backend.main:app --reload --port 8010
+
+# Frontend (second terminal)
+cd frontend
+npm ci
+npm run dev                                  # http://localhost:5173, proxies /api to :8010
 ```
 
-### 2. Backend
+See [Getting Started](Getting-Started) for environment variables and ports. Data-provider and AI keys are optional for development.
+
+---
+
+## Running tests
+
+### Backend (pytest)
+
+Run from the repo root with `PYTHONPATH=.`:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r backend/requirements.txt
-pip install -r backend/requirements-dev.txt   # test dependencies
-cp .env.example .env        # fill in keys as needed for local testing
+PYTHONPATH=. pytest backend/tests -q
+PYTHONPATH=. pytest backend/tests/test_plugin_runtime.py -q          # one file
+PYTHONPATH=. pytest backend/tests -q --cov=backend --cov-fail-under=45  # as CI does
 ```
 
-Use the repo-root `.env` as the canonical local config file. `backend/.env` remains supported for backward compatibility, but root `.env` takes precedence.
+Tests must not need real API keys or network access. Mock HTTP calls and providers.
 
-Run the backend:
-
-```bash
-PYTHONPATH=. uvicorn backend.main:app --reload --port 8000
-```
-
-### 3. Frontend
+### Frontend (type check + Vitest)
 
 ```bash
 cd frontend
-npm ci
-npm run dev     # hot-reload dev server on :5173
+npx tsc -b          # type check (also part of npm run build)
+npx vitest run      # unit tests, same as npm test
+npm run build       # tsc -b + vite build + landing page copy
 ```
 
----
-
-## Running Tests
-
-Run the full gate (required before submitting a PR):
+### End-to-end (Playwright)
 
 ```bash
-make gate
+cd frontend
+npx playwright install chromium   # first time only
+npm run test:e2e
 ```
 
-Or individually:
+`playwright.config.ts` (repo root) starts its own backend on port 8010 (development mode, SQLite at `data/playwright-e2e.db`) and builds and serves the frontend on port 4173. It reuses servers that are already running on those ports. Specs live in `frontend/tests/e2e/`.
 
-```bash
-# Backend tests (pytest)
-PYTHONPATH=. pytest backend/tests -x -q --cov=backend --cov-fail-under=45
+### Make targets
 
-# Frontend unit tests (Vitest)
-cd frontend && npm test
+| Target | Does |
+|---|---|
+| `make setup` | Creates `backend/.venv`, installs dev requirements, runs `npm install` |
+| `make test-backend` | `compileall` + `pytest -q` in `backend/` |
+| `make build-frontend` | `npm run build` |
+| `make gate` | `test-backend` + `build-frontend` |
 
-# E2E tests (Playwright)
-cd frontend && npm run test:e2e
-```
-
-**Coverage threshold:** 45% backend coverage is enforced by CI. Do not submit a PR that drops coverage below this threshold.
-
-**CI workflow:** `.github/workflows/ci.yml` — runs Python compile check, pytest with coverage, frontend build, Vitest, and Playwright on every push and PR.
+`make gate` does not run Vitest or Playwright. Run those as well before opening a PR.
 
 ---
 
-## Project Task System (Forge)
+## CI gates
 
-OpenTerminalUI uses a multi-agent orchestration system called **Forge**. Tasks are distributed across three agents based on domain:
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main` (Ubuntu 24.04, Python 3.11, Node 22). Every step must pass:
 
-| Agent | File | Domain |
-|---|---|---|
-| Claude | `CLAUDE.md` | Architecture, UX, documentation, persona design |
-| Codex | `AGENTS.md` | Backend implementation, API routes, data services |
-| Gemini | `GEMINI.md` | Frontend implementation, component UI, QA |
+| Step | Command |
+|---|---|
+| Version sync | `python3 scripts/check_version_sync.py`: app version must match in `frontend/src/utils/constants.ts`, `backend/config/settings.py`, `backend/config/settings.yaml`, the README badge and the landing pages |
+| Migrations | `alembic -c backend/alembic.ini upgrade head` on a fresh SQLite database |
+| Compile | `python -m compileall backend` |
+| Backend tests | `PYTHONPATH=. pytest backend/tests -q --cov=backend --cov-fail-under=45` |
+| Frontend build | `npm ci && npm run build` (includes `tsc -b`) |
+| Frontend unit tests | `npx vitest run` |
+| E2E smoke | `npx playwright install --with-deps chromium`, then `npm run test:e2e` |
 
-Current tasks are tracked in `.forge/state.json`. Completed task artifacts are in `.forge/results/`.
+On pull requests a follow-up job comments the backend coverage percentage.
 
-If you are contributing outside the Forge system (as an open-source contributor), you do not need to use Forge — just open a GitHub Issue or PR as normal.
-
----
-
-## Coding Conventions
-
-### Expression Safety (Critical)
-The screener engine and alert evaluator accept user-written expressions. These **must** use AST whitelist validation. Never use `eval()` or `exec()` on user input.
-
-```python
-# WRONG
-result = eval(user_expression)
-
-# RIGHT — use the AST-based parser in backend/screener/parser.py
-result = safe_eval(user_expression, context)
-```
-
-### API Keys and Secrets
-- All API keys must come from environment variables via `backend/config/settings.py`.
-- Never hardcode keys in any source file.
-- Never commit `.env` to git.
-
-### CORS
-- The allowed origins list must not be `["*"]` in any non-development configuration.
-- Set `OPENTERMINALUI_CORS_ORIGINS` in `.env`.
-
-### Audit Log
-- The OMS audit log is append-only. Do not add `DELETE` or `UPDATE` operations to audit tables.
-- Audit immutability is a compliance requirement.
-
-### Provider Mocks for CI
-- All tests that call external data providers must use mocks from `backend/tests/mocks/`.
-- Never make live network calls in CI tests.
-
-### Type Annotations
-- Use Python type hints for all new functions in the service and provider layers.
-- Use TypeScript strict mode for all new React components.
+If you change the version in one place, change it in all of them or the version-sync step fails. New database models need an Alembic migration that applies cleanly from an empty database.
 
 ---
 
-## Adding a Feature
+## Conventions
 
-1. Check `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` for existing task assignments before starting — avoid duplicating work.
-2. Create a branch: `git checkout -b feat/your-feature-name`.
-3. Write tests first (TDD encouraged).
-4. Implement against the file lock list in the relevant task file.
-5. Run `make gate` to confirm all tests pass.
-6. If using Forge, call `forge_complete_task()` via MCP to mark the task done.
-7. Open a PR.
+### Translations (English and Simplified Chinese)
+
+The UI is translated with a small in-house system in `frontend/src/i18n/`. The English text is the lookup key.
+
+- Every new user-visible string goes through `t()`. In components use the hook: `const t = useT();` then `t("Run backtest")`. Outside React, import `t` from `frontend/src/i18n`.
+- Use `{name}` placeholders for values: `t("Search {market} symbol", { market })`. Do not build sentences by concatenating translated fragments.
+- Add a Simplified Chinese entry for every new string in `frontend/src/i18n/locales/zh/` (or the core dictionary in `locales/zh.ts`), keyed by the exact English text. Keep placeholders unchanged.
+- Tickers, exchange codes, currency codes, company names and market data stay untranslated.
+- A missing entry falls back to English, so nothing breaks, but PRs should not add untranslated strings.
+
+See [Language](Language) for how users switch languages.
+
+### Screener and formula input
+
+Screener queries and custom formulas are parsed with Python's `ast` module and only allowed fields, functions and operators are accepted (see `backend/screener/parser.py` and `backend/core/formula_engine.py`). Never pass user input to `eval()` or `exec()`. If you extend the query language, extend the AST validation and add tests for rejected input.
+
+### No fabricated data
+
+- Never show made-up numbers as real. If data is missing, leave it blank and say why, or show an explicit "unavailable" state.
+- Fallback, delayed, cached and synthetic data must carry its provenance label. Simulated backtests and paper trades must be marked as simulated.
+- Do not hard-code sample prices, fundamentals or results into production code paths.
+
+### AI agent
+
+The agent researches and analyses. Do not add features or copy that present it as placing or confirming real trades. Any portfolio action it proposes works on paper portfolios only and needs user confirmation.
+
+### Plugins
+
+Plugins are trusted Python code with no sandbox. Follow the layout of `plugins/examples/unusual_volume_detector/`, keep hooks under the 2-second timeout, and mock network calls in tests (see `backend/tests/test_plugin_runtime.py`). See [Plugins](Plugins).
+
+### General
+
+- Keep PRs focused. Separate refactors from behaviour changes.
+- Add or update tests for behaviour changes.
+- Never commit `.env`, API keys, tokens, local databases or caches.
+- Branch names: `feat/<scope>-<short-name>` or `fix/<scope>-<short-name>`.
 
 ---
 
-## PR Checklist
+## Pull request checklist
 
-Before requesting review, confirm:
-
-- [ ] `make gate` passes (pytest + Vitest + Playwright)
-- [ ] Frontend `npm run build` produces no TypeScript errors
-- [ ] No new `eval()` or `exec()` on user-controlled input
-- [ ] No API keys hardcoded in source files
-- [ ] Coverage has not dropped below 45%
-- [ ] New external API calls use mocks in tests
+- [ ] Branch from `main`; the PR targets `main`
+- [ ] `PYTHONPATH=. pytest backend/tests -q` passes
+- [ ] `cd frontend && npx tsc -b && npx vitest run` passes
+- [ ] `npm run test:e2e` passes if you touched UI flows
+- [ ] New UI strings use `t()` / `useT()` and have a `zh` entry
+- [ ] Missing or non-live data is labelled, not invented
+- [ ] Schema changes include an Alembic migration
 - [ ] New environment variables are documented in `.env.example`
-- [ ] Audit log tables have no new DELETE/UPDATE operations
+- [ ] No secrets or local data files in the diff
+- [ ] Docs updated (README or this wiki) if behaviour changed
 
----
-
-## Reporting Bugs
-
-Open a [GitHub Issue](https://github.com/YOUR_ORG/OpenTerminalUI/issues) with:
-
-1. **What you expected** — describe the expected behaviour
-2. **What happened** — paste the exact error message or describe the wrong behaviour
-3. **Steps to reproduce** — minimal reproducible steps
-4. **Environment** — OS, Python version, Node version, browser
-5. **Logs** — paste relevant uvicorn or browser console output
-
-For security vulnerabilities, please do not open a public issue. Email the maintainers directly (see `SECURITY.md` if present).
+Bug reports and feature requests: use the issue templates on [GitHub Issues](https://github.com/Hitheshkaranth/OpenTerminalUI/issues).

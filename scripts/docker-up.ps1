@@ -57,25 +57,17 @@ if ($portInUse) {
 
 $env:APP_PORT = "$Port"
 
-if ($Redis) {
-  $envLines = Get-Content ".env" -ErrorAction Stop
-  $hasRedis = $false
-  foreach ($line in $envLines) {
-    if ($line -match "^REDIS_URL=") {
-      $hasRedis = $true
-      break
-    }
-  }
-  if (-not $hasRedis) {
-    $raw = Get-Content ".env" -Raw
-    $sep = if ($raw -and -not $raw.EndsWith("`n")) { "`n" } else { "" }
-    Add-Content ".env" "${sep}REDIS_URL=redis://redis:6379/0"
+if ($Redis -or $Postgres) {
+  Write-Host "Note: -Redis/-Postgres are no longer needed; Redis and Postgres always start with the stack."
+}
+
+foreach ($secret in @("JWT_SECRET_KEY", "CACHE_SIGNING_KEY", "REDIS_PASSWORD", "POSTGRES_PASSWORD", "OPENTERMINALUI_ENV")) {
+  if (-not (Select-String -Path ".env" -Pattern "^$secret=.+" -Quiet)) {
+    throw "$secret is empty in .env. Run .\install.ps1 once to generate secrets, or set it yourself (openssl rand -hex 32; OPENTERMINALUI_ENV=production or development)."
   }
 }
 
 $args = @("compose")
-if ($Redis) { $args += @("--profile", "redis") }
-if ($Postgres) { $args += @("--profile", "postgres") }
 $args += @("up", "--build")
 if (-not $NoDetach) {
   $args += "-d"
@@ -87,4 +79,4 @@ Invoke-Docker -DockerArgs $args
 
 Write-Host ""
 Write-Host "Open http://127.0.0.1:$Port"
-Write-Host "API docs: http://127.0.0.1:$Port/docs"
+Write-Host "API docs (development mode only): http://127.0.0.1:$Port/docs"

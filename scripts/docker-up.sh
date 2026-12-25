@@ -69,18 +69,19 @@ if [ ! -f .env ]; then
   echo "Created .env from .env.example"
 fi
 
-if [ "$REDIS" -eq 1 ] && ! grep -q "^REDIS_URL=" .env; then
-  printf "\nREDIS_URL=redis://redis:6379/0\n" >> .env
+if [ "$REDIS" -eq 1 ] || [ "$POSTGRES" -eq 1 ]; then
+  echo "Note: --redis/--postgres are no longer needed; Redis and Postgres always start with the stack."
 fi
 
-set -- compose
-if [ "$REDIS" -eq 1 ]; then
-  set -- "$@" --profile redis
-fi
-if [ "$POSTGRES" -eq 1 ]; then
-  set -- "$@" --profile postgres
-fi
-set -- "$@" up --build
+for secret in JWT_SECRET_KEY CACHE_SIGNING_KEY REDIS_PASSWORD POSTGRES_PASSWORD OPENTERMINALUI_ENV; do
+  if ! grep -q "^${secret}=..*" .env; then
+    echo "$secret is empty in .env. Run ./install.sh once to generate secrets, or set it yourself"
+    echo "(openssl rand -hex 32; OPENTERMINALUI_ENV=production or development)."
+    exit 1
+  fi
+done
+
+set -- compose up --build
 if [ "$DETACH" -eq 1 ]; then
   set -- "$@" -d
   if [ "$SUPPORTS_WAIT" -eq 1 ]; then
@@ -93,4 +94,4 @@ APP_PORT="$APP_PORT" docker "$@"
 
 echo
 echo "Open http://127.0.0.1:$APP_PORT"
-echo "API docs: http://127.0.0.1:$APP_PORT/docs"
+echo "API docs (development mode only): http://127.0.0.1:$APP_PORT/docs"

@@ -26,7 +26,9 @@ class KiteClient:
     ) -> None:
         self.api_key = api_key or os.getenv("KITE_API_KEY", "")
         self.api_secret = api_secret or os.getenv("KITE_API_SECRET", "")
-        self.access_token = access_token or os.getenv("KITE_ACCESS_TOKEN", "")
+        # An explicit token wins; otherwise read KITE_ACCESS_TOKEN at use time, so a token
+        # saved from Settings (which updates the environment) takes effect without a restart.
+        self._explicit_access_token = access_token or ""
         self.timeout = timeout
         self.client: Optional[httpx.AsyncClient] = None
         self._last_auth_error_log_at = 0.0
@@ -63,6 +65,14 @@ class KiteClient:
 
     def _auth_headers(self, access_token: str) -> Dict[str, str]:
         return {"Authorization": f"token {self.api_key}:{access_token}"}
+
+    @property
+    def access_token(self) -> str:
+        return self._explicit_access_token or os.getenv("KITE_ACCESS_TOKEN", "")
+
+    @access_token.setter
+    def access_token(self, value: Optional[str]) -> None:
+        self._explicit_access_token = value or ""
 
     def resolve_access_token(self, override: Optional[str] = None) -> str:
         return (override or self.access_token or "").strip()

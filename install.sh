@@ -179,7 +179,7 @@ run_docker() {
 
 run_local() {
   [ -n "${PY_BIN:-}" ] || { yellow "Python not found; install Python 3.11+"; exit 1; }
-  command -v npm >/dev/null 2>&1 || { yellow "npm not found; install Node 20+"; exit 1; }
+  command -v npm >/dev/null 2>&1 || { yellow "npm not found; install Node 22.12+"; exit 1; }
 
   # On Windows/Git-Bash the venv layout is Scripts/ not bin/.
   local venv_py

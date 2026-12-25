@@ -241,7 +241,8 @@ def test_kite_never_forwards_app_jwt(monkeypatch):
             return _Resp()
 
     kc = KiteClient(api_key="apikey", api_secret="s")
-    kc.access_token = ""  # no operator env token for this test
+    monkeypatch.delenv("KITE_ACCESS_TOKEN", raising=False)  # no operator env token for this test
+    kc.access_token = ""
     kc.client = _FakeHttp()  # type: ignore[assignment]
     monkeypatch.setattr(kite_routes, "kite", kc)
     client = TestClient(app)

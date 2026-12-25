@@ -125,7 +125,7 @@ if ($Mode -eq "docker") {
   Show-Credentials
 } else {
   if (-not $PyBin) { Write-Yellow "Python not found; install Python 3.11+"; exit 1 }
-  if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { Write-Yellow "npm not found; install Node 20+"; exit 1 }
+  if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { Write-Yellow "npm not found; install Node 22.12+"; exit 1 }
 
   Write-Green "    setting up Python backend..."
   if (-not (Test-Path (Join-Path $RootDir ".venv"))) { & $PyBin -m venv (Join-Path $RootDir ".venv") }

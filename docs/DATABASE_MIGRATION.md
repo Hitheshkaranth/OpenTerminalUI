@@ -1,46 +1,29 @@
-# Database Migration
+# Database and migrations
 
-## Overview
+## Which database
 
-The backend now supports async SQLAlchemy engine creation and Alembic migrations.
+- **Docker Compose** starts a bundled Postgres 16 and sets `DATABASE_URL` to it by default.
+- **Local development** (`OPENTERMINALUI_ENV=development`) may use SQLite, for example `DATABASE_URL=sqlite:////data/openterminal.db`.
+- **Production** (an empty or `production` `OPENTERMINALUI_ENV`) refuses SQLite unless you opt in. See [UPGRADING-security-rehaul.md](UPGRADING-security-rehaul.md).
 
-## Environment
-
-- `DATABASE_URL`
-  - SQLite default: `sqlite+aiosqlite:///./data/openterminal.db`
-  - PostgreSQL: `postgresql://user:pass@host:5432/dbname` (auto-converted to `postgresql+asyncpg://`)
+`postgresql://user:pass@host:5432/dbname` URLs are accepted as-is (the async layer converts them to `postgresql+asyncpg://`).
 
 ## Files
 
+- `backend/shared/db.py`: sync engine and sessions (SQLite pragmas, pool settings)
 - `backend/db/base.py`: async engine factory
-- `backend/db/session.py`: async session factory + dependency
-- `backend/alembic.ini`: Alembic config
-- `backend/alembic/env.py`: async migration environment
-- `backend/alembic/versions/0001_initial.py`: initial schema migration
+- `backend/alembic.ini`, `backend/alembic/env.py`: Alembic configuration
+- `backend/alembic/versions/`: migrations. Alembic owns the full schema: `0019_baseline_orm_tables` creates every ORM table, and `0020_tenant_ownership` backfills per-user ownership.
 
-## Run Migrations
+## Run migrations
 
 ```bash
 alembic -c backend/alembic.ini upgrade head
 ```
 
-## Docker
-
-Container startup runs migrations automatically via `backend/entrypoint.sh` before launching API.
-
-To use PostgreSQL profile:
-
-```bash
-docker compose --profile postgres up -d --build
-```
-
-Then set:
-
-```bash
-DATABASE_URL=postgresql://<user>:<password>@postgres:5432/openterminalui
-```
+Back up the database first. The Docker entrypoint (`backend/entrypoint.sh`) runs migrations automatically before starting the API.
 
 ## Notes
 
-- BRIN indexes are created on PostgreSQL for selected timestamp-like columns in initial migration.
-- Existing legacy sync ORM continues to function; async DB session infrastructure is available for phased adoption.
+- On Postgres, BRIN indexes are created for selected timestamp-like columns.
+- Keeping an existing SQLite Docker install: follow section 3 of [UPGRADING-security-rehaul.md](UPGRADING-security-rehaul.md).
