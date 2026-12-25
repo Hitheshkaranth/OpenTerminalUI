@@ -112,6 +112,10 @@ class RateLimited(Exception):
         self.retry_after = retry_after
 
 
+class Paused(Exception):
+    """A rate-limit pause began while this lookup was waiting for its answer."""
+
+
 class PluginImpl(Plugin):
     name = "unusual_mentions_detector"
     version = "0.1.0"
@@ -178,6 +182,8 @@ class PluginImpl(Plugin):
                     f"This AssetFeed key does not allow {days} days of history (HTTP 403): "
                     f"using {SHORT_LOOKBACK_DAYS} days"
                 )
+                if time.monotonic() < self._backoff_until:
+                    raise Paused
                 return await self._get(params)
             self._log_once(f"This AssetFeed key does not allow {days} days of history (HTTP 403)")
             return None
@@ -211,6 +217,9 @@ class PluginImpl(Plugin):
             self._backoff_until = time.monotonic() + wait
             self._fetched_at.pop(symbol, None)  # retry this symbol after the pause
             self.context.log(f"AssetFeed rate limit hit; pausing lookups for {wait:.0f}s")
+            return None
+        except Paused:
+            self._fetched_at.pop(symbol, None)  # retry this symbol after the pause
             return None
         except (httpx.HTTPError, ValueError) as exc:
             self.context.log(f"AssetFeed lookup for {symbol} failed: {type(exc).__name__}")

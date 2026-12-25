@@ -165,6 +165,28 @@ def test_key_refused_even_for_seven_days_is_reported(monkeypatch):
     assert ctx.lines[-1] == "This AssetFeed key does not allow 7 days of history (HTTP 403)"
 
 
+def test_no_seven_day_retry_while_rate_limited(monkeypatch):
+    holder = []
+
+    def handler(request):
+        holder[0]._backoff_until = float("inf")  # another lookup was rate limited meanwhile
+        return httpx.Response(403, json=TOO_MANY_DAYS)
+
+    plugin, _, calls = _plugin(handler, monkeypatch)
+    holder.append(plugin)
+
+    async def go():
+        await plugin.on_bar_close("NASDAQ:AAPL", {"v": 1})
+        await asyncio.gather(*plugin._inflight.values())
+        plugin._backoff_until = 0.0  # the pause is over: the same symbol is looked up again
+        await plugin.on_bar_close("NASDAQ:AAPL", {"v": 1})
+        assert len(plugin._inflight) == 1
+        plugin._inflight["NASDAQ:AAPL"].cancel()
+    asyncio.run(go())
+    assert [c.url.params["days"] for c in calls] == ["30"]
+    assert plugin._days == 7
+
+
 @pytest.mark.parametrize("symbol,expected", [
     ("NASDAQ:AAPL", ("stock", "AAPL")),
     ("NYSE:BRK.B", ("stock", "BRK.B")),
