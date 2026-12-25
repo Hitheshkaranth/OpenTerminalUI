@@ -25,7 +25,7 @@ from backend.agent.tools.registry import ToolRegistry, ToolSpec
 from backend.config.settings import get_settings
 from backend.evaluation.agent import evaluate
 from backend.evaluation.provider_checks import provider_preflight
-from backend.services.llm.factory import AGENT_PROVIDERS, get_llm_provider
+from backend.services.llm.factory import AGENT_PROVIDERS, default_model_for, get_llm_provider
 from backend.services.llm.base import LLMError, LLMMessage
 from backend.services.llm.openai_compatible import OpenAICompatibleProvider
 
@@ -498,7 +498,7 @@ async def capture_case(case: dict, provider, *, provider_name: str, model: str,
 def _targets(providers: list[str], models: list[str]) -> list[tuple[str, str]]:
     settings = get_settings()
     targets = list(dict.fromkeys((name, model) for name in (providers or [settings.agent_provider])
-        for model in (models or [settings.lm_studio_model if name == "lmstudio" else settings.agent_model])))
+        for model in (models or [default_model_for(name, settings)])))
     if any(not isinstance(model, str) or not model.strip() or model != model.strip() for _, model in targets):
         raise ValueError("Model identifiers must be explicit non-empty strings without surrounding whitespace")
     return targets

@@ -16,6 +16,7 @@ export type ProviderKeysResponse = {
   keys: ProviderKeyRow[];
   applied_live?: string[];
   restart_required?: string[];
+  shadowed?: string[];
 };
 
 export type ProviderTestResult = {

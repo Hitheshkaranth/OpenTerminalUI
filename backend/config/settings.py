@@ -42,8 +42,12 @@ class AppSettings(BaseModel):
     lm_studio_enabled: bool = True
     lm_studio_timeout_seconds: float = 240.0
     # Agent framework (multi-provider LLM)
-    agent_provider: str = "openrouter"  # openrouter | openai | lmstudio | gemini
+    agent_provider: str = "openrouter"  # openrouter | openai | lmstudio | gemini | aimlapi
     gemini_api_key: str | None = None
+    # AI/ML API (OpenAI-compatible gateway). AGENT_MODEL holds OpenRouter ids, so this
+    # provider reads its own model setting, the same way LM Studio does.
+    aimlapi_api_key: str | None = None
+    aimlapi_model: str = "openai/gpt-4.1-mini"
     # Default to a free OpenRouter model. Override via AGENT_MODEL / config.
     agent_model: str = "openai/gpt-oss-20b:free"
     # Free-only fallback chain tried in order when the primary model is
@@ -139,6 +143,25 @@ def _env(name: str, legacy_name: str | None = None) -> str | None:
     if legacy_name:
         return os.getenv(legacy_name)
     return None
+
+
+def _default_agent_provider(app_cfg: dict) -> str:
+    """Provider used when AGENT_PROVIDER is not set anywhere.
+
+    OpenRouter stays the default. The only exception: an AI/ML API key is the sole hosted LLM
+    key configured, so the agent works without also setting AGENT_PROVIDER=aimlapi.
+    """
+    def has(*names: str) -> bool:
+        return any((_env(n) or "").strip() or str(app_cfg.get(n.lower()) or "").strip() for n in names)
+
+    other = has(
+        "OPENTERMINALUI_OPENROUTER_API_KEY", "OPENROUTER_API_KEY",
+        "OPENTERMINALUI_OPENAI_API_KEY", "OPENAI_API_KEY",
+        "OPENTERMINALUI_GEMINI_API_KEY", "GEMINI_API_KEY",
+    )
+    if not other and has("OPENTERMINALUI_AIMLAPI_API_KEY", "AIMLAPI_API_KEY"):
+        return "aimlapi"
+    return "openrouter"
 
 
 def _sqlite_path_from_url(sqlite_url: str) -> Path | None:
@@ -268,6 +291,16 @@ def get_settings() -> AppSettings:
             or _env("GEMINI_API_KEY")
             or app_cfg.get("gemini_api_key")
         ),
+        aimlapi_api_key=(
+            _env("OPENTERMINALUI_AIMLAPI_API_KEY")
+            or _env("AIMLAPI_API_KEY")
+            or app_cfg.get("aimlapi_api_key")
+        ),
+        aimlapi_model=(
+            _env("OPENTERMINALUI_AIMLAPI_MODEL")
+            or _env("AIMLAPI_MODEL")
+            or app_cfg.get("aimlapi_model", "openai/gpt-4.1-mini")
+        ),
         lm_studio_model=(
             _env("OPENTERMINALUI_LM_STUDIO_MODEL")
             or _env("LM_STUDIO_MODEL")
@@ -286,7 +319,8 @@ def get_settings() -> AppSettings:
         agent_provider=(
             _env("OPENTERMINALUI_AGENT_PROVIDER")
             or _env("AGENT_PROVIDER")
-            or app_cfg.get("agent_provider", "openrouter")
+            or app_cfg.get("agent_provider")
+            or _default_agent_provider(app_cfg)
         ),
         agent_model=(
             _env("OPENTERMINALUI_AGENT_MODEL")

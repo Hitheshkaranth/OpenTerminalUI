@@ -6,6 +6,7 @@ const dict: Record<string, string> = {
   " ({count} contradicted)": "（{count} 条矛盾）",
   " Applied live: {keys}": " 已实时生效：{keys}",
   " Restart the backend to apply: {keys}": " 需重启后端才能生效：{keys}",
+  " Not applied, overridden by OPENTERMINALUI_*: {keys}": " 未生效，已被 OPENTERMINALUI_* 覆盖：{keys}",
   " · Timestamp unavailable": " · 时间戳不可用",
   " · Yahoo Treasury indices (3M/5Y/10Y/30Y)": " · Yahoo 国债指数（3M/5Y/10Y/30Y）",
   " · stale": " · 已过期",
