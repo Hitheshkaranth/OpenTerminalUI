@@ -22,6 +22,7 @@ Bloomberg-style workflows, primary-document intelligence and a tool-using AI ana
   <a href="#-what-you-can-do-with-it"><b>Workflows</b></a> ·
   <a href="#-architecture"><b>Architecture</b></a> ·
   <a href="#-ai-models"><b>AI models</b></a> ·
+  <a href="#-language--语言"><b>中文</b></a> ·
   <a href="https://hitheshkaranth.github.io/OpenTerminalUI/"><b>Website</b></a>
 </p>
 
@@ -35,7 +36,7 @@ Bloomberg-style workflows, primary-document intelligence and a tool-using AI ana
 
 Most retail tools stop at price charts and ratios. OpenTerminalUI is built for the research that actually moves a position: reading what a company filed, tracking what management promised, mapping who it sells to and buys from, and testing an idea before money goes in.
 
-- **One terminal, many markets.** NSE / BSE, NYSE / NASDAQ, F&O, commodities, forex, crypto, ETFs, bonds and mutual funds, behind a keyboard-first shell (`Ctrl+G` GO bar, `Ctrl+K` palette, `Ctrl+J` agent).
+- **One terminal, many markets.** NSE / BSE, NYSE / NASDAQ, F&O, commodities, forex, crypto (including Nano / XNO), ETFs, bonds and mutual funds, behind a keyboard-first shell (`Ctrl+G` GO bar, `Ctrl+K` palette, `Ctrl+J` agent).
 - **Evidence, not vibes.** Filings Intelligence reads 10-Ks, 10-Qs, earnings releases, annual reports and concall transcripts, and every growth engine or headwind it reports carries a verbatim, verified quote with document and page.
 - **An analyst that uses tools.** The AI agent combines market and research tools with reviewable action proposals. Runs retain evidence, support cancellation and reconnect/resume, and export their recorded tool results. Portfolio actions operate on paper portfolios and require confirmation.
 - **Research that persists.** Private dossiers connect theses, evidence, revision history, filing-change monitoring and frozen-data experiments. Share revocable read-only snapshots or export evidence for review.
@@ -185,7 +186,7 @@ Frozen-evidence model evaluation records actual tool calls, final responses, lat
   </tr>
   <tr>
     <td><b>Commodities</b>: energy, metals and agriculture with curves, seasonality, and the listed companies each move hurts or helps.</td>
-    <td><b>Crypto</b>: market board, movers, sectors, DeFi, derivatives and correlation.</td>
+    <td><b>Crypto</b>: market board, movers, sectors, DeFi, derivatives and correlation. Covers the majors plus Nano (<code>XNO-USD</code>), with live quotes, search and daily history.</td>
   </tr>
 </table>
 

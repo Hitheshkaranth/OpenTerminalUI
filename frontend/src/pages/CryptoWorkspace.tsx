@@ -283,7 +283,10 @@ export function CryptoWorkspacePage() {
     const normalized = normalizeChartSymbol(symbol);
     selectSymbol(symbol);
     setTicker(normalized);
-    navigate("/equity/chart-workstation");
+    const asset = marketRows.find((row) => row.symbol === symbol);
+    const params = new URLSearchParams({ symbol: symbol.toUpperCase(), market: "US" });
+    if (asset?.name) params.set("name", asset.name);
+    navigate(`/equity/chart-workstation?${params.toString()}`);
   };
 
   const focusAsset = (symbol: string) => {

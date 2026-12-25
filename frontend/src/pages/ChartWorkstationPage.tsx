@@ -1352,6 +1352,23 @@ export function ChartWorkstationPage() {
     [activeSlotId, slots, visibleSlots],
   );
   const activeTicker = activeSlot?.ticker?.toUpperCase() ?? null;
+
+  // Deep link: /equity/chart-workstation?symbol=XNO-USD loads that symbol into the active pane
+  // (used by the crypto workspace's "Open Chart"), then drops the param so reloads keep user edits.
+  useEffect(() => {
+    if (!workspaceReady || !activeSlot) return;
+    const params = new URLSearchParams(location.search);
+    const requested = params.get("symbol")?.trim().toUpperCase();
+    if (!requested) return;
+    if (activeSlot.ticker?.toUpperCase() !== requested) {
+      const market: SlotMarket = params.get("market") === "IN" ? "IN" : "US";
+      updateSlotTicker(activeSlot.id, requested, market, params.get("name"));
+    }
+    params.delete("symbol");
+    params.delete("market");
+    params.delete("name");
+    navigate({ pathname: location.pathname, search: params.toString() ? `?${params.toString()}` : "" }, { replace: true });
+  }, [activeSlot, location.pathname, location.search, navigate, updateSlotTicker, workspaceReady]);
   const activeCompareSymbols = useMemo(
     () => normalizeCompareSymbols(activeWorkspaceTab?.compareSymbols ?? [], activeTicker),
     [activeTicker, activeWorkspaceTab?.compareSymbols],

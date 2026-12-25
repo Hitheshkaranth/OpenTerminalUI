@@ -62,6 +62,10 @@ class ExtendedHoursService:
         # 2) provider market hint (exchange code expected by providers)
         session_market, provider_market_hint = self._normalize_market_inputs(market)
         timeframe = self._normalize_timeframe(timeframe)
+        # Crypto trades 24/7 and daily-or-longer bars span whole sessions: session tagging by
+        # exchange hours would mark e.g. a 00:00 UTC crypto daily bar as US "post" and the chart
+        # then hides it. Tag such bars as regular instead.
+        tag_market = "NONE" if self._is_sessionless(symbol, timeframe) else session_market
 
         provider = await self.provider_factory()
 
@@ -89,14 +93,14 @@ class ExtendedHoursService:
                 end=end_dt,
                 market_hint=provider_market_hint
             )
-             tagged = [self._tag_session(self._to_dict(bar), session_market) for bar in bars]
+             tagged = [self._tag_session(self._to_dict(bar), tag_market) for bar in bars]
              return tagged
 
         # For US Extended, try FMP/Finnhub/Yahoo with extended flags
         bars = await self._fetch_us_extended(symbol, timeframe, extended, start_dt, end_dt)
 
         # Tag each bar with session info
-        tagged = [self._tag_session(bar, session_market) for bar in bars]
+        tagged = [self._tag_session(bar, tag_market) for bar in bars]
         return tagged
 
     def _normalize_market_inputs(self, market: str) -> tuple[str, str]:
@@ -107,6 +111,13 @@ class ExtendedHoursService:
             return "IN", ("NSE" if value == "IN" else value)
         # Conservative fallback keeps provider compatibility while disabling session specialization.
         return value or "IN", (value or "NSE")
+
+    @staticmethod
+    def _is_sessionless(symbol: str, timeframe: str) -> bool:
+        if timeframe in {"1d", "1wk", "1mo", "3mo", "1y"}:
+            return True
+        sym = (symbol or "").strip().upper()
+        return sym.endswith(("-USD", "-USDT", "-USDC", "-EUR", "-BTC"))
 
     def _normalize_timeframe(self, timeframe: str) -> str:
         raw = (timeframe or "1d").strip()
