@@ -29,6 +29,10 @@ class BacktestJobRequest:
     end: str | None = None
     limit: int = 500
     timeframe: str = "1d"
+    # Opt-in: when no real prices exist (unknown ticker, blocked provider),
+    # run on a deterministic simulated series instead of failing. The result
+    # is then labelled data_source="synthetic" so it is never mistaken for real.
+    allow_synthetic: bool = False
     strategy: str = "example:sma_crossover"
     context: dict | None = None
     config: dict | None = None
@@ -116,8 +120,23 @@ class BacktestJobService:
             )
             market_used = req.market
 
+        data_source = "real"
+        if not bars and getattr(req, "allow_synthetic", False):
+            if timeframe == "1d":
+                symbol, bars = service.fetch_daily_ohlcv(
+                    raw_symbol=raw_symbol, market=req.market, start=req.start, end=req.end,
+                    limit=req.limit, allow_synthetic=True,
+                )
+            else:
+                symbol, bars = service.fetch_intraday_ohlcv(
+                    raw_symbol=raw_symbol, timeframe=timeframe, market=req.market, start=req.start,
+                    end=req.end, limit=req.limit, allow_synthetic=True,
+                )
+            market_used = req.market
+            data_source = "synthetic"
+
         if not bars:
-            # Never backtest on fabricated prices: an unknown ticker or a
+            # Never backtest on fabricated prices unless the user opted in: an unknown ticker or a
             # provider outage must surface as a failed run, not as plausible
             # looking metrics computed from random numbers.
             interval = "daily" if timeframe == "1d" else timeframe
@@ -139,7 +158,7 @@ class BacktestJobService:
                 for b in bars
             ]
         )
-        return symbol, bars, market_used, frame
+        return symbol, bars, market_used, frame, data_source
 
     @staticmethod
     def _run_engine(req: BacktestJobRequest, symbol, frame: pd.DataFrame, signals: pd.Series):
@@ -169,7 +188,7 @@ class BacktestJobService:
 
             # Provider I/O, pandas, the strategy sandbox and the engine are all
             # blocking; keep them off the event loop.
-            symbol, bars, market_used, frame = await asyncio.to_thread(self._load_frame, req)
+            symbol, bars, market_used, frame, data_source = await asyncio.to_thread(self._load_frame, req)
 
             await self._send_progress(user_id, {"type": "backtest_progress", "run_id": run_id, "progress": 50, "status": "generating signals"})
 
@@ -178,10 +197,17 @@ class BacktestJobService:
             await self._send_progress(user_id, {"type": "backtest_progress", "run_id": run_id, "progress": 80, "status": "running backtest"})
 
             result = await asyncio.to_thread(self._run_engine, req, symbol, frame, strategy_out.signals)
-            row.result_json = result.model_dump_json()
+            result_payload = json.loads(result.model_dump_json())
+            result_payload["data_source"] = data_source
+            row.result_json = json.dumps(result_payload)
             market_note = ""
+            if data_source == "synthetic":
+                market_note += (
+                    "WARNING: no real price data was available; this run used SIMULATED prices. "
+                    "Its metrics say nothing about the real instrument.\n"
+                )
             if market_used != req.market:
-                market_note = f"Market fallback used: requested={req.market} resolved={market_used}\n"
+                market_note += f"Market fallback used: requested={req.market} resolved={market_used}\n"
             row.logs = market_note + strategy_out.stdout + (f"\nSTDERR:\n{strategy_out.stderr}" if strategy_out.stderr else "")
             row.status = "done"
             row.error = ""

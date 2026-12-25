@@ -1,6 +1,11 @@
 // QA fixer 4: strings added while fixing backtesting, screener, command palette/GO bar,
 // heatmap, correlation, bonds, risk, sector rotation, yield curve, cockpit and F&O findings.
 const dict: Record<string, string> = {
+  "When no real prices exist for this ticker, run on a simulated price series. The result is marked SIMULATED.":
+    "当该代码没有真实价格数据时，使用模拟价格序列运行。结果将标记为“模拟”。",
+  "Use simulated prices if real data is unavailable": "无真实数据时使用模拟价格",
+  "SIMULATED: no real price data was available, so this run used simulated prices. Its results say nothing about the real instrument.":
+    "模拟：没有可用的真实价格数据，本次回测使用了模拟价格，其结果不能反映真实标的。",
   // Backtesting
   "Intraday data is heavy. {interval} bars are only available for the last {days} days; an earlier start date is moved forward. Fetching may take longer.":
     "日内数据量大。{interval} K 线仅提供最近 {days} 天；更早的开始日期会自动后移。获取可能需要更长时间。",

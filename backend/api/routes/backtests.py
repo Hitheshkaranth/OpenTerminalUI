@@ -36,6 +36,8 @@ class BacktestSubmitPayload(BaseModel):
     # Bar interval of the price data the strategy runs on. Intraday values map
     # straight onto the provider's interval names.
     timeframe: Literal["1m", "5m", "15m", "1h", "1d"] = "1d"
+    # Run on clearly labelled simulated prices when no real data exists.
+    allow_synthetic: bool = False
     strategy: str = "example:sma_crossover"
     context: dict[str, Any] | None = None
     config: dict[str, Any] | None = None
@@ -148,6 +150,7 @@ async def submit_backtest(payload: BacktestSubmitPayload, current_user=Depends(g
             end=payload.end,
             limit=payload.limit,
             timeframe=payload.timeframe,
+            allow_synthetic=payload.allow_synthetic,
             strategy=payload.strategy,
             context=payload.context,
             config=payload.config,

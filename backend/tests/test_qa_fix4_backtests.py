@@ -57,12 +57,13 @@ def test_backtest_job_uses_requested_intraday_timeframe(monkeypatch) -> None:
     service = HistoricalDataService(provider=provider)
     monkeypatch.setattr(backtest_jobs, "get_historical_data_service", lambda: service)
     job = BacktestJobService()
-    _, bars, _, frame = job._load_frame(
+    _, bars, _, frame, source = job._load_frame(
         BacktestJobRequest(symbol="RELIANCE", market="NSE", start="2026-12-01", end="2026-12-20", timeframe="15m")
     )
     assert provider.intraday_calls and provider.intraday_calls[0][2] == "15m"
     assert len(frame) == 10
     assert frame["date"].iloc[0].endswith("09:15:00")
+    assert source == "real"
 
 
 def test_intraday_job_without_data_fails_instead_of_synthetic(monkeypatch) -> None:
@@ -116,3 +117,16 @@ def test_optimize_custom_strategy_is_400(monkeypatch) -> None:
     )
     assert resp.status_code == 400
     assert "not supported" in resp.json()["detail"]
+
+
+def test_opt_in_synthetic_runs_and_is_labelled(monkeypatch) -> None:
+    service = HistoricalDataService(provider=_EmptyProvider())
+    monkeypatch.setattr(backtest_jobs, "get_historical_data_service", lambda: service)
+    job = BacktestJobService()
+    for tf in ("1d", "1h"):
+        _, bars, _, frame, source = job._load_frame(
+            BacktestJobRequest(symbol="QAFAKE", market="NSE", start="2026-11-01", end="2026-12-20",
+                               timeframe=tf, allow_synthetic=True)
+        )
+        assert bars and len(frame) == len(bars)
+        assert source == "synthetic"

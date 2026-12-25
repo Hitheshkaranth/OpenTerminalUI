@@ -452,6 +452,7 @@ export function BacktestingPage() {
   const [sensitivityRows, setSensitivityRows] = useState<SensitivityRow[]>([]);
   const [dataVersionId, setDataVersionId] = useState<string>("");
   const [adjustedSeries, setAdjustedSeries] = useState(true);
+  const [allowSynthetic, setAllowSynthetic] = useState(false);
   const [executionProfile, setExecutionProfile] = useState({
     commission_bps: 5,
     slippage_model: "fixed_bps" as ExecutionSlippageModel,
@@ -563,6 +564,7 @@ export function BacktestingPage() {
         start,
         end,
         timeframe: dataTimeframe,
+        allow_synthetic: allowSynthetic,
         // Intraday runs need far more bars than the daily default of 500.
         ...(dataTimeframe !== "1d" ? { limit: 5000 } : {}),
         strategy,
@@ -1654,6 +1656,15 @@ export function BacktestingPage() {
             <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Trade Capital")}</span><input type="number" min={1} step={100} className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={tradeCapital} onChange={(e) => setTradeCapital(Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : 0)} /></label>
           </div>
           {dataTimeframe === "1h" && <div className="mt-2 text-[10px] text-terminal-warning">{t("Intraday data is heavy. Start date is limited to the last 6 months. Fetching may take longer.")}</div>}
+          <label className="mt-2 flex items-center gap-2 text-[11px] text-terminal-muted" title={t("When no real prices exist for this ticker, run on a simulated price series. The result is marked SIMULATED.")}>
+            <input type="checkbox" data-testid="backtest-allow-synthetic" checked={allowSynthetic} onChange={(e) => setAllowSynthetic(e.target.checked)} />
+            {t("Use simulated prices if real data is unavailable")}
+          </label>
+          {(result?.result as { data_source?: string } | undefined)?.data_source === "synthetic" && (
+            <div data-testid="backtest-synthetic-banner" role="alert" className="mt-2 rounded border border-terminal-warning bg-terminal-warning/10 px-2 py-1 text-[11px] font-semibold text-terminal-warning">
+              {t("SIMULATED: no real price data was available, so this run used simulated prices. Its results say nothing about the real instrument.")}
+            </div>
+          )}
           {dataTimeframe !== "1d" && dataTimeframe !== "1h" && <div className="mt-2 text-[10px] text-terminal-warning">{t("Intraday data is heavy. {interval} bars are only available for the last {days} days; an earlier start date is moved forward. Fetching may take longer.", { interval: dataTimeframe, days: INTRADAY_LOOKBACK_DAYS[dataTimeframe] })}</div>}
           <div className="mt-2 grid grid-cols-1 gap-2 text-xs md:grid-cols-7">
             <label className="md:col-span-2">

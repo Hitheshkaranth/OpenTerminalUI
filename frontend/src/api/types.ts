@@ -663,6 +663,7 @@ export type BacktestJobSubmitPayload = {
   start?: string;
   end?: string;
   timeframe?: string;
+  allow_synthetic?: boolean;
   strategy?: string;
   context?: Record<string, unknown>;
   config?: Record<string, unknown>;

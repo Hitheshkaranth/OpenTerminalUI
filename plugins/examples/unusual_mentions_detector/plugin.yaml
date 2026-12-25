@@ -1,0 +1,8 @@
+name: unusual_mentions_detector
+version: 0.1.0
+author: OpenTerminalUI
+description: Attention flag when a US stock or coin is mentioned far more than over its own last 30 days (AssetFeed data, needs ASSETFEED_API_KEY)
+dependencies: []
+entry_point: plugins.examples.unusual_mentions_detector.main
+required_permissions:
+  - read_quotes
