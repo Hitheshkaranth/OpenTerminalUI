@@ -1,8 +1,10 @@
 import { useState } from "react";
 
 import { compareGovernanceRuns, promoteGovernanceModel, registerGovernanceRun } from "../api/client";
+import { useT } from "../i18n";
 
 export function ModelGovernancePage() {
+  const t = useT();
   const [runId, setRunId] = useState("");
   const [dataVersionId, setDataVersionId] = useState("");
   const [codeHash, setCodeHash] = useState("");
@@ -13,25 +15,25 @@ export function ModelGovernancePage() {
   return (
     <div className="space-y-3 p-4">
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-sm font-semibold text-terminal-accent">Model Governance</div>
+        <div className="mb-2 text-sm font-semibold text-terminal-accent">{t("Model Governance")}</div>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-          <input className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" placeholder="Run ID" value={runId} onChange={(e) => setRunId(e.target.value)} />
-          <input className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" placeholder="Data Version ID" value={dataVersionId} onChange={(e) => setDataVersionId(e.target.value)} />
-          <input className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" placeholder="Code Hash" value={codeHash} onChange={(e) => setCodeHash(e.target.value)} />
+          <input className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" placeholder={t("Run ID")} value={runId} onChange={(e) => setRunId(e.target.value)} />
+          <input className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" placeholder={t("Data Version ID")} value={dataVersionId} onChange={(e) => setDataVersionId(e.target.value)} />
+          <input className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" placeholder={t("Code Hash")} value={codeHash} onChange={(e) => setCodeHash(e.target.value)} />
           <button
             className="rounded border border-terminal-border px-2 py-1 text-xs"
             onClick={async () => {
               await registerGovernanceRun({ run_id: runId, data_version_id: dataVersionId || undefined, code_hash: codeHash || undefined, execution_profile: {} });
-              setMessage("Run governance metadata updated");
+              setMessage(t("Run governance metadata updated"));
             }}
           >
-            Register Run Meta
+            {t("Register Run Meta")}
           </button>
         </div>
       </div>
 
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-xs font-semibold">Compare Runs</div>
+        <div className="mb-2 text-xs font-semibold">{t("Compare Runs")}</div>
         <div className="flex gap-2">
           <input className="flex-1 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" placeholder="run1,run2,run3" value={compareIds} onChange={(e) => setCompareIds(e.target.value)} />
           <button
@@ -41,7 +43,7 @@ export function ModelGovernancePage() {
               setCompareRows(rows);
             }}
           >
-            Compare
+            {t("Compare")}
           </button>
         </div>
         <div className="mt-2 space-y-1 text-xs">
@@ -58,10 +60,10 @@ export function ModelGovernancePage() {
           className="rounded border border-terminal-accent px-2 py-1 text-xs text-terminal-accent"
           onClick={async () => {
             await promoteGovernanceModel({ registry_name: "default-model", run_id: runId, stage: "staging" });
-            setMessage("Model promoted");
+            setMessage(t("Model promoted"));
           }}
         >
-          Promote To Staging
+          {t("Promote To Staging")}
         </button>
         {message && <div className="mt-2 text-xs text-terminal-muted">{message}</div>}
       </div>

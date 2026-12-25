@@ -1,3 +1,4 @@
+import { useT } from "../../i18n";
 import type { ScannerPreset } from "../../types";
 
 type Props = {
@@ -33,12 +34,13 @@ export function BreakoutScannerControls({
   onSortByChange,
   onRun,
 }: Props) {
+  const t = useT();
   return (
     <section className="space-y-2 rounded border border-terminal-border bg-terminal-panel p-3">
-      <div className="text-sm font-semibold text-terminal-accent">Breakout Scanner</div>
+      <div className="text-sm font-semibold text-terminal-accent">{t("Breakout Scanner")}</div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-6">
         <label className="space-y-1">
-          <div className="text-[11px] text-terminal-muted">Preset</div>
+          <div className="text-[11px] text-terminal-muted">{t("Preset")}</div>
           <select
             data-testid="breakout-preset-select"
             className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
@@ -53,7 +55,7 @@ export function BreakoutScannerControls({
           </select>
         </label>
         <label className="space-y-1">
-          <div className="text-[11px] text-terminal-muted">Rows</div>
+          <div className="text-[11px] text-terminal-muted">{t("Rows")}</div>
           <input
             data-testid="breakout-limit-input"
             type="number"
@@ -65,14 +67,14 @@ export function BreakoutScannerControls({
           />
         </label>
         <label className="space-y-1">
-          <div className="text-[11px] text-terminal-muted">Setup</div>
+          <div className="text-[11px] text-terminal-muted">{t("Setup")}</div>
           <select
             data-testid="breakout-setup-filter"
             className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
             value={selectedSetupType}
             onChange={(e) => onSetupTypeChange(e.target.value)}
           >
-            <option value="ALL">All setups</option>
+            <option value="ALL">{t("All setups")}</option>
             {setupTypes.map((setup) => (
               <option key={setup} value={setup}>
                 {setup.replace(/_/g, " ")}
@@ -81,7 +83,7 @@ export function BreakoutScannerControls({
           </select>
         </label>
         <label className="space-y-1">
-          <div className="text-[11px] text-terminal-muted">Min confidence</div>
+          <div className="text-[11px] text-terminal-muted">{t("Min confidence")}</div>
           <input
             data-testid="breakout-min-score-input"
             type="number"
@@ -94,18 +96,18 @@ export function BreakoutScannerControls({
           />
         </label>
         <label className="space-y-1">
-          <div className="text-[11px] text-terminal-muted">Sort</div>
+          <div className="text-[11px] text-terminal-muted">{t("Sort")}</div>
           <select
             data-testid="breakout-sort-select"
             className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
             value={sortBy}
             onChange={(e) => onSortByChange(e.target.value)}
           >
-            <option value="score_desc">Score (high-low)</option>
-            <option value="score_asc">Score (low-high)</option>
-            <option value="symbol_asc">Symbol (A-Z)</option>
-            <option value="symbol_desc">Symbol (Z-A)</option>
-            <option value="signal_desc">Signal (newest)</option>
+            <option value="score_desc">{t("Score (high-low)")}</option>
+            <option value="score_asc">{t("Score (low-high)")}</option>
+            <option value="symbol_asc">{t("Symbol (A-Z)")}</option>
+            <option value="symbol_desc">{t("Symbol (Z-A)")}</option>
+            <option value="signal_desc">{t("Signal (newest)")}</option>
           </select>
         </label>
         <div className="flex items-end justify-start">
@@ -116,7 +118,7 @@ export function BreakoutScannerControls({
             onClick={onRun}
             disabled={loading || !selectedPresetId}
           >
-            {loading ? "Running..." : "Run Breakout Scan"}
+            {loading ? t("Running...") : t("Run Breakout Scan")}
           </button>
         </div>
       </div>

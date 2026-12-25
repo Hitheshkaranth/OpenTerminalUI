@@ -4,6 +4,7 @@ import { saveProviderKeys, type ProviderKeysResponse, type ProviderKeyRow } from
 import { TerminalButton } from "../terminal/TerminalButton";
 import { TerminalInput } from "../terminal/TerminalInput";
 import { TerminalBadge } from "../terminal/TerminalBadge";
+import { useT } from "../../i18n";
 
 type Props = {
   providerId: string;
@@ -12,12 +13,13 @@ type Props = {
   onSaved: (r: ProviderKeysResponse) => void;
 };
 
-function buildMaskedPlaceholder(masked: string | null): string {
-  if (masked) return `current: ${masked}`;
-  return "not set";
+function buildMaskedPlaceholder(masked: string | null, t: (text: string, vars?: Record<string, string | number>) => string): string {
+  if (masked) return t("current: {masked}", { masked });
+  return t("not set");
 }
 
 export function ProviderKeyForm({ providerId, envKeys, rows, onSaved }: Props) {
+  const t = useT();
   const [values, setValues] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const [show, setShow] = useState<Record<string, boolean>>({});
@@ -60,12 +62,12 @@ export function ProviderKeyForm({ providerId, envKeys, rows, onSaved }: Props) {
       const changedKeys = Object.keys(values);
       const applied = res.applied_live?.filter((k) => changedKeys.includes(k));
       const needsRestart = res.restart_required?.filter((k) => changedKeys.includes(k));
-      let msg = "Saved.";
+      let msg = t("Saved.");
       if (applied && applied.length > 0) {
-        msg += ` Applied live: ${applied.join(", ")}`;
+        msg += t(" Applied live: {keys}", { keys: applied.join(", ") });
       }
       if (needsRestart && needsRestart.length > 0) {
-        msg += ` Restart the backend to apply: ${needsRestart.join(", ")}`;
+        msg += t(" Restart the backend to apply: {keys}", { keys: needsRestart.join(", ") });
       }
       setSuccess(msg);
       // Saved: drop the typed secrets so the form is clean and Save disables again.
@@ -90,7 +92,7 @@ export function ProviderKeyForm({ providerId, envKeys, rows, onSaved }: Props) {
         }
       }
       if (!handled) {
-        setError("Failed to save keys");
+        setError(t("Failed to save keys"));
       }
     } finally {
       setLoading(false);
@@ -104,12 +106,12 @@ export function ProviderKeyForm({ providerId, envKeys, rows, onSaved }: Props) {
   return (
     <div className="mt-2 rounded-sm border border-terminal-border bg-terminal-panel p-3">
       <div className="mb-2 text-[11px] font-semibold text-terminal-muted">
-        {providerId} — Provider Keys
+        {providerId} — {t("Provider Keys")}
       </div>
 
       {keyedRows.map((row) => {
         const isShowing = show[row.name];
-        const masked = buildMaskedPlaceholder(row.masked);
+        const masked = buildMaskedPlaceholder(row.masked, t);
         const value = dirty[row.name] ? (values[row.name] ?? "") : "";
 
         return (
@@ -119,7 +121,7 @@ export function ProviderKeyForm({ providerId, envKeys, rows, onSaved }: Props) {
                 <label className="text-xs text-terminal-text" htmlFor={`pk-${row.name}`}>
                   {row.name}
                 </label>
-                <span className="text-[10px] text-terminal-muted">({row.source})</span>
+                <span className="text-[10px] text-terminal-muted">({t(row.source)})</span>
               </div>
               {dirty[row.name] && (
                 <button
@@ -127,7 +129,7 @@ export function ProviderKeyForm({ providerId, envKeys, rows, onSaved }: Props) {
                   className="text-[10px] text-terminal-muted underline hover:text-terminal-text"
                   onClick={() => handleClear(row.name)}
                 >
-                  Clear
+                  {t("Clear")}
                 </button>
               )}
             </div>
@@ -145,7 +147,7 @@ export function ProviderKeyForm({ providerId, envKeys, rows, onSaved }: Props) {
                 variant="ghost"
                 onClick={() => handleToggleShow(row.name)}
               >
-                {isShowing ? "Hide" : "Show"}
+                {isShowing ? t("Hide") : t("Show")}
               </TerminalButton>
             </div>
           </div>
@@ -172,7 +174,7 @@ export function ProviderKeyForm({ providerId, envKeys, rows, onSaved }: Props) {
           disabled={!hasDirtyValues || loading}
           onClick={handleSave}
         >
-          Save
+          {t("Save")}
         </TerminalButton>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getScorecard, evaluateSignals, type ScorecardPersona } from "../../api/agentExtras";
 import type { SignalTableData } from "../types";
+import { useT } from "../../i18n";
 
 type Verdict = "BUY" | "SELL" | "HOLD";
 const VERDICT_COLORS: Record<Verdict, string> = {
@@ -10,9 +11,10 @@ const VERDICT_COLORS: Record<Verdict, string> = {
 };
 
 function VerdictBadge({ verdict }: { verdict: Verdict }) {
+  const t = useT();
   return (
     <span className={`font-mono text-[10px] font-bold uppercase ${VERDICT_COLORS[verdict]}`}>
-      {verdict}
+      {t(verdict)}
     </span>
   );
 }
@@ -43,6 +45,7 @@ const SIGNAL_COLORS: Record<string, string> = {
 };
 
 export function SignalTable({ data }: { data: SignalTableData }) {
+  const t = useT();
   const [expandedSymbol, setExpandedSymbol] = useState<string | null>(null);
 
   const scorecard = { personas: [], as_of: "", loaded: false as false };
@@ -52,10 +55,10 @@ export function SignalTable({ data }: { data: SignalTableData }) {
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-terminal-border">
-            <th className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">Symbol</th>
-            <th className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">Verdict</th>
-            <th className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">Score</th>
-            <th className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">B / B / N</th>
+            <th className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">{t("Symbol")}</th>
+            <th className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">{t("Verdict")}</th>
+            <th className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">{t("Score")}</th>
+            <th className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">{t("B / B / N")}</th>
             <th className="px-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wide text-terminal-muted" />
           </tr>
         </thead>
@@ -87,6 +90,7 @@ function SignalRow({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const t = useT();
   return (
     <>
       <tr className="cursor-pointer border-b border-terminal-border/40 hover:bg-terminal-bg/40" onClick={onToggle}>
@@ -110,10 +114,10 @@ function SignalRow({
           <td className="px-2 py-1" colSpan={5}>
             <div className="flex items-start gap-2 px-2 py-0.5">
               <span className={`shrink-0 font-mono text-[9px] uppercase ${SIGNAL_COLORS[ps.signal] ?? ""}`}>
-                [{ps.signal}]
+                [{t(ps.signal)}]
               </span>
               <span className="font-mono text-[9px] text-terminal-accent">{ps.persona}</span>
-              <span className="text-[9px] text-terminal-muted">conf {ps.confidence}%</span>
+              <span className="text-[9px] text-terminal-muted">{t("conf {pct}%", { pct: ps.confidence })}</span>
               <span className="text-[11px] text-terminal-text">{ps.reason}</span>
             </div>
           </td>
@@ -124,13 +128,14 @@ function SignalRow({
 }
 
 function ScorecardStrip({ personas, loaded }: { personas: ScorecardPersona[]; loaded: boolean }) {
+  const t = useT();
   const [evaluating, setEvaluating] = useState(false);
   const [sc, setSc] = useState({ personas, loaded });
 
   if (sc.loaded && sc.personas.length) {
     return (
       <div className="mt-2 flex items-center gap-3 rounded border border-terminal-border/60 bg-terminal-panel/60 px-2.5 py-1.5">
-        <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-terminal-muted">Scorecard</span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-terminal-muted">{t("Scorecard")}</span>
         {sc.personas.map((p) => (
           <div key={p.id} className="flex items-center gap-1">
             <span className="text-[10px] text-terminal-text">{p.label}</span>
@@ -146,7 +151,7 @@ function ScorecardStrip({ personas, loaded }: { personas: ScorecardPersona[]; lo
 
   return (
     <div className="mt-2 flex items-center gap-2 rounded border border-terminal-border/60 bg-terminal-panel/60 px-2.5 py-1.5">
-      <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-terminal-muted">Scorecard</span>
+      <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-terminal-muted">{t("Scorecard")}</span>
       <button
         onClick={async () => {
           setEvaluating(true);
@@ -161,7 +166,7 @@ function ScorecardStrip({ personas, loaded }: { personas: ScorecardPersona[]; lo
         disabled={evaluating}
         className="rounded border border-terminal-accent/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-terminal-accent transition-colors hover:bg-terminal-accent/10 disabled:opacity-40"
       >
-        {evaluating ? "Evaluating…" : "Evaluate now"}
+        {evaluating ? t("Evaluating…") : t("Evaluate now")}
       </button>
     </div>
   );

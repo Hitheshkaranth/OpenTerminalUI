@@ -1,5 +1,7 @@
 import { useId, useMemo, useState } from "react";
 
+import { useT } from "../../i18n";
+
 export type SparklineGeometryPoint = {
   index: number;
   value: number;
@@ -121,11 +123,14 @@ export function SparklineCell({
   benchmarkPoints,
   benchmarkColor = DEFAULT_BENCHMARK_COLOR,
   className = "",
-  ariaLabel = "Sparkline trend",
-  emptyLabel = DEFAULT_EMPTY_LABEL,
+  ariaLabel: ariaLabelProp,
+  emptyLabel: emptyLabelProp,
   showTooltip = false,
   valueFormatter = formatDefaultValue,
 }: SparklineCellProps) {
+  const t = useT();
+  const ariaLabel = ariaLabelProp ?? t("Sparkline trend");
+  const emptyLabel = emptyLabelProp ?? t(DEFAULT_EMPTY_LABEL);
   const gradientId = useId().replace(/:/g, "");
   const geometry = useMemo(() => buildSparklineGeometry(points, width, height), [height, points, width]);
   const benchmarkGeometry = useMemo(

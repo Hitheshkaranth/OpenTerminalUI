@@ -7,8 +7,10 @@ import { OIChart } from "../components/OIChart";
 import { StrikeSummaryBar } from "../components/StrikeSummaryBar";
 import { useFnoContext } from "../FnoLayout";
 import type { StrikeData } from "../types/fno";
+import { useT } from "../../i18n";
 
 export function OptionChainPage() {
+  const t = useT();
   const { symbol, expiry } = useFnoContext();
   const [rangeFilter, setRangeFilter] = useState<10 | 15 | 20 | 0>(20);
 
@@ -51,26 +53,26 @@ export function OptionChainPage() {
       </div>
 
       <div className="flex items-center gap-2 rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs">
-        <span className="uppercase text-terminal-muted">Strike Range</span>
+        <span className="uppercase text-terminal-muted">{t("Strike Range")}</span>
         {([10, 15, 20, 0] as const).map((r) => (
           <button
             key={String(r)}
             className={`rounded border px-2 py-1 ${rangeFilter === r ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
             onClick={() => setRangeFilter(r)}
           >
-            {r === 0 ? "All" : `±${r}`}
+            {r === 0 ? t("All") : `±${r}`}
           </button>
         ))}
-        <div className="ml-auto text-[11px] text-terminal-muted">● ATM | Green ΔOI up | Red ΔOI down</div>
+        <div className="ml-auto text-[11px] text-terminal-muted">{t("● ATM | Green ΔOI up | Red ΔOI down")}</div>
       </div>
 
-      {chainQuery.isLoading && <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">Loading option chain...</div>}
-      {chainQuery.isError && <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-3 text-xs text-terminal-neg">Failed to load option chain</div>}
+      {chainQuery.isLoading && <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">{t("Loading option chain...")}</div>}
+      {chainQuery.isError && <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-3 text-xs text-terminal-neg">{t("Failed to load option chain")}</div>}
 
       {!chainQuery.isLoading && !chainQuery.isError && (
         <>
           <OptionChainTable rows={rows} atmStrike={Number(chain?.atm_strike || 0)} />
-          <OIChart rows={rows} title="OI Distribution By Strike" />
+          <OIChart rows={rows} title={t("OI Distribution By Strike")} />
         </>
       )}
     </div>

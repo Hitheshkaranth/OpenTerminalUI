@@ -1,5 +1,7 @@
 import { ResponsiveHeatMap } from "@nivo/heatmap";
 
+import { useT } from "../../i18n";
+
 type HeatmapRow = {
   id: string;
   data: Array<{ x: string; y: number }>;
@@ -10,17 +12,18 @@ type Props = {
 };
 
 export function FactorHeatmap({ data }: Props) {
+  const t = useT();
   if (!data.length) {
     return (
       <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">
-        No factor heatmap data yet.
+        {t("No factor heatmap data yet.")}
       </div>
     );
   }
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-      <div className="mb-2 text-sm font-semibold">Factor Heatmap (Top Ranked)</div>
+      <div className="mb-2 text-sm font-semibold">{t("Factor Heatmap (Top Ranked)")}</div>
       <div className="h-80 w-full">
         <ResponsiveHeatMap
           data={data as any}

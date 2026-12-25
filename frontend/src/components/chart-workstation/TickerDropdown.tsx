@@ -3,6 +3,7 @@ import { searchSymbols, type SearchSymbolItem } from "../../api/client";
 import { TerminalBadge } from "../terminal/TerminalBadge";
 import { TerminalCombobox } from "../terminal/TerminalCombobox";
 import "./ChartWorkstation.css";
+import { useT } from "../../i18n";
 
 interface Props {
   value: string | null;
@@ -23,6 +24,7 @@ export function TickerDropdown({
   placeholder = "Search...",
   inputTestId,
 }: Props) {
+  const t = useT();
   const [query, setQuery] = useState(value ?? "");
   const [results, setResults] = useState<SearchSymbolItem[]>([]);
   const [open, setOpen] = useState(false);
@@ -106,7 +108,7 @@ export function TickerDropdown({
         listClassName="ticker-dropdown-results"
         itemClassName=""
         value={query}
-        placeholder={placeholder}
+        placeholder={t(placeholder)}
         onChange={(nextValue) => {
           setQuery(nextValue);
           search(nextValue);

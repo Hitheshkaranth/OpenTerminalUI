@@ -36,6 +36,7 @@ import {
   type FootprintCandleLike,
 } from "./footprintRenderer";
 import { terminalColors } from "../../theme/terminal";
+import { useT } from "../../i18n";
 import { useChartSync } from "./ChartSyncContext";
 import {
   COMPACT_SESSION_SHADE_PALETTE,
@@ -44,6 +45,7 @@ import {
   hasVisibleSessionShading,
 } from "./rendererCore";
 import { createRafBatcher } from "./rafBatcher";
+import { chartLocalization } from "../../i18n/format";
 
 type SeriesRef = {
   candles: ISeriesApi<"Candlestick", Time> | null;
@@ -93,6 +95,7 @@ export function ChartEngine({
   showSessionShading = true,
   onAddToPortfolio,
 }: ChartEngineProps) {
+  const t = useT();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<SeriesRef>({
@@ -275,6 +278,7 @@ export function ChartEngine({
     if (!hostRef.current || chartRef.current) return;
     const chart = createChart(hostRef.current, {
       ...terminalChartTheme,
+      ...chartLocalization(),
       width: hostRef.current.clientWidth,
       height,
     });
@@ -697,15 +701,15 @@ export function ChartEngine({
         <div className="pointer-events-none absolute right-2 top-2 flex items-center gap-1 rounded border border-terminal-border bg-terminal-panel/95 px-2 py-1 text-[10px] text-terminal-text">
           <span className="inline-flex items-center gap-1">
             <span className="inline-block h-2 w-2 rounded-sm" style={{ background: "rgba(59, 143, 249, 0.16)" }} />
-            PRE
+            {t("PRE")}
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="inline-block h-2 w-2 rounded-sm" style={{ background: "rgba(148, 163, 184, 0.045)" }} />
-            RTH
+            {t("RTH")}
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="inline-block h-2 w-2 rounded-sm" style={{ background: "rgba(155, 89, 182, 0.16)" }} />
-            POST
+            {t("POST")}
           </span>
         </div>
       )}
@@ -722,7 +726,7 @@ export function ChartEngine({
               setContextMenu(null);
             }}
           >
-            Add to Portfolio
+            {t("Add to Portfolio")}
           </button>
         </div>
       ) : null}

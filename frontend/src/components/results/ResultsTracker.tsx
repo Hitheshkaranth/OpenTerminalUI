@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { TerminalTabs } from "../terminal/TerminalTabs";
+import { useT } from "../../i18n";
 import { useSettingsStore } from "../../store/settingsStore";
 import { ResultsLatest } from "./ResultsLatest";
 import { ResultsHistory } from "./ResultsHistory";
@@ -10,6 +11,7 @@ import { ResultsHistory } from "./ResultsHistory";
 type View = "latest" | "history";
 
 export function ResultsTracker() {
+  const t = useT();
   // Desk market is an exchange code ("NSE", "BSE", "NASDAQ", …), never "IN"; comparing to "IN"
   // always fell through to US results for Indian users.
   const market = useSettingsStore((s) => (s.selectedMarket === "NSE" || s.selectedMarket === "BSE" ? "IN" : "US"));
@@ -34,8 +36,8 @@ export function ResultsTracker() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TerminalTabs
           tabs={[
-            { id: "latest", label: "Latest reported", icon: null, badge: undefined },
-            { id: "history", label: "Quarterly history", icon: null, badge: undefined },
+            { id: "latest", label: t("Latest reported"), icon: null, badge: undefined },
+            { id: "history", label: t("Quarterly history"), icon: null, badge: undefined },
           ]}
           value={view}
           onChange={(id) => setView(id as View)}
@@ -51,8 +53,8 @@ export function ResultsTracker() {
             onKeyDown={(e) => {
               if (e.key === "Enter") submit(query);
             }}
-            placeholder="Search symbol…"
-            aria-label="Search symbol for history"
+            placeholder={t("Search symbol…")}
+            aria-label={t("Search symbol for history")}
           />
         </div>
       </div>
@@ -65,12 +67,12 @@ export function ResultsTracker() {
         <ResultsHistory symbol={selected} />
       ) : view === "history" ? (
         <TerminalPanel
-          title="Select a symbol"
-          subtitle="Search above to open quarterly results."
+          title={t("Select a symbol")}
+          subtitle={t("Search above to open quarterly results.")}
           className="w-full"
         >
           <div className="flex h-24 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg text-xs text-terminal-muted">
-            Enter a symbol to view its quarterly history.
+            {t("Enter a symbol to view its quarterly history.")}
           </div>
         </TerminalPanel>
       ) : null}

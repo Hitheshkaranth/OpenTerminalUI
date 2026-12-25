@@ -6,6 +6,7 @@ import {
   type TerminalTableColumn,
   type TerminalTableDensity,
 } from "../terminal/TerminalTable";
+import { useT } from "../../i18n";
 
 export type DataGridColumn<T> = {
   key: string;
@@ -68,6 +69,7 @@ export function DataGrid<T>({
   preset = "default",
   keyboardNavigation,
 }: Props<T>) {
+  const t = useT();
   const presetConfig = DATA_GRID_PRESETS[preset];
   const effectiveDensity = density ?? presetConfig.density;
   const effectiveStickyHeader = stickyHeader ?? presetConfig.stickyHeader;
@@ -75,7 +77,7 @@ export function DataGrid<T>({
 
   const tableColumns: TerminalTableColumn<T>[] = columns.map((column) => ({
     key: column.key,
-    label: column.header,
+    label: t(column.header),
     align: column.align,
     widthClassName: column.widthClassName,
     sortable: column.sortable,
@@ -98,7 +100,7 @@ export function DataGrid<T>({
       selectedIndex={selectedIndex}
       onRowSelect={onRowSelect}
       onRowOpen={onRowOpen}
-      emptyText={emptyText}
+      emptyText={emptyText ? t(emptyText) : emptyText}
       rowActions={rowActions}
     />
   );

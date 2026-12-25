@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
 import { fetchHeatmapIV, fetchHeatmapOI } from "../api/fnoApi";
+import { useT } from "../../i18n";
 
 type Mode = "oi" | "iv" | "volume" | "pcr";
 
@@ -42,6 +43,7 @@ const getOiColor = (pe: number, ce: number) => {
 
 /** Simple CSS-grid treemap approximation — avoids Recharts Treemap internals crash */
 function HeatGrid({ cells, onCellClick }: { cells: HeatCell[]; onCellClick: (name: string) => void }) {
+  const t = useT();
   if (!cells.length) return null;
   const maxSize = Math.max(...cells.map((c) => c.size), 1);
   return (
@@ -69,7 +71,7 @@ function HeatGrid({ cells, onCellClick }: { cells: HeatCell[]; onCellClick: (nam
               {cell.name}
             </span>
             <span className="text-[#05070b] opacity-80 leading-tight" style={{ fontSize: Math.max(9, Math.min(12, side / 8)) }}>
-              {Number.isFinite(cell.value) ? Number(cell.value).toFixed(2) : "No data"}
+              {Number.isFinite(cell.value) ? Number(cell.value).toFixed(2) : t("No data")}
             </span>
             {side > 100 && (
               <span className="text-[#05070b] opacity-60 mt-0.5 leading-tight" style={{ fontSize: 9 }}>
@@ -84,6 +86,7 @@ function HeatGrid({ cells, onCellClick }: { cells: HeatCell[]; onCellClick: (nam
 }
 
 export function HeatmapPage() {
+  const t = useT();
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("oi");
 
@@ -101,7 +104,7 @@ export function HeatmapPage() {
           size: hasData ? atmIv : 0.01,
           value: atmIv,
           color: !hasData ? NO_DATA_COLOR : rank == null ? NO_DATA_COLOR : getIvColor(rank),
-          extra: hasData ? `IV Rank: ${rank == null ? "—" : rank.toFixed(1)}` : "No data",
+          extra: hasData ? t("IV Rank: {rank}", { rank: rank == null ? "—" : rank.toFixed(1) }) : t("No data"),
         };
       });
     }
@@ -125,10 +128,10 @@ export function HeatmapPage() {
         color,
         extra: hasData
           ? `PCR: ${Number.isFinite(pcr) ? pcr.toFixed(2) : "—"} | CE: ${ceOpts.toLocaleString()} | PE: ${peOpts.toLocaleString()}`
-          : "No data",
+          : t("No data"),
       };
     });
-  }, [mode, ivQuery.data, oiQuery.data]);
+  }, [mode, ivQuery.data, oiQuery.data, t]);
 
   const isLoading = (mode === "iv" ? ivQuery : oiQuery).isLoading;
   const isError = (mode === "iv" ? ivQuery : oiQuery).isError;
@@ -136,7 +139,7 @@ export function HeatmapPage() {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs">
-        <span className="uppercase text-terminal-muted">Mode</span>
+        <span className="uppercase text-terminal-muted">{t("Mode")}</span>
         {(["oi", "iv", "volume", "pcr"] as const).map((m) => (
           <button
             key={m}
@@ -147,26 +150,26 @@ export function HeatmapPage() {
           </button>
         ))}
         {/* The heatmap always covers the tracked NSE F&O list, independent of the selected symbol. */}
-        <span className="ml-auto text-terminal-muted">Universe: NSE F&amp;O · Grey = no data · Click a tile to view option chain</span>
+        <span className="ml-auto text-terminal-muted">{t("Universe: NSE F&O · Grey = no data · Click a tile to view option chain")}</span>
       </div>
 
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
         <div className="h-[560px] w-full">
           {isLoading ? (
             <div className="flex h-full items-center justify-center text-terminal-muted text-sm animate-pulse">
-              Loading heatmap data…
+              {t("Loading heatmap data…")}
             </div>
           ) : isError ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-terminal-neg text-sm">
               <span className="text-2xl">⚠</span>
-              <span>Failed to load heatmap data.</span>
-              <span className="text-xs text-terminal-muted">Ensure the F&amp;O data feed is connected (Kite API key required).</span>
+              <span>{t("Failed to load heatmap data.")}</span>
+              <span className="text-xs text-terminal-muted">{t("Ensure the F&O data feed is connected (Kite API key required).")}</span>
             </div>
           ) : data.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-terminal-muted text-sm">
               <span className="text-3xl">📊</span>
-              <span>No heatmap data available.</span>
-              <span className="text-xs">Connect a live Kite API key to stream F&amp;O open interest data.</span>
+              <span>{t("No heatmap data available.")}</span>
+              <span className="text-xs">{t("Connect a live Kite API key to stream F&O open interest data.")}</span>
             </div>
           ) : (
             <HeatGrid cells={data} onCellClick={(name) => navigate(`/fno?symbol=${encodeURIComponent(name)}`)} />

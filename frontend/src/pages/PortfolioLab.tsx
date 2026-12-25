@@ -7,6 +7,7 @@ import { api } from "../api/base";
 import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
 
 type LeaderboardSortKey = "sharpe" | "cagr" | "max_drawdown" | "turnover" | "stability" | "recency" | "governance";
 type PortfolioLeaderboardRow = {
@@ -36,6 +37,7 @@ function normalizeIsoDate(input: string): string {
 }
 
 export function PortfolioLabPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [leaderboardMarket, setLeaderboardMarket] = useState<"US" | "India">("India");
@@ -71,11 +73,11 @@ export function PortfolioLabPage() {
   const createMutation = useMutation({
     mutationFn: createPortfolioDefinition,
     onSuccess: (created) => {
-      setCreateMessage(`Portfolio created: ${created.name}`);
+      setCreateMessage(t("Portfolio created: {name}", { name: created.name }));
       void queryClient.invalidateQueries({ queryKey: ["portfolio-lab", "portfolios"] });
     },
     onError: (err: unknown) => {
-      let detail = "Failed to create portfolio";
+      let detail = t("Failed to create portfolio");
       if (typeof err === "object" && err && "response" in err) {
         const maybeResponse = (err as { response?: { data?: { detail?: string } } }).response;
         if (maybeResponse?.data?.detail) detail = maybeResponse.data.detail;
@@ -126,31 +128,31 @@ export function PortfolioLabPage() {
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
             <div className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <TerminalBadge variant="accent">Portfolio Lab</TerminalBadge>
-                <TerminalBadge variant="neutral">{leaderboardMarket}</TerminalBadge>
+                <TerminalBadge variant="accent">{t("Portfolio Lab")}</TerminalBadge>
+                <TerminalBadge variant="neutral">{t(leaderboardMarket)}</TerminalBadge>
                 <TerminalBadge variant={createMutation.isPending ? "warn" : "info"}>
-                  {createMutation.isPending ? "Saving" : "Research Mode"}
+                  {createMutation.isPending ? t("Saving") : t("Research Mode")}
                 </TerminalBadge>
               </div>
               <h1 className="max-w-4xl font-sans text-2xl font-semibold tracking-normal text-terminal-text md:text-3xl">
-                Research and stress-test portfolio strategies.
+                {t("Research and stress-test portfolio strategies.")}
               </h1>
               <p className="mt-2 max-w-3xl font-sans text-sm leading-6 text-terminal-muted">
-                Build reusable universes, compare construction policies, and review leaderboard quality without leaving the portfolio workflow.
+                {t("Build reusable universes, compare construction policies, and review leaderboard quality without leaving the portfolio workflow.")}
               </p>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-xs md:min-w-[420px]">
               <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-                <div className="font-sans text-[11px] text-terminal-muted">Definitions</div>
+                <div className="font-sans text-[11px] text-terminal-muted">{t("Definitions")}</div>
                 <div className="mt-1 text-xl font-semibold text-terminal-text">{portfolios.isLoading ? "--" : portfolioCount.toLocaleString("en-IN")}</div>
               </div>
               <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-                <div className="font-sans text-[11px] text-terminal-muted">Leaderboard</div>
+                <div className="font-sans text-[11px] text-terminal-muted">{t("Leaderboard")}</div>
                 <div className="mt-1 text-xl font-semibold text-terminal-text">{leaderboardQuery.isLoading ? "--" : leaderboardCount.toLocaleString("en-IN")}</div>
               </div>
               <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-                <div className="font-sans text-[11px] text-terminal-muted">Universe</div>
+                <div className="font-sans text-[11px] text-terminal-muted">{t("Universe")}</div>
                 <div className="mt-1 text-xl font-semibold text-terminal-text">{tickerList.length.toLocaleString("en-IN")}</div>
               </div>
             </div>
@@ -158,25 +160,25 @@ export function PortfolioLabPage() {
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <TerminalButton size="sm" variant="default" onClick={() => navigate("/equity/portfolio")}>
-              Equity
+              {t("Equity")}
             </TerminalButton>
             <TerminalButton size="sm" variant="default" onClick={() => navigate("/equity/mutual-funds")}>
-              Mutual Funds
+              {t("Mutual Funds")}
             </TerminalButton>
             <TerminalButton size="sm" variant="accent" onClick={() => navigate("/equity/portfolio/lab")}>
-              Open Portfolio Lab
+              {t("Open Portfolio Lab")}
             </TerminalButton>
           </div>
         </section>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.2fr_1fr]">
-          <TerminalPanel title="Portfolio Definitions" subtitle="Saved universes and construction policies">
+          <TerminalPanel title={t("Portfolio Definitions")} subtitle={t("Saved universes and construction policies")}>
             <div className="space-y-2 text-xs">
-              {portfolios.isLoading && <div className="text-terminal-muted">Loading portfolios...</div>}
-              {portfolios.isError && <div className="text-terminal-neg">Failed to load portfolios.</div>}
+              {portfolios.isLoading && <div className="text-terminal-muted">{t("Loading portfolios...")}</div>}
+              {portfolios.isError && <div className="text-terminal-neg">{t("Failed to load portfolios.")}</div>}
               {portfolios.isSuccess && !(portfolios.data || []).length && (
                 <div className="rounded-md border border-dashed border-terminal-border/60 p-3 text-terminal-muted">
-                  No portfolio definitions yet. Create one with the New Portfolio form to backtest a universe and construction policy.
+                  {t("No portfolio definitions yet. Create one with the New Portfolio form to backtest a universe and construction policy.")}
                 </div>
               )}
               {(portfolios.data || []).map((portfolio) => (
@@ -187,7 +189,7 @@ export function PortfolioLabPage() {
                       <div className="text-terminal-muted">{portfolio.weighting_method} | {portfolio.rebalance_frequency}</div>
                     </div>
                     <Link className="rounded-sm border border-terminal-accent px-2 py-1 text-terminal-accent transition-colors hover:bg-terminal-accent/10" to={`/equity/portfolio/lab/portfolios/${portfolio.id}`}>
-                      Open
+                      {t("Open")}
                     </Link>
                   </div>
                 </div>
@@ -195,41 +197,41 @@ export function PortfolioLabPage() {
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="New Portfolio" subtitle="Universe + constraints + benchmark">
+          <TerminalPanel title={t("New Portfolio")} subtitle={t("Universe + constraints + benchmark")}>
             <form onSubmit={onCreate} className="space-y-2 text-xs">
-              <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-              <textarea className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
-              <textarea className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Tickers comma-separated" value={tickers} onChange={(e) => setTickers(e.target.value)} />
-              <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Benchmark" value={benchmark} onChange={(e) => setBenchmark(e.target.value)} />
+              <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder={t("Name")} value={name} onChange={(e) => setName(e.target.value)} />
+              <textarea className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder={t("Description")} value={description} onChange={(e) => setDescription(e.target.value)} />
+              <textarea className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder={t("Tickers comma-separated")} value={tickers} onChange={(e) => setTickers(e.target.value)} />
+              <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder={t("Benchmark")} value={benchmark} onChange={(e) => setBenchmark(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
                 <input type="date" className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                 <input type="date" className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={rebalanceFrequency} onChange={(e) => setRebalanceFrequency(e.target.value as RebalanceFrequency)}>
-                  <option value="DAILY">DAILY</option>
-                  <option value="WEEKLY">WEEKLY</option>
-                  <option value="MONTHLY">MONTHLY</option>
+                  <option value="DAILY">{t("DAILY")}</option>
+                  <option value="WEEKLY">{t("WEEKLY")}</option>
+                  <option value="MONTHLY">{t("MONTHLY")}</option>
                 </select>
                 <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={weightingMethod} onChange={(e) => setWeightingMethod(e.target.value as WeightingMethod)}>
-                  <option value="EQUAL">EQUAL</option>
-                  <option value="VOL_TARGET">VOL_TARGET</option>
-                  <option value="RISK_PARITY">RISK_PARITY</option>
+                  <option value="EQUAL">{t("EQUAL")}</option>
+                  <option value="VOL_TARGET">{t("VOL_TARGET")}</option>
+                  <option value="RISK_PARITY">{t("RISK_PARITY")}</option>
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <label>
-                  Max Weight
+                  {t("Max Weight")}
                   <input type="number" min={0.05} max={1} step={0.01} className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={maxWeight} onChange={(e) => setMaxWeight(Number(e.target.value))} />
                 </label>
                 <label>
-                  Cash Buffer
+                  {t("Cash Buffer")}
                   <input type="number" min={0} max={0.9} step={0.01} className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={cashBuffer} onChange={(e) => setCashBuffer(Number(e.target.value))} />
                 </label>
               </div>
-              <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Tags" value={tags} onChange={(e) => setTags(e.target.value)} />
+              <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder={t("Tags")} value={tags} onChange={(e) => setTags(e.target.value)} />
               <TerminalButton type="submit" size="md" variant="accent" loading={createMutation.isPending}>
-                {createMutation.isPending ? "Saving..." : "Create Portfolio"}
+                {createMutation.isPending ? t("Saving...") : t("Create Portfolio")}
               </TerminalButton>
               {createMessage && (
                 <div className={`rounded border px-2 py-1 ${createMutation.isError ? "border-terminal-neg/60 text-terminal-neg" : "border-terminal-pos/60 text-terminal-pos"}`}>
@@ -240,30 +242,30 @@ export function PortfolioLabPage() {
           </TerminalPanel>
         </div>
 
-        <TerminalPanel title="Portfolio Leaderboard" subtitle={`${leaderboardMarket} market / sortable construction quality`}>
+        <TerminalPanel title={t("Portfolio Leaderboard")} subtitle={t("{market} market / sortable construction quality", { market: t(leaderboardMarket) })}>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex gap-1">
               {(["India", "US"] as const).map((marketOpt) => (
                 <TerminalButton key={marketOpt} type="button" size="sm" variant={leaderboardMarket === marketOpt ? "accent" : "default"} onClick={() => setLeaderboardMarket(marketOpt)}>
-                  {marketOpt}
+                  {t(marketOpt)}
                 </TerminalButton>
               ))}
             </div>
             <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={leaderboardSort} onChange={(event) => setLeaderboardSort(event.target.value as LeaderboardSortKey)}>
-              <option value="sharpe">Sharpe</option>
-              <option value="cagr">CAGR</option>
-              <option value="max_drawdown">Max drawdown</option>
-              <option value="turnover">Turnover</option>
-              <option value="stability">Stability</option>
-              <option value="recency">Recency</option>
-              <option value="governance">Governance</option>
+              <option value="sharpe">{t("Sharpe")}</option>
+              <option value="cagr">{t("CAGR")}</option>
+              <option value="max_drawdown">{t("Max drawdown")}</option>
+              <option value="turnover">{t("Turnover")}</option>
+              <option value="stability">{t("Stability")}</option>
+              <option value="recency">{t("Recency")}</option>
+              <option value="governance">{t("Governance")}</option>
             </select>
           </div>
           <div className="overflow-auto">
             <table className="min-w-full text-[11px]">
               <thead>
                 <tr className="border-b border-terminal-border/50 text-terminal-muted">
-                  {["Run", "Portfolio", "Market", "Sharpe", "CAGR", "MaxDD", "Turnover", "Stability", "Recency", "Governance"].map((header) => <th key={header} className="px-2 py-1 text-left">{header}</th>)}
+                  {["Run", "Portfolio", "Market", "Sharpe", "CAGR", "MaxDD", "Turnover", "Stability", "Recency", "Governance"].map((header) => <th key={header} className="px-2 py-1 text-left">{t(header)}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -283,7 +285,7 @@ export function PortfolioLabPage() {
                 ))}
               </tbody>
             </table>
-            {!sortedLeaderboard.length && <div className="p-3 text-xs text-terminal-muted">{leaderboardQuery.isLoading ? "Loading leaderboard..." : "No leaderboard rows."}</div>}
+            {!sortedLeaderboard.length && <div className="p-3 text-xs text-terminal-muted">{leaderboardQuery.isLoading ? t("Loading leaderboard...") : t("No leaderboard rows.")}</div>}
           </div>
         </TerminalPanel>
       </main>

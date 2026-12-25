@@ -7,6 +7,7 @@ import { TerminalBadge } from "../../../components/terminal/TerminalBadge";
 import { TerminalButton } from "../../../components/terminal/TerminalButton";
 import { TerminalInput } from "../../../components/terminal/TerminalInput";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 import { useStockStore } from "../../../store/stockStore";
 
 type Preset = {
@@ -115,6 +116,7 @@ function getRowPrice(row: Record<string, unknown>): number {
 }
 
 export function MultiMarketScanPanel() {
+  const t = useT();
   const navigate = useNavigate();
   const setTicker = useStockStore((state) => state.setTicker);
   const [markets, setMarkets] = useState<string[]>(["NSE", "NYSE", "NASDAQ"]);
@@ -179,7 +181,7 @@ export function MultiMarketScanPanel() {
       const nextRows = payload.rows || [];
       setRows(nextRows);
       setSelectedSymbol(nextRows.length ? getRowSymbol(nextRows[0]) : "");
-      setScanMessage(`Loaded ${nextRows.length} scan results`);
+      setScanMessage(t("Loaded {count} scan results", { count: nextRows.length }));
     } finally {
       setLoading(false);
     }
@@ -189,9 +191,9 @@ export function MultiMarketScanPanel() {
     if (!symbol) return;
     try {
       await addWatchlistItem({ watchlist_name: "Default", ticker: symbol });
-      setScanMessage(`${symbol} added to watchlist`);
+      setScanMessage(t("{ticker} added to watchlist", { ticker: symbol }));
     } catch (error) {
-      setScanMessage(error instanceof Error ? error.message : "Failed to add to watchlist");
+      setScanMessage(error instanceof Error ? error.message : t("Failed to add to watchlist"));
     }
   };
 
@@ -201,7 +203,7 @@ export function MultiMarketScanPanel() {
       const portfolios = await fetchPortfolios();
       const target = portfolios[0];
       if (!target) {
-        setScanMessage("No portfolio available for quick add");
+        setScanMessage(t("No portfolio available for quick add"));
         return;
       }
       const safeCost = Number.isFinite(Number(costHint)) && Number(costHint) > 0 ? Number(costHint) : 1;
@@ -212,9 +214,9 @@ export function MultiMarketScanPanel() {
         purchase_date: new Date().toISOString().slice(0, 10),
         notes: "Added from Screener context menu",
       });
-      setScanMessage(`${symbol} added to portfolio ${target.name}`);
+      setScanMessage(t("{symbol} added to portfolio {name}", { symbol, name: target.name }));
     } catch (error) {
-      setScanMessage(error instanceof Error ? error.message : "Failed to add to portfolio");
+      setScanMessage(error instanceof Error ? error.message : t("Failed to add to portfolio"));
     }
   };
 
@@ -231,13 +233,13 @@ export function MultiMarketScanPanel() {
       selectedSymbol,
     };
     localStorage.setItem(SCAN_TEMPLATE_STORAGE_KEY, JSON.stringify(payload));
-    setScanMessage("Saved full scan setup");
+    setScanMessage(t("Saved full scan setup"));
   };
 
   const loadTemplate = () => {
     const raw = localStorage.getItem(SCAN_TEMPLATE_STORAGE_KEY);
     if (!raw) {
-      setScanMessage("No saved scan setup found");
+      setScanMessage(t("No saved scan setup found"));
       return;
     }
     try {
@@ -251,9 +253,9 @@ export function MultiMarketScanPanel() {
       setFormula(parsed.formula || "PE < 15 AND (ROE > 20 OR ROIC > 15) AND DividendYield > 2");
       setRows(Array.isArray(parsed.rows) ? parsed.rows : []);
       setSelectedSymbol(parsed.selectedSymbol || "");
-      setScanMessage("Loaded saved scan setup");
+      setScanMessage(t("Loaded saved scan setup"));
     } catch {
-      setScanMessage("Saved scan setup is invalid");
+      setScanMessage(t("Saved scan setup is invalid"));
     }
   };
 
@@ -270,7 +272,7 @@ export function MultiMarketScanPanel() {
   };
 
   return (
-    <TerminalPanel title="Multi-Market EQS Scan" subtitle="NSE + NYSE + NASDAQ / custom formula mode">
+    <TerminalPanel title={t("Multi-Market EQS Scan")} subtitle={t("NSE + NYSE + NASDAQ / custom formula mode")}>
       <div className="grid gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {["NSE", "NYSE", "NASDAQ"].map((m) => (
@@ -289,36 +291,36 @@ export function MultiMarketScanPanel() {
             value={limit}
             onChange={(e) => setLimit(Math.max(20, Math.min(500, Number(e.target.value) || 100)))}
             className="w-20"
-            aria-label="Result limit"
+            aria-label={t("Result limit")}
           />
           <TerminalButton variant="accent" onClick={() => void runScan()}>
-            {loading ? "Scanning..." : "Run Scan"}
+            {loading ? t("Scanning...") : t("Run Scan")}
           </TerminalButton>
-          <TerminalButton variant="default" onClick={loadTemplate}>Load Setup</TerminalButton>
-          <TerminalButton variant="default" onClick={saveTemplate}>Save Setup</TerminalButton>
+          <TerminalButton variant="default" onClick={loadTemplate}>{t("Load Setup")}</TerminalButton>
+          <TerminalButton variant="default" onClick={saveTemplate}>{t("Save Setup")}</TerminalButton>
         </div>
 
         <div className="grid gap-2 md:grid-cols-3">
-          <TerminalInput value={marketCapMin} onChange={(e) => setMarketCapMin(e.target.value)} placeholder="Min Market Cap" />
-          <TerminalInput value={peMax} onChange={(e) => setPeMax(e.target.value)} placeholder="Max P/E" />
-          <TerminalInput value={sectorCsv} onChange={(e) => setSectorCsv(e.target.value)} placeholder="Sectors comma-separated" />
+          <TerminalInput value={marketCapMin} onChange={(e) => setMarketCapMin(e.target.value)} placeholder={t("Min Market Cap")} />
+          <TerminalInput value={peMax} onChange={(e) => setPeMax(e.target.value)} placeholder={t("Max P/E")} />
+          <TerminalInput value={sectorCsv} onChange={(e) => setSectorCsv(e.target.value)} placeholder={t("Sectors comma-separated")} />
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
           {PRESETS.map((preset) => (
             <TerminalButton key={preset.id} variant="default" onClick={() => void runScan(preset)}>
-              {preset.label}
+              {t(preset.label)}
             </TerminalButton>
           ))}
           <label className="ml-2 inline-flex items-center gap-1 text-xs text-terminal-muted">
             <input type="checkbox" checked={formulaMode} onChange={(e) => setFormulaMode(e.target.checked)} />
-            Formula mode
+            {t("Formula mode")}
           </label>
         </div>
 
         {formulaMode ? (
           <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-            <div className="mb-1 text-[11px] text-terminal-muted">Custom formula</div>
+            <div className="mb-1 text-[11px] text-terminal-muted">{t("Custom formula")}</div>
             <textarea
               value={formula}
               onChange={(e) => setFormula(e.target.value)}
@@ -331,18 +333,18 @@ export function MultiMarketScanPanel() {
         {selectedSymbol ? (
           <div className="flex flex-wrap items-center gap-2 rounded border border-terminal-border bg-terminal-bg px-2 py-2 text-xs">
             <TerminalBadge variant="accent">{selectedSymbol}</TerminalBadge>
-            <TerminalButton size="sm" variant="accent" onClick={() => openChart(selectedSymbol)}>Open Chart</TerminalButton>
-            <TerminalButton size="sm" variant="default" onClick={() => openSecurity(selectedSymbol, "overview")}>Security Hub</TerminalButton>
-            <TerminalButton size="sm" variant="default" onClick={() => openSecurity(selectedSymbol, "news")}>News</TerminalButton>
-            <TerminalButton size="sm" variant="default" onClick={() => void onAddToWatchlist(selectedSymbol)}>Add Watchlist</TerminalButton>
-            <TerminalButton size="sm" variant="default" onClick={() => void onAddToPortfolio(selectedSymbol)}>Add Portfolio</TerminalButton>
+            <TerminalButton size="sm" variant="accent" onClick={() => openChart(selectedSymbol)}>{t("Open Chart")}</TerminalButton>
+            <TerminalButton size="sm" variant="default" onClick={() => openSecurity(selectedSymbol, "overview")}>{t("Security Hub")}</TerminalButton>
+            <TerminalButton size="sm" variant="default" onClick={() => openSecurity(selectedSymbol, "news")}>{t("News")}</TerminalButton>
+            <TerminalButton size="sm" variant="default" onClick={() => void onAddToWatchlist(selectedSymbol)}>{t("Add Watchlist")}</TerminalButton>
+            <TerminalButton size="sm" variant="default" onClick={() => void onAddToPortfolio(selectedSymbol)}>{t("Add Portfolio")}</TerminalButton>
           </div>
         ) : null}
 
         <div className="flex items-center justify-between text-xs text-terminal-muted">
           <div className="inline-flex items-center gap-2">
-            <TerminalBadge variant="neutral">{rows.length} results</TerminalBadge>
-            <span>{markets.join(" / ")} scan board</span>
+            <TerminalBadge variant="neutral">{t("{count} results", { count: rows.length })}</TerminalBadge>
+            <span>{t("{markets} scan board", { markets: markets.join(" / ") })}</span>
           </div>
           <TerminalButton
             variant="default"
@@ -353,7 +355,7 @@ export function MultiMarketScanPanel() {
               }
             }}
           >
-            Add Top 25 to Watchlist
+            {t("Add Top 25 to Watchlist")}
           </TerminalButton>
         </div>
 
@@ -365,12 +367,12 @@ export function MultiMarketScanPanel() {
           rowKey={(row, idx) => String(row.symbol || row.ticker || idx)}
           height={360}
           columns={[
-            { key: "symbol", title: "Symbol", type: "text", frozen: true, width: 110, sortable: true, getValue: (r) => r.symbol || r.ticker },
-            { key: "company_name", title: "Company", type: "text", width: 220, sortable: true, getValue: (r) => r.company_name || r.name },
-            { key: "exchange", title: "Mkt", type: "text", width: 80, sortable: true, getValue: (r) => r.exchange || r.market },
-            { key: "market_cap", title: "Mkt Cap", type: "large-number", align: "right", sortable: true, getValue: (r) => r.market_cap || r.mcap },
-            { key: "pe_ratio", title: "P/E", type: "number", align: "right", sortable: true, getValue: (r) => r.pe_ratio || r.pe },
-            { key: "roe", title: "ROE", type: "percent", align: "right", sortable: true, getValue: (r) => r.roe || r.roe_pct },
+            { key: "symbol", title: t("Symbol"), type: "text", frozen: true, width: 110, sortable: true, getValue: (r) => r.symbol || r.ticker },
+            { key: "company_name", title: t("Company"), type: "text", width: 220, sortable: true, getValue: (r) => r.company_name || r.name },
+            { key: "exchange", title: t("Mkt"), type: "text", width: 80, sortable: true, getValue: (r) => r.exchange || r.market },
+            { key: "market_cap", title: t("Mkt Cap"), type: "large-number", align: "right", sortable: true, getValue: (r) => r.market_cap || r.mcap },
+            { key: "pe_ratio", title: t("P/E"), type: "number", align: "right", sortable: true, getValue: (r) => r.pe_ratio || r.pe },
+            { key: "roe", title: t("ROE"), type: "percent", align: "right", sortable: true, getValue: (r) => r.roe || r.roe_pct },
             { key: "price_change_3m", title: "3M %", type: "percent", align: "right", sortable: true, getValue: (r) => r.price_change_3m || r.returns_3m },
             { key: "sparkline", title: "1M", type: "sparkline", width: 96, getValue: (r) => (Array.isArray(r.sparkline) ? r.sparkline : []) },
           ]}

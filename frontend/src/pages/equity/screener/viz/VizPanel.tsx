@@ -1,3 +1,4 @@
+import { useT } from "../../../../i18n";
 import type { ScreenerView } from "../ScreenerContext";
 import { DistributionHistogram } from "./DistributionHistogram";
 import { RadarScorecard } from "./RadarScorecard";
@@ -48,35 +49,36 @@ function buildRadar(rows: Array<Record<string, unknown>>) {
 }
 
 export function VizPanel({ vizData, view = "charts", rows = [] }: VizPanelProps) {
+  const t = useT();
   const scatterData = ((vizData.scatter_pe_roe as { data?: Array<Record<string, unknown>> } | undefined)?.data || []) as Array<Record<string, unknown>>;
   const treemapData = ((vizData.sector_treemap as { data?: Array<Record<string, unknown>> } | undefined)?.data || []) as Array<Record<string, unknown>>;
   const bins = ((vizData.roe_histogram as { bins?: number[] } | undefined)?.bins || []) as number[];
   const counts = ((vizData.roe_histogram as { counts?: number[] } | undefined)?.counts || []) as number[];
   const histogramData = bins.map((bin, idx) => ({ bin, count: counts[idx] || 0 }));
 
-  const radarData = buildRadar(rows);
+  const radarData = buildRadar(rows).map((point) => ({ ...point, axis: t(point.axis) }));
 
   const radarCard = (
     <div className="screener-card p-2">
-      <div className="mb-1 text-xs text-terminal-muted">Radar Scorecard ({rows.length} stocks avg)</div>
+      <div className="mb-1 text-xs text-terminal-muted">{t("Radar Scorecard ({count} stocks avg)", { count: rows.length })}</div>
       <RadarScorecard data={radarData} />
     </div>
   );
   const scatterCard = (
     <div className="screener-card p-2">
-      <div className="mb-1 text-xs text-terminal-muted">Scatter PE vs ROE</div>
+      <div className="mb-1 text-xs text-terminal-muted">{t("Scatter PE vs ROE")}</div>
       <ScatterPlot data={scatterData} x="x" y="y" z="size" />
     </div>
   );
   const treemapCard = (
     <div className="screener-card p-2">
-      <div className="mb-1 text-xs text-terminal-muted">Sector Treemap</div>
+      <div className="mb-1 text-xs text-terminal-muted">{t("Sector Treemap")}</div>
       <SectorTreemap data={treemapData} />
     </div>
   );
   const histogramCard = (
     <div className="screener-card p-2">
-      <div className="mb-1 text-xs text-terminal-muted">ROE Distribution</div>
+      <div className="mb-1 text-xs text-terminal-muted">{t("ROE Distribution")}</div>
       <DistributionHistogram data={histogramData} />
     </div>
   );

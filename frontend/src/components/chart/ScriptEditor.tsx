@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { SparklineCell } from "../home/SparklineCell";
+import { useT } from "../../i18n";
 
 export type OpenScriptCompileError = { message: string; line?: number | null; col?: number | null };
 export type OpenScriptOutput = {
@@ -125,10 +126,13 @@ function numericSeries(series: OpenScriptOutput["series"]): number[] {
   return series.map((value) => (typeof value === "number" && Number.isFinite(value) ? value : null)).filter((value): value is number => value !== null);
 }
 
-function compileSummary(result: OpenScriptCompileResult | null): string {
-  if (!result) return "No compile result yet.";
-  if (!result.success) return result.errors.length ? `${result.errors.length} error(s) found.` : "Compilation failed.";
-  return `${result.outputs.length} output(s) ready.`;
+function compileSummary(
+  result: OpenScriptCompileResult | null,
+  t: (text: string, vars?: Record<string, string | number>) => string,
+): string {
+  if (!result) return t("No compile result yet.");
+  if (!result.success) return result.errors.length ? t("{count} error(s) found.", { count: result.errors.length }) : t("Compilation failed.");
+  return t("{count} output(s) ready.", { count: result.outputs.length });
 }
 
 export function ScriptEditor({
@@ -153,6 +157,7 @@ export function ScriptEditor({
   onClose,
   onIndicatorOutput,
 }: ScriptEditorProps) {
+  const t = useT();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const previewRef = useRef<HTMLPreElement | null>(null);
   const [tab, setTab] = useState<"errors" | "output">("errors");
@@ -180,7 +185,7 @@ export function ScriptEditor({
     return filtered.length ? filtered : BUILTIN_SUGGESTIONS;
   }, [token]);
   const errors = compileResult?.errors ?? [];
-  const compileText = useMemo(() => compileSummary(compileResult), [compileResult]);
+  const compileText = useMemo(() => compileSummary(compileResult, t), [compileResult, t]);
   const activeLine = source.slice(0, cursor).split("\n").length;
   const offsets = useMemo(() => lineOffsets(source), [source]);
 
@@ -251,63 +256,63 @@ export function ScriptEditor({
     <div className="flex h-full min-h-0 flex-col bg-terminal-panel text-terminal-text">
       <div className="flex items-center justify-between gap-2 border-b border-terminal-border px-3 py-2">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-terminal-accent">OpenScript Editor</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-terminal-accent">{t("OpenScript Editor")}</div>
           <div className="truncate text-[10px] text-terminal-muted">
-            {selectedScriptId ? title : "Draft"} | {chartSymbol || "No symbol"} | {chartMarket || "MKT"} | {dirty ? "Unsaved" : "Saved"}
+            {selectedScriptId ? title : t("Draft")} | {chartSymbol || t("No symbol")} | {chartMarket || "MKT"} | {dirty ? t("Unsaved") : t("Saved")}
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted" onClick={onClose}>Close</button>
-          <button type="button" className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted disabled:opacity-50" onClick={onSave} disabled={saving}>{saving ? "Saving..." : "Save"}</button>
-          <button type="button" className="rounded border border-terminal-accent bg-terminal-accent/15 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-accent disabled:opacity-50" onClick={onRun} disabled={running}>{running ? "Running..." : "Run"}</button>
+          <button type="button" className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted" onClick={onClose}>{t("Close")}</button>
+          <button type="button" className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted disabled:opacity-50" onClick={onSave} disabled={saving}>{saving ? t("Saving...") : t("Save")}</button>
+          <button type="button" className="rounded border border-terminal-accent bg-terminal-accent/15 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-accent disabled:opacity-50" onClick={onRun} disabled={running}>{running ? t("Running...") : t("Run")}</button>
         </div>
       </div>
 
       <div className="grid min-h-0 flex-1 gap-0 lg:grid-cols-[minmax(240px,300px)_minmax(0,1fr)]">
         <div className="flex min-h-0 flex-col border-r border-terminal-border bg-terminal-bg/70 px-3 py-3">
           <label className="block text-[11px] uppercase tracking-[0.14em] text-terminal-muted">
-            Name
+            {t("Name")}
             <input value={title} onChange={(event) => onTitleChange(event.target.value)} className="mt-1 w-full rounded border border-terminal-border bg-terminal-panel px-2 py-1 text-xs text-terminal-text outline-none focus:border-terminal-accent" />
           </label>
           <label className="mt-3 block text-[11px] uppercase tracking-[0.14em] text-terminal-muted">
-            Description
+            {t("Description")}
             <textarea value={description} onChange={(event) => onDescriptionChange(event.target.value)} className="mt-1 h-20 w-full resize-none rounded border border-terminal-border bg-terminal-panel px-2 py-1 text-xs text-terminal-text outline-none focus:border-terminal-accent" />
           </label>
           <label className="mt-3 flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-terminal-muted">
             <input type="checkbox" checked={isPublic} onChange={(event) => onPublicChange(event.target.checked)} className="h-3.5 w-3.5 rounded border-terminal-border bg-terminal-panel text-terminal-accent" />
-            Public script
+            {t("Public script")}
           </label>
 
           <div className="mt-4 rounded border border-terminal-border bg-terminal-panel/60 p-2 text-[11px]">
-            <div className="uppercase tracking-[0.16em] text-terminal-muted">Context</div>
-            <div className="mt-1 text-terminal-text">{chartSymbol || "No active symbol"}</div>
-            <div className="text-terminal-muted">{chartMarket || "Unknown market"}</div>
+            <div className="uppercase tracking-[0.16em] text-terminal-muted">{t("Context")}</div>
+            <div className="mt-1 text-terminal-text">{chartSymbol || t("No active symbol")}</div>
+            <div className="text-terminal-muted">{chartMarket || t("Unknown market")}</div>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
             {SNIPPETS.map((snippet) => (
               <button key={snippet.label} type="button" className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.12em] text-terminal-muted" onClick={() => insertText(`${snippet.value}\n`)}>
-                {snippet.label}
+                {t(snippet.label)}
               </button>
             ))}
           </div>
 
           <div className="mt-4 min-h-0 flex-1 rounded border border-terminal-border bg-terminal-panel/50 p-2 text-[11px]">
             <div className="flex items-center justify-between uppercase tracking-[0.16em] text-terminal-muted">
-              <span>Compiler</span>
-              <span>{compileResult?.success ? "Ready" : "Diagnostics"}</span>
+              <span>{t("Compiler")}</span>
+              <span>{compileResult?.success ? t("Ready") : t("Diagnostics")}</span>
             </div>
             <div className="mt-2 text-terminal-text">{compileText}</div>
-            <div className="mt-2 text-terminal-muted">Cursor token: {token || "-"}</div>
+            <div className="mt-2 text-terminal-muted">{t("Cursor token: {token}", { token: token || "-" })}</div>
             <div className="mt-2 rounded border border-terminal-border/70 bg-terminal-bg/60 p-2 text-terminal-muted">
               {suggestion ? (
                 <>
                   <div className="text-terminal-accent">{suggestion[0]}</div>
-                  <div>{suggestion[2]}</div>
+                  <div>{t(suggestion[2])}</div>
                   <div className="mt-1 text-terminal-text">{suggestion[1]}</div>
                 </>
               ) : (
-                <div>Type a builtin to see hints.</div>
+                <div>{t("Type a builtin to see hints.")}</div>
               )}
             </div>
           </div>
@@ -352,7 +357,7 @@ export function ScriptEditor({
 
             {showCompletions && completionItems.length ? (
               <div className="absolute right-3 top-3 z-20 w-64 rounded border border-terminal-accent/50 bg-terminal-panel/95 p-2 shadow-xl">
-                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">Autocomplete</div>
+                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">{t("Autocomplete")}</div>
                 <div className="mt-2 space-y-1">
                   {completionItems.map((item, index) => (
                     <button
@@ -369,7 +374,7 @@ export function ScriptEditor({
                         <span className="font-semibold">{item[0]}</span>
                         <span className="text-[10px] text-terminal-muted">{item[1]}</span>
                       </div>
-                      <div className="text-[10px] text-terminal-muted">{item[2]}</div>
+                      <div className="text-[10px] text-terminal-muted">{t(item[2])}</div>
                     </button>
                   ))}
                 </div>
@@ -379,9 +384,9 @@ export function ScriptEditor({
 
           <div className="border-t border-terminal-border bg-terminal-panel">
             <div className="flex items-center gap-2 border-b border-terminal-border/70 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-terminal-muted">
-              <button type="button" className={`rounded px-2 py-1 ${tab === "errors" ? "bg-terminal-accent/15 text-terminal-accent" : ""}`} onClick={() => setTab("errors")}>Errors ({errors.length})</button>
-              <button type="button" className={`rounded px-2 py-1 ${tab === "output" ? "bg-terminal-accent/15 text-terminal-accent" : ""}`} onClick={() => setTab("output")}>Output ({runResult?.outputs.length ?? 0})</button>
-              <div className="ml-auto truncate text-terminal-muted">{selectedScriptId ? runResult?.script_name ?? title : "Draft editor"}</div>
+              <button type="button" className={`rounded px-2 py-1 ${tab === "errors" ? "bg-terminal-accent/15 text-terminal-accent" : ""}`} onClick={() => setTab("errors")}>{t("Errors ({count})", { count: errors.length })}</button>
+              <button type="button" className={`rounded px-2 py-1 ${tab === "output" ? "bg-terminal-accent/15 text-terminal-accent" : ""}`} onClick={() => setTab("output")}>{t("Output ({count})", { count: runResult?.outputs.length ?? 0 })}</button>
+              <div className="ml-auto truncate text-terminal-muted">{selectedScriptId ? runResult?.script_name ?? title : t("Draft editor")}</div>
             </div>
 
             {tab === "errors" ? (
@@ -398,7 +403,7 @@ export function ScriptEditor({
                     ))}
                   </div>
                 ) : (
-                  <div className="text-terminal-muted">{compileResult?.success ? "No compile errors." : "Compile the script to see diagnostics."}</div>
+                  <div className="text-terminal-muted">{compileResult?.success ? t("No compile errors.") : t("Compile the script to see diagnostics.")}</div>
                 )}
               </div>
             ) : (
@@ -412,24 +417,24 @@ export function ScriptEditor({
                           <div className="flex items-center justify-between gap-2">
                             <div>
                               <div className="font-semibold text-terminal-accent">{output.title || output.kind.toUpperCase()}</div>
-                              <div className="text-terminal-muted">{output.kind} | {output.series.length} row(s)</div>
+                              <div className="text-terminal-muted">{output.kind} | {t("{count} row(s)", { count: output.series.length })}</div>
                             </div>
                             {output.message ? <div className="text-terminal-muted">{output.message}</div> : null}
                           </div>
                           {values.length ? (
                             <div className="mt-2">
-                              <SparklineCell points={values} width={220} height={48} color={output.color || "var(--ot-color-accent-primary)"} areaColor="var(--ot-color-feedback-info-soft)" className="rounded border border-terminal-border/60 bg-terminal-panel" ariaLabel={`${output.kind} preview`} showTooltip />
+                              <SparklineCell points={values} width={220} height={48} color={output.color || "var(--ot-color-accent-primary)"} areaColor="var(--ot-color-feedback-info-soft)" className="rounded border border-terminal-border/60 bg-terminal-panel" ariaLabel={t("{kind} preview", { kind: output.kind })} showTooltip />
                             </div>
                           ) : (
-                            <div className="mt-2 text-terminal-muted">No numeric preview available.</div>
+                            <div className="mt-2 text-terminal-muted">{t("No numeric preview available.")}</div>
                           )}
                         </div>
                       );
                     })}
-                    <div className="text-terminal-muted">Preview rows: {runResult.row_count}</div>
+                    <div className="text-terminal-muted">{t("Preview rows: {count}", { count: runResult.row_count })}</div>
                   </div>
                 ) : (
-                  <div className="text-terminal-muted">Run the script to populate the preview panel.</div>
+                  <div className="text-terminal-muted">{t("Run the script to populate the preview panel.")}</div>
                 )}
               </div>
             )}

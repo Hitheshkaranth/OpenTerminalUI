@@ -13,6 +13,7 @@ import {
   type LaunchpadPanelConfig,
   type LaunchpadPanelType,
 } from "../components/layout/LaunchpadContext";
+import { useT } from "../i18n";
 
 const PANEL_RENDERERS = PANEL_REGISTRY;
 
@@ -79,6 +80,7 @@ function normalizeSymbol(value: string | null): string | null {
 }
 
 export function LaunchpadPopoutPage() {
+  const t = useT();
   const [search] = useSearchParams();
   const type = toPanelType(search.get("type"));
   const linked = search.get("linked") !== "0";
@@ -161,8 +163,8 @@ export function LaunchpadPopoutPage() {
     <div className="h-screen overflow-hidden bg-terminal-bg p-2 text-terminal-text">
       <div className="mb-2 flex items-center justify-between rounded border border-terminal-border bg-terminal-panel px-2 py-1">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="ot-type-label truncate text-terminal-accent">{panel.title}</div>
-          {linked ? <div className="rounded border border-terminal-border px-1 text-[10px] text-terminal-muted">{linkGroup}</div> : null}
+          <div className="ot-type-label truncate text-terminal-accent">{search.get("title") ? panel.title : t("{type} Panel", { type: type.toUpperCase() })}</div>
+          {linked ? <div className="rounded border border-terminal-border px-1 text-[10px] text-terminal-muted">{t(linkGroup)}</div> : null}
           {panelSymbol ? <div className="rounded border border-terminal-border px-1 text-[10px] text-terminal-muted">{panelSymbol}</div> : null}
         </div>
         <button
@@ -170,11 +172,11 @@ export function LaunchpadPopoutPage() {
           className="rounded border border-terminal-border px-2 py-0.5 text-[11px] text-terminal-muted hover:text-terminal-text"
           onClick={handleClose}
         >
-          Close
+          {t("Close")}
         </button>
       </div>
       <div className="h-[calc(100%-40px)] rounded border border-terminal-border bg-terminal-panel">
-        <Suspense fallback={<div className="p-2 text-xs text-terminal-muted">Loading panel...</div>}>
+        <Suspense fallback={<div className="p-2 text-xs text-terminal-muted">{t("Loading panel...")}</div>}>
           <Panel panel={panel} />
         </Suspense>
       </div>

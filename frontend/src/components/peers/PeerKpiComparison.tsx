@@ -15,6 +15,7 @@ import { TerminalButton } from "../terminal/TerminalButton";
 import { TerminalInput } from "../terminal/TerminalInput";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { TerminalTooltip } from "../terminal/TerminalTooltip";
+import { useT } from "../../i18n";
 
 export type PeerKpiComparisonProps = { symbol: string; market?: string };
 
@@ -66,6 +67,7 @@ function KpiCell({ value, unit, period, citation, best }: {
   citation: Citation | null | undefined;
   best: boolean;
 }) {
+  const t = useT();
   if (value == null || !Number.isFinite(value)) {
     return <span className="text-terminal-muted">—</span>;
   }
@@ -75,7 +77,7 @@ function KpiCell({ value, unit, period, citation, best }: {
       <span
         data-best="true"
         className="rounded border border-terminal-pos/60 bg-terminal-pos/10 px-1 ot-type-data text-[11px] text-terminal-pos"
-        title="Best in set"
+        title={t("Best in set")}
       >
         {text}{unit ? <span className="opacity-70"> {unit}</span> : null}
       </span>
@@ -108,10 +110,11 @@ function KpiMatrix({ rows, columns, bestMap }: {
   columns: string[];
   bestMap: Map<string, Set<string>>;
 }) {
+  const t = useT();
   if (!rows.length) {
     return (
       <div className="rounded-sm border border-dashed border-terminal-border bg-terminal-panel px-2.5 py-6 text-center text-terminal-muted text-[10px]">
-        No KPI coverage for these peers yet.
+        {t("No KPI coverage for these peers yet.")}
       </div>
     );
   }
@@ -120,7 +123,7 @@ function KpiMatrix({ rows, columns, bestMap }: {
       <table className="min-w-full border-collapse">
         <thead>
           <tr>
-            <th className={ROW_LABEL + " text-left uppercase tracking-wider ot-type-table-header text-[10px] text-terminal-muted"}>Metric</th>
+            <th className={ROW_LABEL + " text-left uppercase tracking-wider ot-type-table-header text-[10px] text-terminal-muted"}>{t("Metric")}</th>
             {columns.map((symbol) => (
               <th key={symbol} className={COLUMN_HEAD}>{symbol}</th>
             ))}
@@ -131,8 +134,8 @@ function KpiMatrix({ rows, columns, bestMap }: {
             <tr key={row.key} className="hover:bg-terminal-bg/60">
               <td className={ROW_LABEL}>
                 <div className="flex items-center gap-1">
-                  <span className="truncate ot-type-label text-[11px] text-terminal-text">{row.label || row.key}</span>
-                  <TerminalTooltip content={directionTitle(row.higher_is_better)}>
+                  <span className="truncate ot-type-label text-[11px] text-terminal-text">{t(row.label || row.key)}</span>
+                  <TerminalTooltip content={t(directionTitle(row.higher_is_better))}>
                     <span className={`shrink-0 text-[9px] ${directionText(row.higher_is_better)}`}>{directionGlyph(row.higher_is_better)}</span>
                   </TerminalTooltip>
                 </div>
@@ -165,6 +168,7 @@ function HasWarnings({ warnings }: { warnings: string[] }) {
 }
 
 export function PeerKpiComparison({ symbol, market }: PeerKpiComparisonProps) {
+  const t = useT();
   const [peersInput, setPeersInput] = useState("");
   const [peersArg, setPeersArg] = useState<string[] | undefined>(undefined);
 
@@ -183,20 +187,20 @@ export function PeerKpiComparison({ symbol, market }: PeerKpiComparisonProps) {
 
   if (isLoading && !table) {
     return (
-      <TerminalPanel title="Peer KPI comparison" subtitle="Loading…">
-        <div className="px-2.5 py-6 text-terminal-muted text-[11px]">Comparing operational KPIs…</div>
+      <TerminalPanel title={t("Peer KPI comparison")} subtitle={t("Loading…")}>
+        <div className="px-2.5 py-6 text-terminal-muted text-[11px]">{t("Comparing operational KPIs…")}</div>
       </TerminalPanel>
     );
   }
 
   if (isError || !table) {
     return (
-      <TerminalPanel title="Peer KPI comparison" subtitle="Error">
+      <TerminalPanel title={t("Peer KPI comparison")} subtitle={t("Error")}>
         <div className="flex flex-col items-start gap-3 px-2.5 py-6">
           <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-3 py-2 ot-type-ui text-[11px] text-terminal-neg">
-            {error instanceof Error ? error.message : "Failed to load peer KPI comparison."}
+            {error instanceof Error ? error.message : t("Failed to load peer KPI comparison.")}
           </div>
-          <TerminalButton size="sm" onClick={() => refetch()}>Retry</TerminalButton>
+          <TerminalButton size="sm" onClick={() => refetch()}>{t("Retry")}</TerminalButton>
         </div>
       </TerminalPanel>
     );
@@ -204,11 +208,11 @@ export function PeerKpiComparison({ symbol, market }: PeerKpiComparisonProps) {
 
   if (!table.rows.length && !table.financial_rows.length) {
     return (
-      <TerminalPanel title="Peer KPI comparison" subtitle="Not compared yet">
+      <TerminalPanel title={t("Peer KPI comparison")} subtitle={t("Not compared yet")}>
         <div className="flex flex-col gap-3 px-2.5 py-6">
           <HasWarnings warnings={table.warnings} />
           <div className="rounded-sm border border-dashed border-terminal-border bg-terminal-panel px-3 py-6 text-center text-terminal-muted text-[11px]">
-            No operational KPI coverage across these peers. Run the Filings Extract so KPIs can be compared.
+            {t("No operational KPI coverage across these peers. Run the Filings Extract so KPIs can be compared.")}
           </div>
         </div>
       </TerminalPanel>
@@ -216,7 +220,7 @@ export function PeerKpiComparison({ symbol, market }: PeerKpiComparisonProps) {
   }
 
   return (
-    <TerminalPanel title="Peer KPI comparison" subtitle="Operational + financial comparison">
+    <TerminalPanel title={t("Peer KPI comparison")} subtitle={t("Operational + financial comparison")}>
       <div className="flex flex-col gap-4">
         <HasWarnings warnings={table.warnings} />
 
@@ -226,31 +230,31 @@ export function PeerKpiComparison({ symbol, market }: PeerKpiComparisonProps) {
               as="input"
               size="sm"
               tone="data"
-              placeholder="Peers: RELIANCE, INFY, WIPRO (blank = suggested)"
+              placeholder={t("Peers: RELIANCE, INFY, WIPRO (blank = suggested)")}
               value={peersInput}
               onChange={(event) => setPeersInput(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") event.preventDefault();
               }}
-              aria-label="Peer symbols for comparison"
+              aria-label={t("Peer symbols for comparison")}
             />
           </div>
           {table.peers.length ? (
             <span className="shrink-0 rounded-sm border border-terminal-border bg-terminal-bg px-2 py-0.5 ot-type-label text-[10px] text-terminal-muted">
-              {table.peers.length} peers
+              {t("{count} peers", { count: table.peers.length })}
             </span>
           ) : null}
         </div>
 
         {table.peers.length ? (
-          <div className="ot-type-ui text-[10px] text-terminal-muted">Comparing against {table.symbol} → {table.peers.join(", ")}</div>
+          <div className="ot-type-ui text-[10px] text-terminal-muted">{t("Comparing against {symbol} → {peers}", { symbol: table.symbol, peers: table.peers.join(", ") })}</div>
         ) : null}
 
         {table.missing.length ? (
           <div className="flex flex-col gap-2 rounded-sm border border-terminal-border bg-terminal-panel px-2.5 py-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="ot-type-label text-[11px] uppercase tracking-wide text-terminal-muted">Missing coverage</h4>
-              <span className="ot-type-ui text-[10px] text-terminal-muted">No extracted KPIs — run Extract in the Hub</span>
+              <h4 className="ot-type-label text-[11px] uppercase tracking-wide text-terminal-muted">{t("Missing coverage")}</h4>
+              <span className="ot-type-ui text-[10px] text-terminal-muted">{t("No extracted KPIs — run Extract in the Hub")}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {table.missing.map((missing) => (
@@ -267,15 +271,15 @@ export function PeerKpiComparison({ symbol, market }: PeerKpiComparisonProps) {
         ) : null}
 
         <section className="flex flex-col gap-2">
-          <h4 className="ot-type-label text-[11px] uppercase tracking-wide text-terminal-muted">Operational KPIs</h4>
+          <h4 className="ot-type-label text-[11px] uppercase tracking-wide text-terminal-muted">{t("Operational KPIs")}</h4>
           <KpiMatrix rows={table.rows} columns={columns} bestMap={kpiBestMap} />
         </section>
 
         <section className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <h4 className="ot-type-label text-[11px] uppercase tracking-wide text-terminal-muted">Financial comparison</h4>
+            <h4 className="ot-type-label text-[11px] uppercase tracking-wide text-terminal-muted">{t("Financial comparison")}</h4>
             {table.financial_rows.length ? (
-              <TerminalBadge size="sm" variant="info">{table.financial_rows.length} metrics</TerminalBadge>
+              <TerminalBadge size="sm" variant="info">{t("{count} metrics", { count: table.financial_rows.length })}</TerminalBadge>
             ) : null}
           </div>
           <KpiMatrix rows={table.financial_rows} columns={columns} bestMap={finBestMap} />

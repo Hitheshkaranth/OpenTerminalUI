@@ -6,6 +6,7 @@ import type {
   ManagementTone,
   Stance,
 } from "../../api/filingsRag";
+import { formatDate as fmtDate } from "../../i18n/format";
 
 // Pure presentational helpers shared across the filings components.
 // Keeping them side-effect free makes the null-safe rendering rules obvious
@@ -55,7 +56,7 @@ export function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return String(value);
-  return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  return fmtDate(date, { year: "numeric", month: "short", day: "numeric" }, "en-US");
 }
 
 export function strengthPct(strength: number | null | undefined): number {

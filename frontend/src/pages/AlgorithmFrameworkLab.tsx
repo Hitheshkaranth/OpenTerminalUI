@@ -32,8 +32,10 @@ import {
   FrameworkBacktestRequest,
   ModelDef
 } from "../api/framework";
+import { useT } from "../i18n";
 
 export function AlgorithmFrameworkLab() {
+  const t = useT();
   // --- Form State ---
   const [tickers, setTickers] = useState("RELIANCE,TCS,INFY,HDFCBANK,ICICIBANK");
   const [benchmark, setBenchmark] = useState("^NSEI");
@@ -156,7 +158,7 @@ export function AlgorithmFrameworkLab() {
       <div className="grid grid-cols-2 gap-2 mt-2">
         {model.params.map(p => (
           <div key={p.key} className="flex flex-col">
-            <label className="text-[10px] text-terminal-muted uppercase">{p.label}</label>
+            <label className="text-[10px] text-terminal-muted uppercase">{t(p.label)}</label>
             <input
               type="number"
               step={p.type === "float" ? "0.01" : "1"}
@@ -174,7 +176,7 @@ export function AlgorithmFrameworkLab() {
     return (
       <div className="flex h-full items-center justify-center bg-terminal-bg text-terminal-accent">
         <Loader2 className="animate-spin mr-2" />
-        <span className="ot-type-label">INITIALIZING FRAMEWORK...</span>
+        <span className="ot-type-label">{t("INITIALIZING FRAMEWORK...")}</span>
       </div>
     );
   }
@@ -190,8 +192,8 @@ export function AlgorithmFrameworkLab() {
             <Boxes className="text-terminal-accent" size={24} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-terminal-accent uppercase tracking-wider">Algorithm Framework Lab</h1>
-            <p className="text-xs text-terminal-muted">Compose Alpha → Portfolio Construction → Risk → Execution</p>
+            <h1 className="text-xl font-bold text-terminal-accent uppercase tracking-wider">{t("Algorithm Framework Lab")}</h1>
+            <p className="text-xs text-terminal-muted">{t("Compose Alpha → Portfolio Construction → Risk → Execution")}</p>
           </div>
         </div>
 
@@ -201,24 +203,24 @@ export function AlgorithmFrameworkLab() {
           className="flex items-center gap-2 bg-terminal-accent text-terminal-bg px-4 py-2 rounded font-bold text-sm hover:bg-terminal-accent-bright disabled:opacity-50 transition-colors"
         >
           {backtestMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : <Play size={16} />}
-          RUN BACKTEST
+          {t("RUN BACKTEST")}
         </button>
       </div>
 
       {backtestMutation.isError && (
         <div className="mb-4 p-3 bg-terminal-neg/10 border border-terminal-neg/30 rounded flex items-center gap-2 text-terminal-neg text-xs">
           <AlertCircle size={14} />
-          {extractApiErrorMessage(backtestMutation.error, "Failed to run backtest")}
+          {extractApiErrorMessage(backtestMutation.error, t("Failed to run backtest"))}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1">
         {/* Left Column: Config */}
         <div className="lg:col-span-1 space-y-4">
-          <TerminalPanel title="Universe & Parameters" subtitle="Core settings">
+          <TerminalPanel title={t("Universe & Parameters")} subtitle={t("Core settings")}>
             <div className="space-y-3 p-1">
               <div className="flex flex-col">
-                <label className="text-[10px] text-terminal-muted uppercase">Universe (Tickers)</label>
+                <label className="text-[10px] text-terminal-muted uppercase">{t("Universe (Tickers)")}</label>
                 <textarea
                   className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none min-h-[60px]"
                   value={tickers}
@@ -229,7 +231,7 @@ export function AlgorithmFrameworkLab() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Benchmark</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Benchmark")}</label>
                   <input
                     className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
                     value={benchmark}
@@ -237,22 +239,22 @@ export function AlgorithmFrameworkLab() {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Rebalance</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Rebalance")}</label>
                   <select
                     className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
                     value={rebalanceFreq}
                     onChange={(e) => setRebalanceFreq(e.target.value)}
                   >
-                    <option value="W">Weekly</option>
-                    <option value="ME">Monthly (End)</option>
-                    <option value="QE">Quarterly (End)</option>
+                    <option value="W">{t("Weekly")}</option>
+                    <option value="ME">{t("Monthly (End)")}</option>
+                    <option value="QE">{t("Quarterly (End)")}</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Start Date</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Start Date")}</label>
                   <input
                     type="date"
                     className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
@@ -261,7 +263,7 @@ export function AlgorithmFrameworkLab() {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">End Date</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("End Date")}</label>
                   <input
                     type="date"
                     className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
@@ -273,7 +275,7 @@ export function AlgorithmFrameworkLab() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Initial Cash</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Initial Cash")}</label>
                   <input
                     type="number"
                     className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
@@ -282,7 +284,7 @@ export function AlgorithmFrameworkLab() {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Costs (bps)</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Costs (bps)")}</label>
                   <input
                     type="number"
                     className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
@@ -295,7 +297,7 @@ export function AlgorithmFrameworkLab() {
               <div className="flex items-center justify-between pt-2">
                 <div className="flex items-center gap-4">
                   <div className="flex flex-col">
-                    <label className="text-[10px] text-terminal-muted uppercase">Top N</label>
+                    <label className="text-[10px] text-terminal-muted uppercase">{t("Top N")}</label>
                     <input
                       type="number"
                       className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none w-20"
@@ -310,21 +312,21 @@ export function AlgorithmFrameworkLab() {
                       onChange={(e) => setLongOnly(e.target.checked)}
                       className="accent-terminal-accent"
                     />
-                    Long Only
+                    {t("Long Only")}
                   </label>
                 </div>
               </div>
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Alpha Strategy" subtitle="Generation model">
+          <TerminalPanel title={t("Alpha Strategy")} subtitle={t("Generation model")}>
             <div className="space-y-3">
               <select
                 className="w-full bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
                 value={selectedAlphaId}
                 onChange={(e) => handleAlphaChange(e.target.value)}
               >
-                {models?.alpha.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+                {models?.alpha.map(m => <option key={m.id} value={m.id}>{t(m.label)}</option>)}
               </select>
 
               {renderParamInputs(
@@ -335,14 +337,14 @@ export function AlgorithmFrameworkLab() {
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Portfolio Construction" subtitle="Weighting logic">
+          <TerminalPanel title={t("Portfolio Construction")} subtitle={t("Weighting logic")}>
             <div className="space-y-3">
               <select
                 className="w-full bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
                 value={selectedPCId}
                 onChange={(e) => handlePCChange(e.target.value)}
               >
-                {models?.portfolio_construction.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+                {models?.portfolio_construction.map(m => <option key={m.id} value={m.id}>{t(m.label)}</option>)}
               </select>
 
               {renderParamInputs(
@@ -353,7 +355,7 @@ export function AlgorithmFrameworkLab() {
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Risk Overlay" subtitle="Constraint models">
+          <TerminalPanel title={t("Risk Overlay")} subtitle={t("Constraint models")}>
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
                 {models?.risk.map(m => (
@@ -366,7 +368,7 @@ export function AlgorithmFrameworkLab() {
                         : "bg-terminal-bg border-terminal-border text-terminal-muted hover:border-terminal-muted"
                     }`}
                   >
-                    {m.label}
+                    {t(m.label)}
                   </button>
                 ))}
               </div>
@@ -376,7 +378,7 @@ export function AlgorithmFrameworkLab() {
                 if (!model || model.params.length === 0) return null;
                 return (
                   <div key={id} className="border-t border-terminal-border pt-2">
-                    <div className="text-[10px] font-bold text-terminal-accent uppercase mb-1">{model.label} Params</div>
+                    <div className="text-[10px] font-bold text-terminal-accent uppercase mb-1">{t("{label} Params", { label: t(model.label) })}</div>
                     {renderParamInputs(
                       model,
                       riskParams[id] || {},
@@ -397,16 +399,16 @@ export function AlgorithmFrameworkLab() {
           {!result && !backtestMutation.isPending && (
             <div className="h-full flex flex-col items-center justify-center border-2 border-dashed border-terminal-border rounded-lg p-12 text-terminal-muted text-center">
               <Workflow size={48} className="mb-4 opacity-20" />
-              <div className="text-lg font-bold mb-1">NO SIMULATION DATA</div>
-              <div className="text-xs max-w-xs">Configure your framework components and click "RUN BACKTEST" to begin simulation.</div>
+              <div className="text-lg font-bold mb-1">{t("NO SIMULATION DATA")}</div>
+              <div className="text-xs max-w-xs">{t("Configure your framework components and click \"RUN BACKTEST\" to begin simulation.")}</div>
             </div>
           )}
 
           {backtestMutation.isPending && (
             <div className="h-full flex flex-col items-center justify-center bg-terminal-panel/30 rounded-lg p-12 text-terminal-accent text-center">
               <Loader2 size={48} className="mb-4 animate-spin" />
-              <div className="text-lg font-bold mb-1 uppercase tracking-tighter">Running Engine...</div>
-              <div className="text-xs animate-pulse">Calculating path dependencies and risk overlays</div>
+              <div className="text-lg font-bold mb-1 uppercase tracking-tighter">{t("Running Engine...")}</div>
+              <div className="text-xs animate-pulse">{t("Calculating path dependencies and risk overlays")}</div>
             </div>
           )}
 
@@ -425,16 +427,16 @@ export function AlgorithmFrameworkLab() {
                   { label: "Holdings Count", val: Object.keys(result.holdings[result.holdings.length - 1]?.weights || {}).length, fmt: "int" },
                 ].map((m, i) => (
                   <div key={i} className="bg-terminal-panel border border-terminal-border p-2 rounded">
-                    <div className="text-[10px] text-terminal-muted uppercase">{m.label}</div>
+                    <div className="text-[10px] text-terminal-muted uppercase">{t(m.label)}</div>
                     <div className={`text-sm font-mono font-bold ${m.color || "text-terminal-text"}`}>
-                      {m.val != null ? (typeof m.val === 'number' ? (m.fmt === "%" ? (m.val * 100).toFixed(2) : m.fmt === "int" ? String(Math.round(m.val)) : m.val.toFixed(2)) : m.val) : "N/A"}{m.fmt === "%" ? "%" : ""}
+                      {m.val != null ? (typeof m.val === 'number' ? (m.fmt === "%" ? (m.val * 100).toFixed(2) : m.fmt === "int" ? String(Math.round(m.val)) : m.val.toFixed(2)) : m.val) : t("N/A")}{m.fmt === "%" ? "%" : ""}
                     </div>
                   </div>
                 ))}
               </div>
 
               {/* Equity Curve */}
-              <TerminalPanel title="Equity Curve Simulation" subtitle="Strategy vs Benchmark">
+              <TerminalPanel title={t("Equity Curve Simulation")} subtitle={t("Strategy vs Benchmark")}>
                 <div className="h-[300px] w-full mt-2">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={result.equity_curve} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
@@ -457,7 +459,7 @@ export function AlgorithmFrameworkLab() {
                         stroke="#3B82F6"
                         strokeWidth={2}
                         dot={false}
-                        name="Strategy"
+                        name={t("Strategy")}
                       />
                       {result.equity_curve[0]?.benchmark !== null && (
                         <Line
@@ -467,7 +469,7 @@ export function AlgorithmFrameworkLab() {
                           strokeWidth={1}
                           strokeDasharray="4 4"
                           dot={false}
-                          name="Benchmark"
+                          name={t("Benchmark")}
                         />
                       )}
                     </LineChart>
@@ -477,15 +479,15 @@ export function AlgorithmFrameworkLab() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Insights Table */}
-                <TerminalPanel title="Strategy Insights" subtitle="Recent signals">
+                <TerminalPanel title={t("Strategy Insights")} subtitle={t("Recent signals")}>
                   <div className="overflow-auto max-h-[300px] -m-1">
                     <table className="w-full text-[10px] text-left">
                       <thead className="sticky top-0 bg-terminal-bg text-terminal-muted border-b border-terminal-border">
                         <tr>
-                          <th className="p-2 uppercase">Date</th>
-                          <th className="p-2 uppercase">Symbol</th>
-                          <th className="p-2 uppercase">Dir</th>
-                          <th className="p-2 uppercase text-right">Conf</th>
+                          <th className="p-2 uppercase">{t("Date")}</th>
+                          <th className="p-2 uppercase">{t("Symbol")}</th>
+                          <th className="p-2 uppercase">{t("Dir")}</th>
+                          <th className="p-2 uppercase text-right">{t("Conf")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-terminal-border/40">
@@ -507,7 +509,7 @@ export function AlgorithmFrameworkLab() {
                 </TerminalPanel>
 
                 {/* Latest Holdings */}
-                <TerminalPanel title="Current Portfolio" subtitle="Latest rebalance weights">
+                <TerminalPanel title={t("Current Portfolio")} subtitle={t("Latest rebalance weights")}>
                   <div className="space-y-2 p-1">
                     {result.holdings.length > 0 ? (
                       (() => {
@@ -515,7 +517,7 @@ export function AlgorithmFrameworkLab() {
                         const weights = Object.entries(latest.weights).sort((a, b) => b[1] - a[1]);
                         return (
                           <div className="space-y-1">
-                            <div className="text-[9px] text-terminal-muted mb-2 italic">Rebalanced on {latest.rebalance_date} (Turnover: {(latest.turnover * 100).toFixed(1)}%)</div>
+                            <div className="text-[9px] text-terminal-muted mb-2 italic">{t("Rebalanced on {date} (Turnover: {turnover}%)", { date: latest.rebalance_date, turnover: (latest.turnover * 100).toFixed(1) })}</div>
                             {weights.map(([sym, w]) => (
                               <div key={sym} className="flex items-center gap-2">
                                 <div className="w-16 font-bold text-[10px]">{sym}</div>
@@ -532,7 +534,7 @@ export function AlgorithmFrameworkLab() {
                         );
                       })()
                     ) : (
-                      <div className="text-center py-8 text-terminal-muted italic text-xs">No holdings data</div>
+                      <div className="text-center py-8 text-terminal-muted italic text-xs">{t("No holdings data")}</div>
                     )}
                   </div>
                 </TerminalPanel>

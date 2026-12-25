@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { fetchDepth, type DepthSnapshotResponse } from "../../api/client";
 import { TerminalPanel } from "../terminal/TerminalPanel";
+import { useT } from "../../i18n";
 
 type Props = {
   symbol: string;
@@ -110,6 +111,7 @@ function buildRows(snapshot: DepthSnapshotResponse, levels: number, previous: De
 }
 
 export function DOMLadder({ symbol, market, className = "", refPrice, onSnapshot }: Props) {
+  const t = useT();
   const normalizedSymbol = String(symbol || "").trim().toUpperCase() || "RELIANCE";
   const normalizedMarket = normalizeMarket(market);
   const [autoCenter, setAutoCenter] = useState(true);
@@ -187,40 +189,40 @@ export function DOMLadder({ symbol, market, className = "", refPrice, onSnapshot
 
   return (
     <TerminalPanel
-      title="DOM Ladder"
-      subtitle={`${normalizedSymbol} level 2`}
+      title={t("DOM Ladder")}
+      subtitle={t("{symbol} level 2", { symbol: normalizedSymbol })}
       className={className}
       bodyClassName="flex h-full min-h-0 flex-col gap-3"
       actions={
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-terminal-muted">
           <span>{normalizedMarket}</span>
-          {depthQuery.isFetching ? <span className="text-terminal-accent">Live</span> : null}
+          {depthQuery.isFetching ? <span className="text-terminal-accent">{t("Live")}</span> : null}
         </div>
       }
     >
       <div className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-terminal-border bg-terminal-panel px-3 py-3">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Depth Monitor</div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Depth Monitor")}</div>
             <div className="mt-1 flex items-baseline gap-3">
               <span className="font-mono text-xl font-semibold text-terminal-text">{formatPrice(snapshot?.last_price ?? 0, decimals)}</span>
-              <span className="font-mono text-xs text-terminal-muted">Last Qty {formatCompact(snapshot?.last_qty ?? 0)}</span>
+              <span className="font-mono text-xs text-terminal-muted">{t("Last Qty")} {formatCompact(snapshot?.last_qty ?? 0)}</span>
             </div>
           </div>
           <div className="grid gap-2 text-right sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Spread</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Spread")}</div>
               <div className="mt-1 font-mono text-sm text-terminal-text">{formatPrice(snapshot?.spread ?? 0, decimals)}</div>
               <div className="font-mono text-[11px] text-terminal-muted">{spreadBps.toFixed(1)} bps</div>
             </div>
             <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Imbalance</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Imbalance")}</div>
               <div className={`mt-1 font-mono text-sm ${(snapshot?.imbalance ?? 0) >= 0 ? "text-blue-300" : "text-red-300"}`}>
                 {formatSigned((snapshot?.imbalance ?? 0) * 100)}%
               </div>
             </div>
             <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Refresh</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Refresh")}</div>
               <div className="mt-1 font-mono text-sm text-terminal-text">{refreshMs / 1000}s</div>
             </div>
           </div>
@@ -236,7 +238,7 @@ export function DOMLadder({ symbol, market, className = "", refPrice, onSnapshot
                 : "border-terminal-border bg-terminal-bg text-terminal-muted hover:text-terminal-text"
             }`}
           >
-            Auto-center
+            {t("Auto-center")}
           </button>
           <button
             type="button"
@@ -247,10 +249,10 @@ export function DOMLadder({ symbol, market, className = "", refPrice, onSnapshot
                 : "border-terminal-border bg-terminal-bg text-terminal-muted hover:text-terminal-text"
             }`}
           >
-            Cumulative
+            {t("Cumulative")}
           </button>
           <div className="ml-0 flex items-center gap-1 sm:ml-3">
-            <span className="uppercase tracking-[0.14em] text-terminal-muted">Levels</span>
+            <span className="uppercase tracking-[0.14em] text-terminal-muted">{t("Levels")}</span>
             {DEPTH_OPTIONS.map((option) => (
               <button
                 key={option}
@@ -267,7 +269,7 @@ export function DOMLadder({ symbol, market, className = "", refPrice, onSnapshot
             ))}
           </div>
           <div className="ml-0 flex items-center gap-1 sm:ml-3">
-            <span className="uppercase tracking-[0.14em] text-terminal-muted">Refresh</span>
+            <span className="uppercase tracking-[0.14em] text-terminal-muted">{t("Refresh")}</span>
             {REFRESH_OPTIONS.map((option) => (
               <button
                 key={option.value}
@@ -287,8 +289,8 @@ export function DOMLadder({ symbol, market, className = "", refPrice, onSnapshot
 
         <div className="rounded-sm border border-terminal-border bg-terminal-panel px-3 py-3">
           <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-terminal-muted">
-            <span>Bid / Ask Imbalance</span>
-            <span className="font-mono">{formatCompact(snapshot?.total_bid_qty ?? 0)} vs {formatCompact(snapshot?.total_ask_qty ?? 0)}</span>
+            <span>{t("Bid / Ask Imbalance")}</span>
+            <span className="font-mono">{formatCompact(snapshot?.total_bid_qty ?? 0)} {t("vs")} {formatCompact(snapshot?.total_ask_qty ?? 0)}</span>
           </div>
           <div className="flex h-3 overflow-hidden rounded-full border border-terminal-border bg-terminal-bg">
             <div className="bg-blue-500/60 transition-all duration-200" style={{ width: `${bidShare}%` }} />
@@ -298,16 +300,16 @@ export function DOMLadder({ symbol, market, className = "", refPrice, onSnapshot
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-sm border border-terminal-border bg-terminal-bg">
           <div className="grid grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] gap-2 border-b border-terminal-border bg-terminal-panel px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-terminal-muted">
-            <span className="text-right">Bid Size</span>
-            <span className="text-center">Price</span>
-            <span>Ask Size</span>
+            <span className="text-right">{t("Bid Size")}</span>
+            <span className="text-center">{t("Price")}</span>
+            <span>{t("Ask Size")}</span>
           </div>
           <div ref={scrollRef} className="min-h-0 max-h-[60dvh] flex-1 overflow-y-auto lg:max-h-[calc(100dvh-18rem)]" data-testid="dom-scroll-region">
             {depthQuery.isLoading && !rows.length ? (
-              <div className="flex h-full items-center justify-center px-3 py-10 text-xs text-terminal-muted">Loading DOM ladder...</div>
+              <div className="flex h-full items-center justify-center px-3 py-10 text-xs text-terminal-muted">{t("Loading DOM ladder...")}</div>
             ) : null}
             {!depthQuery.isLoading && !rows.length ? (
-              <div className="flex h-full items-center justify-center px-3 py-10 text-xs text-terminal-muted">No depth available.</div>
+              <div className="flex h-full items-center justify-center px-3 py-10 text-xs text-terminal-muted">{t("No depth available.")}</div>
             ) : null}
             {rows.map((row) => {
               const bidValue = showCumulative ? row.bidCumulative : row.bidQty;

@@ -26,6 +26,7 @@ import { HotKeyPanelFloat } from "../trading/HotKeyPanelFloat";
 import { useKeyboardShortcuts } from "../../hooks/useKeyboardShortcuts";
 import { ShortcutOverlay } from "../common/ShortcutOverlay";
 import { WORKSPACE_PRESET_STORAGE_KEY } from "../../workspace/presets";
+import { useDocumentLanguage, useT } from "../../i18n";
 
 export type WorkspacePreset = "trader" | "quant" | "pm" | "risk" | "ops";
 
@@ -94,11 +95,12 @@ function usePersistedState<T>(storageKey: string | undefined, fallback: T): [T, 
 }
 
 function DefaultRightRail({ title, sections }: { title: string; sections: RightRailSection[] }) {
+  const t = useT();
   return (
     <aside className="hidden xl:flex h-full w-72 shrink-0 flex-col border-l border-terminal-border bg-terminal-panel">
       <div className="border-b border-terminal-border px-3 py-2">
-        <div className="ot-type-panel-title text-terminal-accent">{title}</div>
-        <div className="ot-type-panel-subtitle text-terminal-muted">Contextual tools and quick actions</div>
+        <div className="ot-type-panel-title text-terminal-accent">{t(title)}</div>
+        <div className="ot-type-panel-subtitle text-terminal-muted">{t("Contextual tools and quick actions")}</div>
       </div>
       <div className="flex-1 space-y-2 overflow-auto p-2">
         {sections.map((section) => (
@@ -123,6 +125,7 @@ function WorkspaceControlBar({
 }: Pick<TerminalShellContextValue, "preset" | "setPreset" | "rightRailOpen" | "toggleRightRail"> & {
   rightRailEnabled: boolean;
 }) {
+  const t = useT();
   const applyPreset = (nextPreset: WorkspacePreset) => {
     setPreset(nextPreset);
     window.dispatchEvent(new CustomEvent("ot:preset-change", { detail: nextPreset }));
@@ -131,7 +134,7 @@ function WorkspaceControlBar({
   return (
     <div className="flex items-center justify-between gap-2 border-b border-terminal-border bg-terminal-panel/90 px-3 py-1.5 backdrop-blur">
       <div className="flex items-center gap-2">
-        <span className="ot-type-label text-terminal-muted">Workspace</span>
+        <span className="ot-type-label text-terminal-muted">{t("Workspace")}</span>
         <div className="flex flex-wrap items-center gap-1">
           {PRESET_OPTIONS.map((option) => (
             <button
@@ -144,7 +147,7 @@ function WorkspaceControlBar({
                   : "border-terminal-border text-terminal-muted hover:text-terminal-text"
               }`}
             >
-              {option.label}
+              {t(option.label)}
             </button>
           ))}
         </div>
@@ -160,7 +163,7 @@ function WorkspaceControlBar({
                 : "border-terminal-border text-terminal-muted hover:text-terminal-text"
             }`}
           >
-            {rightRailOpen ? "Hide Context Rail" : "Show Context Rail"}
+            {t(rightRailOpen ? "Hide Context Rail" : "Show Context Rail")}
           </button>
         ) : null}
       </div>
@@ -196,6 +199,7 @@ export function TerminalShell({
   const fetchUnreadCount = useNotificationStore((s) => s.fetchUnreadCount);
 
   useKeyboardShortcuts();
+  useDocumentLanguage();
 
   const tickerTapeVisible = useSettingsStore((s) => s.tickerTapeVisible);
   const hasRightRail = Boolean(rightRailContent) || Boolean(rightRailSections?.length);

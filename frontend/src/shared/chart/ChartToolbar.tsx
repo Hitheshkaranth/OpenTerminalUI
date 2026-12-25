@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ChartKind, ChartTimeframe } from "./types";
 import { useDisplayCurrency } from "../../hooks/useDisplayCurrency";
+import { useT } from "../../i18n";
 import { TerminalBadge } from "../../components/terminal/TerminalBadge";
 import { TerminalButton } from "../../components/terminal/TerminalButton";
 import { TerminalInput } from "../../components/terminal/TerminalInput";
@@ -61,6 +62,7 @@ export function SharedChartToolbar({
   onExtendedChange,
   liveStatus,
 }: Props) {
+  const t = useT();
   const { formatDisplayMoney } = useDisplayCurrency();
   const [altParams, setAltParams] = useState<AlternativeChartParams>(DEFAULT_ALT_CHART_PARAMS);
   const pctBadgeVariant: "neutral" | "success" | "danger" =
@@ -123,7 +125,7 @@ export function SharedChartToolbar({
           {liveStatus && (
             <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] ${liveStatusClass}`}>
               <span className={`inline-block h-1.5 w-1.5 rounded-full ${liveStatus === "live" ? "animate-pulse bg-current" : "bg-current"}`} />
-              {liveStatus.toUpperCase()}
+              {t(liveStatus.toUpperCase())}
             </span>
           )}
 
@@ -139,7 +141,7 @@ export function SharedChartToolbar({
         {/* Controls Strip (Horizontal) */}
         <div className="flex flex-1 items-center justify-between">
           <div className="flex items-center gap-1">
-            <span className="mr-2 text-[10px] font-bold text-terminal-muted uppercase tracking-wider">Timing</span>
+            <span className="mr-2 text-[10px] font-bold text-terminal-muted uppercase tracking-wider">{t("Timing")}</span>
             {TIMEFRAMES.filter((tf) => !supportedTimeframes || supportedTimeframes.includes(tf.value)).map((tf) => (
               <button
                 key={tf.value}
@@ -168,7 +170,7 @@ export function SharedChartToolbar({
                   : "bg-transparent border-terminal-border text-terminal-muted hover:text-terminal-text"
               } ${isDailyPlus ? "opacity-30 cursor-not-allowed" : ""}`}
               onClick={() => onExtendedChange?.(!extended)}
-              title="Toggle Extended Hours (Pre/Post Market)"
+              title={t("Toggle Extended Hours (Pre/Post Market)")}
             >
               ETH
             </button>
@@ -177,21 +179,21 @@ export function SharedChartToolbar({
           <div className="h-4 w-px bg-terminal-border" />
 
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-terminal-muted uppercase tracking-wider">Type</span>
+            <span className="text-[10px] font-bold text-terminal-muted uppercase tracking-wider">{t("Type")}</span>
             <select
               value={chartType}
               onChange={(e) => onChartTypeChange(e.target.value as ChartKind)}
               className="bg-terminal-bg border border-terminal-border rounded-sm px-2 py-0.5 text-[10px] font-bold text-terminal-text focus:outline-none focus:border-terminal-accent"
             >
-              <option value="candle">Candlestick</option>
-              <option value="line">Line</option>
-              <option value="area">Area</option>
-              <option value="baseline">Baseline</option>
-              <option value="renko">Renko</option>
-              <option value="kagi">Kagi</option>
-              <option value="point_figure">Point &amp; Figure</option>
-              <option value="line_break">Line Break</option>
-              <option value="footprint">Footprint · Orderflow</option>
+              <option value="candle">{t("Candlestick")}</option>
+              <option value="line">{t("Line")}</option>
+              <option value="area">{t("Area")}</option>
+              <option value="baseline">{t("Baseline")}</option>
+              <option value="renko">{t("Renko")}</option>
+              <option value="kagi">{t("Kagi")}</option>
+              <option value="point_figure">{t("Point & Figure")}</option>
+              <option value="line_break">{t("Line Break")}</option>
+              <option value="footprint">{t("Footprint · Orderflow")}</option>
             </select>
           </div>
 
@@ -207,7 +209,7 @@ export function SharedChartToolbar({
                     className="h-6 w-16 text-[10px]"
                     size="sm"
                     tone="ui"
-                    aria-label="Renko brick size"
+                    aria-label={t("Renko brick size")}
                   />
                 ) : null}
                 {chartType === "kagi" ? (
@@ -218,7 +220,7 @@ export function SharedChartToolbar({
                     className="h-6 w-16 text-[10px]"
                     size="sm"
                     tone="ui"
-                    aria-label="Kagi reversal amount"
+                    aria-label={t("Kagi reversal amount")}
                   />
                 ) : null}
                 {chartType === "point_figure" ? (
@@ -230,7 +232,7 @@ export function SharedChartToolbar({
                       className="h-6 w-14 text-[10px]"
                       size="sm"
                       tone="ui"
-                      aria-label="Point and figure box size"
+                      aria-label={t("Point and figure box size")}
                     />
                     <TerminalInput
                       as="input"
@@ -239,7 +241,7 @@ export function SharedChartToolbar({
                       className="h-6 w-14 text-[10px]"
                       size="sm"
                       tone="ui"
-                      aria-label="Point and figure reversal boxes"
+                      aria-label={t("Point and figure reversal boxes")}
                     />
                   </>
                 ) : null}
@@ -251,7 +253,7 @@ export function SharedChartToolbar({
                     className="h-6 w-14 text-[10px]"
                     size="sm"
                     tone="ui"
-                    aria-label="Line break count"
+                    aria-label={t("Line break count")}
                   />
                 ) : null}
               </div>
@@ -270,16 +272,16 @@ export function SharedChartToolbar({
               }`}
               onClick={onToggleIndicators}
             >
-              Indicators
+              {t("Indicators")}
             </button>
 
-            <TerminalTooltip content="Drawing tools (stub)">
+            <TerminalTooltip content={t("Drawing tools (stub)")}>
               <span>
                 <button
                   type="button"
                   className="px-3 py-0.5 rounded-sm border border-terminal-border text-[10px] font-bold text-terminal-muted uppercase hover:text-terminal-text"
                 >
-                  Draw
+                  {t("Draw")}
                 </button>
               </span>
             </TerminalTooltip>

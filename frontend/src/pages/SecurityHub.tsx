@@ -44,6 +44,8 @@ import { useStockStore } from "../store/stockStore";
 import { normalizeTicker } from "../utils/ticker";
 import type { ChartPoint } from "../types";
 import { ProvenanceChip } from "../components/common/ProvenanceChip";
+import { useT } from "../i18n";
+import { formatDateTime as fmtDateTime } from "../i18n/format";
 
 type HubTab = "overview" | "financials" | "chart" | "news" | "ownership" | "estimates" | "peers" | "esg" | "tape" | "insider" | "filings";
 
@@ -76,11 +78,12 @@ function MiniRangeBar({ low, high, current }: { low: number | null; high: number
 
 function MetricCell({ label, value, accent = false, hint }: { label: string; value: string; accent?: boolean; hint?: string }) {
   // "-" from fmtNum/fmtPct, or a composite like "- - -" for a range with no data.
+  const t = useT();
   const isBlank = /^[-\s\u2014]*$/.test(value);
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-panel px-2 py-1">
-      <div className="ot-type-label text-terminal-muted">{label}</div>
-      <div className={`mt-1 ${isBlank ? "text-terminal-muted" : accent ? "text-terminal-accent" : "text-terminal-text"} ot-type-data text-xs`} title={hint ?? (isBlank ? "Not provided by current data source" : undefined)}>
+      <div className="ot-type-label text-terminal-muted">{label === "Open price" ? (t(label) === label ? "Open" : t(label)) : t(label)}</div>
+      <div className={`mt-1 ${isBlank ? "text-terminal-muted" : accent ? "text-terminal-accent" : "text-terminal-text"} ot-type-data text-xs`} title={hint ? t(hint) : isBlank ? t("Not provided by current data source") : undefined}>
         {isBlank ? "\u2014" : value}
       </div>
     </div>
@@ -158,6 +161,7 @@ function normalizeStatementRows(statement: Record<string, unknown>): Array<Recor
 }
 
 export function SecurityHubPage() {
+  const t = useT();
   const navigate = useNavigate();
   const { ticker: tickerParam } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -185,7 +189,7 @@ export function SecurityHubPage() {
     }
   }, [parsedInstrument.exchange, selectedMarket, selectedCountry, setSelectedMarket, setSelectedCountry]);
   const tabFromUrl = (searchParams.get("tab") || "overview").toLowerCase() as HubTab;
-  const tab = HUB_TABS.some((t) => t.id === tabFromUrl) ? tabFromUrl : "overview";
+  const tab = HUB_TABS.some((item) => item.id === tabFromUrl) ? tabFromUrl : "overview";
   const [newsSelectedIndex, setNewsSelectedIndex] = useState(0);
   const [compareSymbols, setCompareSymbols] = useState<string[]>(() => {
     const comp = searchParams.get("compare");
@@ -335,6 +339,7 @@ export function SecurityHubPage() {
   const dividendYield = toNum(stock.div_yield_pct ?? stock.dividend_yield);
   const logoUrl = String(stock.logo || stock.image || stock.logo_url || stock.company_logo || "").trim();
 
+  const hubTabs = useMemo(() => HUB_TABS.map((item) => ({ ...item, label: t(item.label) })), [t]);
   const financialRows = useMemo(() => normalizeStatementRows(annual).slice(0, 12), [annual]);
   const quarterlyRows = useMemo(() => normalizeStatementRows(quarterly).slice(0, 16), [quarterly]);
 
@@ -358,8 +363,8 @@ export function SecurityHubPage() {
                 ) : null}
                 <span className="ot-type-heading-lg text-terminal-text">{activeTicker}</span>
                 {/* Don't guess the exchange from the desk market while the symbol is still resolving (RELIANCE on a US desk is NSE). */}
-                <TerminalBadge variant="accent">{String(stock.exchange || (stockQuery.isPending ? "RESOLVING…" : selectedMarket))}</TerminalBadge>
-                <TerminalBadge variant="neutral">{String(stock.sector || (stockQuery.isPending ? "—" : "UNKNOWN"))}</TerminalBadge>
+                <TerminalBadge variant="accent">{String(stock.exchange || (stockQuery.isPending ? t("RESOLVING…") : selectedMarket))}</TerminalBadge>
+                <TerminalBadge variant="neutral">{String(stock.sector || (stockQuery.isPending ? "—" : t("UNKNOWN")))}</TerminalBadge>
                 {tickerSentimentQuery.data ? (
                   <SentimentBadge
                     label={tickerSentimentQuery.data.overall_label}
@@ -368,7 +373,7 @@ export function SecurityHubPage() {
                   />
                 ) : null}
               </div>
-              <div className="mt-1 text-sm text-terminal-muted">{String(stock.company_name || stock.name || "Security Hub")}</div>
+              <div className="mt-1 text-sm text-terminal-muted">{String(stock.company_name || stock.name || t("Security Hub"))}</div>
             </div>
             <div className="grid min-w-[280px] grid-cols-3 gap-2">
               <MetricCell label="Last" value={fmtNum(currentPrice)} accent />
@@ -378,7 +383,7 @@ export function SecurityHubPage() {
           </div>
           <div className="mt-2 flex items-center justify-between">
             <TerminalTabs
-              items={HUB_TABS}
+              items={hubTabs}
               value={tab}
               onChange={(id) => {
                 const next = new URLSearchParams(searchParams);
@@ -405,7 +410,7 @@ export function SecurityHubPage() {
                 }
               }}
             >
-              EXPORT REPORT
+              {t("EXPORT REPORT")}
             </TerminalButton>
             <ResearchNoteButton symbol={activeTicker} market={selectedMarket} />
           </div>
@@ -413,7 +418,7 @@ export function SecurityHubPage() {
 
         {tab === "overview" ? (
           <div className="grid grid-cols-1 gap-2 xl:grid-cols-[1.2fr_1fr]">
-            <TerminalPanel title="Overview" subtitle="DES-style snapshot" actions={<ProvenanceChip provenance={stockQuery.data?.provenance ?? undefined} />} bodyClassName="grid gap-2">
+            <TerminalPanel title={t("Overview")} subtitle={t("DES-style snapshot")} actions={<ProvenanceChip provenance={stockQuery.data?.provenance ?? undefined} />} bodyClassName="grid gap-2">
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                 <MetricCell label="Market Cap" value={fmtCompact(marketCap)} hint="Requires FMP or Yahoo summary data" />
                 <MetricCell label="P/E" value={fmtNum(peRatio)} hint="Requires FMP or Yahoo summary data" />
@@ -422,10 +427,10 @@ export function SecurityHubPage() {
               </div>
               <div className="grid grid-cols-1 gap-2 lg:grid-cols-[1fr_auto_auto_auto]">
                 <div>
-                  <div className="mb-1 ot-type-label text-terminal-muted">52-Week Position</div>
+                  <div className="mb-1 ot-type-label text-terminal-muted">{t("52-Week Position")}</div>
                   <MiniRangeBar low={Number.isFinite(week52Low) ? week52Low : null} high={Number.isFinite(week52High) ? week52High : null} current={Number.isFinite(currentPrice) ? currentPrice : null} />
                 </div>
-                <MetricCell label="Open" value={fmtNum(stock.open)} />
+                <MetricCell label="Open price" value={fmtNum(stock.open)} />
                 <MetricCell label="High" value={fmtNum(stock.day_high ?? stock.high)} />
                 <MetricCell label="Low" value={fmtNum(stock.day_low ?? stock.low)} />
               </div>
@@ -440,9 +445,9 @@ export function SecurityHubPage() {
               </div>
               <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
                 <div className="rounded-sm border border-terminal-border bg-terminal-bg p-2">
-                  <div className="mb-1 ot-type-label text-terminal-muted">Analyst Consensus</div>
+                  <div className="mb-1 ot-type-label text-terminal-muted">{t("Analyst Consensus")}</div>
                   {!analyst.consensus && !(Number(analyst.buy_pct) || Number(analyst.hold_pct) || Number(analyst.sell_pct)) ? (
-                    <div className="text-xs text-terminal-muted">No analyst ratings from the current data source.</div>
+                    <div className="text-xs text-terminal-muted">{t("No analyst ratings from the current data source.")}</div>
                   ) : (
                   <div className="flex items-center gap-2">
                     <div className="relative h-3 flex-1 rounded bg-[#1A2332]">
@@ -455,18 +460,18 @@ export function SecurityHubPage() {
                   )}
                 </div>
                 <div className="rounded-sm border border-terminal-border bg-terminal-bg p-2">
-                  <div className="mb-1 ot-type-label text-terminal-muted">Classification</div>
+                  <div className="mb-1 ot-type-label text-terminal-muted">{t("Classification")}</div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div><span className="text-terminal-muted">Sector:</span> <span>{String(stock.sector || "-")}</span></div>
-                    <div><span className="text-terminal-muted">Industry:</span> <span>{String(stock.industry || "-")}</span></div>
-                    <div><span className="text-terminal-muted">Country:</span> <span>{String(stock.country || stock.country_code || "-")}</span></div>
-                    <div><span className="text-terminal-muted">Currency:</span> <span>{String(stock.currency || (stock.classification as Record<string, unknown> | undefined)?.currency || "-")}</span></div>
+                    <div><span className="text-terminal-muted">{t("Sector:")}</span> <span>{String(stock.sector || "-")}</span></div>
+                    <div><span className="text-terminal-muted">{t("Industry:")}</span> <span>{String(stock.industry || "-")}</span></div>
+                    <div><span className="text-terminal-muted">{t("Country:")}</span> <span>{String(stock.country || stock.country_code || "-")}</span></div>
+                    <div><span className="text-terminal-muted">{t("Currency:")}</span> <span>{String(stock.currency || (stock.classification as Record<string, unknown> | undefined)?.currency || "-")}</span></div>
                   </div>
                 </div>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Price" subtitle="Hover the chart for any day's close" bodyClassName="space-y-2">
+            <TerminalPanel title={t("Price")} subtitle={t("Hover the chart for any day's close")} bodyClassName="space-y-2">
               <PriceOverviewChart symbol={activeTicker} />
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <MetricCell label="Prev Close" value={fmtNum(stock.previous_close)} />
@@ -481,8 +486,8 @@ export function SecurityHubPage() {
         {tab === "financials" ? (
           <div className="grid gap-2">
             <TerminalPanel
-              title="Financials"
-              subtitle={`Annual (${financialRows.length}Y) + Quarterly (${quarterlyRows.length}Q) — as reported by the provider`}
+              title={t("Financials")}
+              subtitle={t("Annual ({years}Y) + Quarterly ({quarters}Q) — as reported by the provider", { years: financialRows.length, quarters: quarterlyRows.length })}
             >
               <div className="grid gap-3">
                 {(() => {
@@ -500,7 +505,7 @@ export function SecurityHubPage() {
                   }
                   return gaps.length ? (
                     <div className="text-[11px] text-terminal-warn" data-testid="financials-quarter-gaps">
-                      Provider has no data for quarter{gaps.length > 1 ? "s" : ""} ending {gaps.join(", ")}.
+                      {t(gaps.length > 1 ? "Provider has no data for quarters ending {dates}." : "Provider has no data for quarter ending {dates}.", { dates: gaps.join(", ") })}
                     </div>
                   ) : null;
                 })()}
@@ -508,10 +513,10 @@ export function SecurityHubPage() {
                   id={`sec-hub-fin-annual-${activeTicker}`}
                   rows={financialRows}
                   columns={[
-                    { key: "date", title: "Period", type: "text", frozen: true, width: 150, sortable: true, getValue: (r) => r.date || r.fiscalDateEnding || r.period },
-                    { key: "revenue", title: "Revenue", type: "large-number", align: "right", width: 150, sortable: true, getValue: (r) => r.revenue || r.totalRevenue },
-                    { key: "netIncome", title: "Net Income", type: "large-number", align: "right", width: 170, sortable: true, getValue: (r) => r.netIncome || r.net_income },
-                    { key: "eps", title: "EPS", type: "number", align: "right", width: 120, sortable: true, getValue: (r) => r.eps || r.epsDiluted },
+                    { key: "date", title: t("Period"), type: "text", frozen: true, width: 150, sortable: true, getValue: (r) => r.date || r.fiscalDateEnding || r.period },
+                    { key: "revenue", title: t("Revenue"), type: "large-number", align: "right", width: 150, sortable: true, getValue: (r) => r.revenue || r.totalRevenue },
+                    { key: "netIncome", title: t("Net Income"), type: "large-number", align: "right", width: 170, sortable: true, getValue: (r) => r.netIncome || r.net_income },
+                    { key: "eps", title: t("EPS"), type: "number", align: "right", width: 120, sortable: true, getValue: (r) => r.eps || r.epsDiluted },
                   ]}
                   rowKey={(row, idx) => `${String(row.date || row.fiscalDateEnding || idx)}`}
                   height={300}
@@ -520,10 +525,10 @@ export function SecurityHubPage() {
                   id={`sec-hub-fin-quarter-${activeTicker}`}
                   rows={quarterlyRows}
                   columns={[
-                    { key: "date", title: "Quarter", type: "text", frozen: true, width: 150, sortable: true, getValue: (r) => r.date || r.fiscalDateEnding || r.period },
-                    { key: "revenue", title: "Revenue", type: "large-number", align: "right", width: 150, sortable: true, getValue: (r) => r.revenue || r.totalRevenue },
-                    { key: "operatingIncome", title: "Operating Income", type: "large-number", align: "right", width: 210, sortable: true, getValue: (r) => r.operatingIncome ?? r.ebitda },
-                    { key: "netIncome", title: "Net Income", type: "large-number", align: "right", width: 170, sortable: true, getValue: (r) => r.netIncome || r.net_income },
+                    { key: "date", title: t("Quarter"), type: "text", frozen: true, width: 150, sortable: true, getValue: (r) => r.date || r.fiscalDateEnding || r.period },
+                    { key: "revenue", title: t("Revenue"), type: "large-number", align: "right", width: 150, sortable: true, getValue: (r) => r.revenue || r.totalRevenue },
+                    { key: "operatingIncome", title: t("Operating Income"), type: "large-number", align: "right", width: 210, sortable: true, getValue: (r) => r.operatingIncome ?? r.ebitda },
+                    { key: "netIncome", title: t("Net Income"), type: "large-number", align: "right", width: 170, sortable: true, getValue: (r) => r.netIncome || r.net_income },
                   ]}
                   rowKey={(row, idx) => `q-${String(row.date || row.fiscalDateEnding || idx)}`}
                   height={320}
@@ -535,8 +540,8 @@ export function SecurityHubPage() {
 
         {tab === "chart" ? (
           <TerminalPanel
-            title="Chart"
-            subtitle="Security price history"
+            title={t("Chart")}
+            subtitle={t("Security price history")}
             actions={
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1">
@@ -551,7 +556,7 @@ export function SecurityHubPage() {
                   <form onSubmit={(e) => { e.preventDefault(); const val = compareInput.trim().toUpperCase(); if (val && !compareSymbols.includes(val)) { setCompareSymbols(p => [...p, val]); } setCompareInput(""); }} className="flex items-center gap-1">
                     <input
                       className="w-24 rounded border border-terminal-border bg-terminal-bg px-2 py-0.5 text-[10px] outline-none placeholder:text-terminal-muted focus:border-terminal-accent"
-                      placeholder="+ Compare"
+                      placeholder={t("+ Compare")}
                       value={compareInput}
                       onChange={(e) => setCompareInput(e.target.value)}
                     />
@@ -580,7 +585,7 @@ export function SecurityHubPage() {
         ) : null}
 
         {tab === "news" ? (
-          <TerminalPanel title="News" subtitle={`Ticker-specific news (${activeTicker})`}>
+          <TerminalPanel title={t("News")} subtitle={t("Ticker-specific news ({ticker})", { ticker: activeTicker })}>
             <div className="mb-2">
               <SentimentChart data={(tickerSentimentQuery.data?.daily_sentiment ?? []) as Array<{ date: string; avg_score: number; count?: number }>} height={140} />
             </div>
@@ -620,7 +625,7 @@ export function SecurityHubPage() {
                             confidence={sentiment.confidence}
                           />
                         ) : null}
-                        <span className="text-[11px] text-terminal-muted">{publishedAt ? new Date(publishedAt).toLocaleString() : "N/A"}</span>
+                        <span className="text-[11px] text-terminal-muted">{publishedAt ? fmtDateTime(new Date(publishedAt)) : "N/A"}</span>
                       </div>
                       <div className="text-sm text-terminal-text">{item.title}</div>
                     </a>
@@ -630,12 +635,12 @@ export function SecurityHubPage() {
                 </div>
               ) : (
                 <GuidedEmptyState
-                  title={tickerNewsQuery.isLoading ? "Loading news" : tickerNewsQuery.error ? "News feed degraded" : "No ticker news yet"}
-                  message="Create an alert or use the screener to put this symbol into an active research workflow."
+                  title={tickerNewsQuery.isLoading ? t("Loading news") : tickerNewsQuery.error ? t("News feed degraded") : t("No ticker news yet")}
+                  message={t("Create an alert or use the screener to put this symbol into an active research workflow.")}
                   icon="NEWS"
                   actions={[
-                    { label: "Alerts", href: "/equity/alerts" },
-                    { label: "Screener", href: "/equity/screener" },
+                    { label: t("Alerts"), href: "/equity/alerts" },
+                    { label: t("Screener"), href: "/equity/screener" },
                   ]}
                 />
               )}
@@ -644,14 +649,14 @@ export function SecurityHubPage() {
         ) : null}
 
         {tab === "ownership" ? (
-          <TerminalPanel title="Ownership" subtitle="Institutional holders + insider transactions">
+          <TerminalPanel title={t("Ownership")} subtitle={t("Institutional holders + insider transactions")}>
             {ownershipLoading ? (
-              <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-3 text-xs text-terminal-muted">Loading ownership data...</div>
+              <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-3 text-xs text-terminal-muted">{t("Loading ownership data...")}</div>
             ) : ownershipError ? (
-              <div className="rounded border border-rose-500/50 bg-rose-500/10 px-2 py-3 text-xs text-rose-300">Ownership data unavailable: {ownershipError}</div>
+              <div className="rounded border border-rose-500/50 bg-rose-500/10 px-2 py-3 text-xs text-rose-300">{t("Ownership data unavailable: {error}", { error: ownershipError })}</div>
             ) : (
             <div className="grid gap-2">
-              {ownershipUnavailable ? <p role="status" className="text-xs text-terminal-muted">Shareholding percentages are unavailable from the current provider. Holder records below are shown separately.</p> : null}
+              {ownershipUnavailable ? <p role="status" className="text-xs text-terminal-muted">{t("Shareholding percentages are unavailable from the current provider. Holder records below are shown separately.")}</p> : null}
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                 <MetricCell label="Promoter %" value={fmtNum(ownershipShareholding.promoter_holding)} />
                 <MetricCell label="FII %" value={fmtNum(ownershipShareholding.fii_holding)} />
@@ -662,10 +667,10 @@ export function SecurityHubPage() {
                 id={`sec-hub-ownership-inst-${activeTicker}`}
                 rows={institutionalHolders}
                 columns={[
-                  { key: "holder", title: "Holder", type: "text", frozen: true, width: 260, sortable: true, getValue: (r) => r.holder || r.holderName || r.investorName },
-                  { key: "shares", title: "Shares", type: "volume", align: "right", sortable: true, getValue: (r) => r.shares || r.sharesNumber || r.position },
-                  { key: "change", title: "Change", type: "number", align: "right", sortable: true, getValue: (r) => r.change || r.changeInShares },
-                  { key: "date", title: "Reported", type: "text", width: 140, sortable: true, getValue: (r) => r.date_reported || r.reportDate || r.dateReported },
+                  { key: "holder", title: t("Holder"), type: "text", frozen: true, width: 260, sortable: true, getValue: (r) => r.holder || r.holderName || r.investorName },
+                  { key: "shares", title: t("Shares"), type: "volume", align: "right", sortable: true, getValue: (r) => r.shares || r.sharesNumber || r.position },
+                  { key: "change", title: t("Change"), type: "number", align: "right", sortable: true, getValue: (r) => r.change || r.changeInShares },
+                  { key: "date", title: t("Reported"), type: "text", width: 140, sortable: true, getValue: (r) => r.date_reported || r.reportDate || r.dateReported },
                 ]}
                 rowKey={(row, idx) => String(row.holder || row.holderName || idx)}
                 height={280}
@@ -674,11 +679,11 @@ export function SecurityHubPage() {
                 id={`sec-hub-ownership-insider-${activeTicker}`}
                 rows={insiderRows}
                 columns={[
-                  { key: "name", title: "Insider", type: "text", frozen: true, width: 220, sortable: true, getValue: (r) => r.name || r.insiderName || r.shareholder },
-                  { key: "transactionDate", title: "Date", type: "text", width: 130, sortable: true, getValue: (r) => r.transactionDate || r.filingDate },
-                  { key: "transactionCode", title: "Type", type: "text", width: 90, sortable: true, getValue: (r) => r.transactionCode || r.transactionType },
-                  { key: "change", title: "Change", type: "volume", align: "right", sortable: true, getValue: (r) => r.change || r.share },
-                  { key: "price", title: "Price", type: "currency", align: "right", sortable: true, getValue: (r) => r.transactionPrice || r.price },
+                  { key: "name", title: t("Insider"), type: "text", frozen: true, width: 220, sortable: true, getValue: (r) => r.name || r.insiderName || r.shareholder },
+                  { key: "transactionDate", title: t("Date"), type: "text", width: 130, sortable: true, getValue: (r) => r.transactionDate || r.filingDate },
+                  { key: "transactionCode", title: t("Type"), type: "text", width: 90, sortable: true, getValue: (r) => r.transactionCode || r.transactionType },
+                  { key: "change", title: t("Change"), type: "volume", align: "right", sortable: true, getValue: (r) => r.change || r.share },
+                  { key: "price", title: t("Price"), type: "currency", align: "right", sortable: true, getValue: (r) => r.transactionPrice || r.price },
                 ]}
                 rowKey={(row, idx) => `ins-${String(row.name || row.insiderName || idx)}-${String(row.transactionDate || row.filingDate || idx)}`}
                 height={260}
@@ -689,15 +694,15 @@ export function SecurityHubPage() {
         ) : null}
 
         {tab === "estimates" ? (
-          <TerminalPanel title="Estimates" subtitle="Analyst estimates + targets">
+          <TerminalPanel title={t("Estimates")} subtitle={t("Analyst estimates + targets")}>
             {estimatesLoading ? (
-              <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-3 text-xs text-terminal-muted">Loading estimates...</div>
+              <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-3 text-xs text-terminal-muted">{t("Loading estimates...")}</div>
             ) : estimatesError ? (
-              <div className="rounded border border-rose-500/50 bg-rose-500/10 px-2 py-3 text-xs text-rose-300">Estimates unavailable: {estimatesError}</div>
+              <div className="rounded border border-rose-500/50 bg-rose-500/10 px-2 py-3 text-xs text-rose-300">{t("Estimates unavailable: {error}", { error: estimatesError })}</div>
             ) : (
             <div className="grid gap-2 lg:grid-cols-2">
               <div className="rounded-sm border border-terminal-border bg-terminal-bg p-2">
-                <div className="mb-1 ot-type-label text-terminal-muted">Consensus Snapshot</div>
+                <div className="mb-1 ot-type-label text-terminal-muted">{t("Consensus Snapshot")}</div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <MetricCell label="Consensus" value={String(analyst.consensus || "N/A")} />
                   <MetricCell label="Target Px" value={fmtNum(priceTarget.targetMean ?? priceTarget.targetMedian ?? analyst.target_price ?? analyst.price_target)} />
@@ -709,10 +714,10 @@ export function SecurityHubPage() {
                 id={`sec-hub-est-rec-${activeTicker}`}
                 rows={recommendationRows}
                 columns={[
-                  { key: "period", title: "Period", type: "text", frozen: true, width: 120, sortable: true, getValue: (r) => r.period },
-                  { key: "buy", title: "Buy", type: "number", align: "right", sortable: true, getValue: (r) => r.buy || r.strongBuy },
-                  { key: "hold", title: "Hold", type: "number", align: "right", sortable: true, getValue: (r) => r.hold },
-                  { key: "sell", title: "Sell", type: "number", align: "right", sortable: true, getValue: (r) => r.sell || r.strongSell },
+                  { key: "period", title: t("Period"), type: "text", frozen: true, width: 120, sortable: true, getValue: (r) => r.period },
+                  { key: "buy", title: t("Buy"), type: "number", align: "right", sortable: true, getValue: (r) => r.buy || r.strongBuy },
+                  { key: "hold", title: t("Hold"), type: "number", align: "right", sortable: true, getValue: (r) => r.hold },
+                  { key: "sell", title: t("Sell"), type: "number", align: "right", sortable: true, getValue: (r) => r.sell || r.strongSell },
                 ]}
                 rowKey={(row, idx) => `rec-${String(row.period || idx)}`}
                 height={180}
@@ -722,11 +727,11 @@ export function SecurityHubPage() {
                   id={`sec-hub-est-fmp-${activeTicker}`}
                   rows={analystEstimateRows}
                   columns={[
-                    { key: "date", title: "Date", type: "text", frozen: true, width: 130, sortable: true, getValue: (r) => r.date || r.period },
-                    { key: "estimatedRevenueAvg", title: "Rev Est Avg", type: "large-number", align: "right", sortable: true, getValue: (r) => r.estimatedRevenueAvg || r.revenueAvgEstimate },
-                    { key: "estimatedEpsAvg", title: "EPS Est Avg", type: "number", align: "right", sortable: true, getValue: (r) => r.estimatedEpsAvg || r.epsAvgEstimate },
-                    { key: "numberAnalystEstimatedRevenue", title: "Analysts Rev", type: "number", align: "right", sortable: true, getValue: (r) => r.numberAnalystEstimatedRevenue || r.numberAnalysts },
-                    { key: "numberAnalystsEstimatedEps", title: "Analysts EPS", type: "number", align: "right", sortable: true, getValue: (r) => r.numberAnalystsEstimatedEps || r.numberAnalysts },
+                    { key: "date", title: t("Date"), type: "text", frozen: true, width: 130, sortable: true, getValue: (r) => r.date || r.period },
+                    { key: "estimatedRevenueAvg", title: t("Rev Est Avg"), type: "large-number", align: "right", sortable: true, getValue: (r) => r.estimatedRevenueAvg || r.revenueAvgEstimate },
+                    { key: "estimatedEpsAvg", title: t("EPS Est Avg"), type: "number", align: "right", sortable: true, getValue: (r) => r.estimatedEpsAvg || r.epsAvgEstimate },
+                    { key: "numberAnalystEstimatedRevenue", title: t("Analysts Rev"), type: "number", align: "right", sortable: true, getValue: (r) => r.numberAnalystEstimatedRevenue || r.numberAnalysts },
+                    { key: "numberAnalystsEstimatedEps", title: t("Analysts EPS"), type: "number", align: "right", sortable: true, getValue: (r) => r.numberAnalystsEstimatedEps || r.numberAnalysts },
                   ]}
                   rowKey={(row, idx) => `fmp-est-${String(row.date || row.period || idx)}`}
                   height={260}
@@ -738,16 +743,16 @@ export function SecurityHubPage() {
         ) : null}
 
         {tab === "peers" ? (
-          <TerminalPanel title="Peers" subtitle="Comparable companies">
+          <TerminalPanel title={t("Peers")} subtitle={t("Comparable companies")}>
             <DenseTable
               id={`sec-hub-peers-${activeTicker}`}
               rows={peerRows}
               columns={[
-                { key: "symbol", title: "Symbol", type: "text", frozen: true, width: 110, sortable: true, getValue: (r) => r.symbol || r.ticker },
-                { key: "name", title: "Name", type: "text", width: 220, sortable: true, getValue: (r) => r.name || r.company_name },
-                { key: "marketCap", title: "Mkt Cap", type: "large-number", align: "right", sortable: true, getValue: (r) => r.market_cap || r.mcap },
-                { key: "pe", title: "P/E", type: "number", align: "right", sortable: true, getValue: (r) => r.pe || r.pe_ratio },
-                { key: "chgPct", title: "Chg%", type: "percent", align: "right", sortable: true, getValue: (r) => r.change_pct },
+                { key: "symbol", title: t("Symbol"), type: "text", frozen: true, width: 110, sortable: true, getValue: (r) => r.symbol || r.ticker },
+                { key: "name", title: t("Name"), type: "text", width: 220, sortable: true, getValue: (r) => r.name || r.company_name },
+                { key: "marketCap", title: t("Mkt Cap"), type: "large-number", align: "right", sortable: true, getValue: (r) => r.market_cap || r.mcap },
+                { key: "pe", title: t("P/E"), type: "number", align: "right", sortable: true, getValue: (r) => r.pe || r.pe_ratio },
+                { key: "chgPct", title: t("Chg%"), type: "percent", align: "right", sortable: true, getValue: (r) => r.change_pct },
               ]}
               rowKey={(row, idx) => String(row.symbol || row.ticker || idx)}
               height={420}
@@ -762,11 +767,11 @@ export function SecurityHubPage() {
         ) : null}
 
         {tab === "esg" ? (
-          <TerminalPanel title="ESG" subtitle="ESG ratings and scores">
+          <TerminalPanel title={t("ESG")} subtitle={t("ESG ratings and scores")}>
             {esgLoading ? (
-              <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-3 text-xs text-terminal-muted">Loading ESG data...</div>
+              <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-3 text-xs text-terminal-muted">{t("Loading ESG data...")}</div>
             ) : esgError ? (
-              <div className="rounded border border-rose-500/50 bg-rose-500/10 px-2 py-3 text-xs text-rose-300">ESG data unavailable: {esgError}</div>
+              <div className="rounded border border-rose-500/50 bg-rose-500/10 px-2 py-3 text-xs text-rose-300">{t("ESG data unavailable: {error}", { error: esgError })}</div>
             ) : (
             <div className="grid gap-2 lg:grid-cols-3">
               <MetricCell label="Environmental" value={fmtNum(esgLatest.environmentalScore ?? esgLatest.environmental_score ?? (stock as Record<string, unknown>).esg_environment)} />
@@ -780,11 +785,11 @@ export function SecurityHubPage() {
                   id={`sec-hub-esg-${activeTicker}`}
                   rows={esgHistory}
                   columns={[
-                    { key: "date", title: "Date", type: "text", frozen: true, width: 130, sortable: true, getValue: (r) => r.date || r.asOfDate },
-                    { key: "environmental", title: "Env", type: "number", align: "right", sortable: true, getValue: (r) => r.environmentalScore || r.environmental_score },
-                    { key: "social", title: "Social", type: "number", align: "right", sortable: true, getValue: (r) => r.socialScore || r.social_score },
-                    { key: "governance", title: "Gov", type: "number", align: "right", sortable: true, getValue: (r) => r.governanceScore || r.governance_score },
-                    { key: "esg", title: "Total", type: "number", align: "right", sortable: true, getValue: (r) => r.ESGScore || r.esgScore || r.esg_score },
+                    { key: "date", title: t("Date"), type: "text", frozen: true, width: 130, sortable: true, getValue: (r) => r.date || r.asOfDate },
+                    { key: "environmental", title: t("Env"), type: "number", align: "right", sortable: true, getValue: (r) => r.environmentalScore || r.environmental_score },
+                    { key: "social", title: t("Social"), type: "number", align: "right", sortable: true, getValue: (r) => r.socialScore || r.social_score },
+                    { key: "governance", title: t("Gov"), type: "number", align: "right", sortable: true, getValue: (r) => r.governanceScore || r.governance_score },
+                    { key: "esg", title: t("Total"), type: "number", align: "right", sortable: true, getValue: (r) => r.ESGScore || r.esgScore || r.esg_score },
                   ]}
                   rowKey={(row, idx) => `esg-${String(row.date || row.asOfDate || idx)}`}
                   height={260}

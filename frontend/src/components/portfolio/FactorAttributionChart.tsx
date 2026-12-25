@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { Bar, BarChart, Cell, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { useT } from "../../i18n";
+
 type FactorAttributionPayload = {
   exposures: Record<string, number>;
   factor_returns: Record<string, number>;
@@ -27,6 +29,13 @@ function formatSigned(value: number | null | undefined, digits = 2): string {
 }
 
 export function FactorAttributionChart({ data, activeReturn }: Props) {
+  const t = useT();
+  // Factor names share English words with other UI labels ("Size", "Value"), so they get their own keys.
+  const factorLabel = (factor: string) => {
+    const key = `Factor ${factor}`;
+    const translated = t(key);
+    return translated === key ? factor : translated;
+  };
   const rows = useMemo(() => {
     if (!data) return [];
     const keys = [...FACTOR_ORDER, ...Object.keys(data.contributions).filter((key) => !FACTOR_ORDER.includes(key))];
@@ -40,7 +49,7 @@ export function FactorAttributionChart({ data, activeReturn }: Props) {
   }, [activeReturn, data]);
 
   if (!data) {
-    return <div className="text-xs text-terminal-muted">No factor attribution data available.</div>;
+    return <div className="text-xs text-terminal-muted">{t("No factor attribution data available.")}</div>;
   }
 
   const alphaShare = activeReturn !== 0 ? (data.alpha / activeReturn) * 100 : null;
@@ -50,15 +59,15 @@ export function FactorAttributionChart({ data, activeReturn }: Props) {
     <div className="space-y-3">
       <div className="grid gap-2 md:grid-cols-3">
         <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-          <div className="text-[11px] uppercase tracking-wide text-terminal-muted">Explained Return</div>
+          <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Explained Return")}</div>
           <div className={explained >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{formatPct(explained)}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-          <div className="text-[11px] uppercase tracking-wide text-terminal-muted">Alpha</div>
+          <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Alpha")}</div>
           <div className={data.alpha >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{formatPct(data.alpha)}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-          <div className="text-[11px] uppercase tracking-wide text-terminal-muted">Alpha Share of Active Return</div>
+          <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Alpha Share of Active Return")}</div>
           <div className={data.alpha >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
             {alphaShare == null ? "-" : `${alphaShare >= 0 ? "+" : ""}${alphaShare.toFixed(1)}%`}
           </div>
@@ -76,6 +85,7 @@ export function FactorAttributionChart({ data, activeReturn }: Props) {
               axisLine={false}
               tickLine={false}
               width={92}
+              tickFormatter={(value) => factorLabel(String(value))}
               tick={{ fill: "#d8dde7", fontSize: 11 }}
             />
             <Tooltip
@@ -83,13 +93,13 @@ export function FactorAttributionChart({ data, activeReturn }: Props) {
               formatter={(value: number | string | undefined, name: string | undefined, item) => {
                 const row = (item?.payload ?? {}) as (typeof rows)[number];
                 if (name === "contribution") {
-                  return [formatSigned(Number(value ?? 0)), row.factor];
+                  return [formatSigned(Number(value ?? 0)), factorLabel(row.factor)];
                 }
-                return [String(value ?? "-"), name ?? "Value"];
+                return [String(value ?? "-"), t(name ?? "Value")];
               }}
-              labelFormatter={(label) => `Factor: ${label}`}
+              labelFormatter={(label) => t("Factor: {factor}", { factor: factorLabel(String(label)) })}
             />
-            <Bar dataKey="contribution" name="Contribution" radius={[0, 4, 4, 0]}>
+            <Bar dataKey="contribution" name={t("Contribution")} radius={[0, 4, 4, 0]}>
               {rows.map((row) => (
                 <Cell key={row.factor} fill={row.contribution >= 0 ? "#00c176" : "#ff4d4f"} />
               ))}
@@ -102,17 +112,17 @@ export function FactorAttributionChart({ data, activeReturn }: Props) {
         <table className="min-w-full text-xs">
           <thead>
             <tr className="border-b border-terminal-border text-terminal-muted">
-              <th className="px-2 py-1 text-left">Factor</th>
-              <th className="px-2 py-1 text-right">Beta</th>
-              <th className="px-2 py-1 text-right">Factor Return</th>
-              <th className="px-2 py-1 text-right">Contribution</th>
-              <th className="px-2 py-1 text-right">% of Active Return</th>
+              <th className="px-2 py-1 text-left">{t("Factor")}</th>
+              <th className="px-2 py-1 text-right">{t("Beta")}</th>
+              <th className="px-2 py-1 text-right">{t("Factor Return")}</th>
+              <th className="px-2 py-1 text-right">{t("Contribution")}</th>
+              <th className="px-2 py-1 text-right">{t("% of Active Return")}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.factor} className="border-b border-terminal-border/50">
-                <td className="px-2 py-1">{row.factor}</td>
+                <td className="px-2 py-1">{factorLabel(row.factor)}</td>
                 <td className="px-2 py-1 text-right">{row.exposure.toFixed(3)}</td>
                 <td className="px-2 py-1 text-right">{formatPct(row.factorReturn)}</td>
                 <td className={`px-2 py-1 text-right ${row.contribution >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>{formatPct(row.contribution)}</td>
@@ -120,7 +130,7 @@ export function FactorAttributionChart({ data, activeReturn }: Props) {
               </tr>
             ))}
             <tr className="border-t border-terminal-border text-terminal-accent">
-              <td className="px-2 py-1 font-semibold">Alpha</td>
+              <td className="px-2 py-1 font-semibold">{t("Alpha")}</td>
               <td className="px-2 py-1 text-right">-</td>
               <td className="px-2 py-1 text-right">-</td>
               <td className={`px-2 py-1 text-right ${data.alpha >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>{formatPct(data.alpha)}</td>

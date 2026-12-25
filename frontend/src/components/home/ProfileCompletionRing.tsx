@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 
+import { useT } from "../../i18n";
+
 export type ProfileCompletionRingProps = {
   value: number;
   size?: number;
@@ -18,10 +20,12 @@ export function ProfileCompletionRing({
   value,
   size = 48,
   strokeWidth = 3,
-  label = "Profile completion",
+  label: labelProp,
   missingFields = [],
   className = "",
 }: ProfileCompletionRingProps) {
+  const t = useT();
+  const label = labelProp ?? t("Profile completion");
   const progress = clampPercentage(value);
   const radius = useMemo(() => Math.max(0, size / 2 - strokeWidth), [size, strokeWidth]);
   const circumference = useMemo(() => 2 * Math.PI * radius, [radius]);
@@ -68,7 +72,7 @@ export function ProfileCompletionRing({
       <div className="ot-home-widget-ring-copy">
         <span className="ot-home-widget-ring-label">{label}</span>
         <span className="ot-home-widget-ring-summary">
-          {missingFields.length > 0 ? `Missing: ${missingFields.join(", ")}` : "Complete"}
+          {missingFields.length > 0 ? t("Missing: {fields}", { fields: missingFields.map((field) => t(field)).join(t(", @@list")) }) : t("Complete")}
         </span>
       </div>
     </div>

@@ -16,8 +16,10 @@ import {
 
 import { compareModelRuns } from "../api/client";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
 
 export function ModelLabComparePage() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [inputRuns, setInputRuns] = useState(searchParams.get("runs") || "");
 
@@ -75,7 +77,7 @@ export function ModelLabComparePage() {
 
   return (
     <div className="space-y-3 p-3">
-      <TerminalPanel title="Model Lab / Compare" subtitle="Multi-run comparison (up to 6)">
+      <TerminalPanel title={t("Model Lab / Compare")} subtitle={t("Multi-run comparison (up to 6)")}>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <input
             className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 md:w-[420px]"
@@ -84,26 +86,26 @@ export function ModelLabComparePage() {
             placeholder="run_id_1,run_id_2,run_id_3"
           />
           <button className="rounded border border-terminal-accent bg-terminal-accent/10 px-3 py-1 text-terminal-accent" onClick={runCompare}>
-            Compare
+            {t("Compare")}
           </button>
-          <Link className="rounded border border-terminal-border px-3 py-1" to="/backtesting/model-lab">Back to Model Lab</Link>
+          <Link className="rounded border border-terminal-border px-3 py-1" to="/backtesting/model-lab">{t("Back to Model Lab")}</Link>
         </div>
-        <div className="mt-2 text-[11px] text-terminal-muted">Need at least 2 run ids.</div>
+        <div className="mt-2 text-[11px] text-terminal-muted">{t("Need at least 2 run ids.")}</div>
       </TerminalPanel>
 
       {compareMutation.data && (
         <>
-          <TerminalPanel title="Metric Comparison" subtitle="Pareto-highlighted table">
+          <TerminalPanel title={t("Metric Comparison")} subtitle={t("Pareto-highlighted table")}>
             <table className="min-w-full text-[11px]">
               <thead>
                 <tr className="border-b border-terminal-border/40">
-                  <th className="px-1 py-1 text-left">Run</th>
-                  <th className="px-1 py-1 text-right">Return</th>
-                  <th className="px-1 py-1 text-right">Sharpe</th>
-                  <th className="px-1 py-1 text-right">Sortino</th>
-                  <th className="px-1 py-1 text-right">MaxDD</th>
-                  <th className="px-1 py-1 text-right">Turnover</th>
-                  <th className="px-1 py-1 text-right">Pareto</th>
+                  <th className="px-1 py-1 text-left">{t("Run")}</th>
+                  <th className="px-1 py-1 text-right">{t("Return")}</th>
+                  <th className="px-1 py-1 text-right">{t("Sharpe")}</th>
+                  <th className="px-1 py-1 text-right">{t("Sortino")}</th>
+                  <th className="px-1 py-1 text-right">{t("MaxDD")}</th>
+                  <th className="px-1 py-1 text-right">{t("Turnover")}</th>
+                  <th className="px-1 py-1 text-right">{t("Pareto")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -115,7 +117,7 @@ export function ModelLabComparePage() {
                     <td className="px-1 py-1 text-right">{row.sortino.toFixed(2)}</td>
                     <td className="px-1 py-1 text-right">{(row.max_drawdown * 100).toFixed(2)}%</td>
                     <td className="px-1 py-1 text-right">{row.turnover.toFixed(4)}</td>
-                    <td className="px-1 py-1 text-right">{row.pareto ? "Yes" : "No"}</td>
+                    <td className="px-1 py-1 text-right">{row.pareto ? t("Yes") : t("No")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -123,7 +125,7 @@ export function ModelLabComparePage() {
           </TerminalPanel>
 
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <TerminalPanel title="Stacked Equity Curves" subtitle="Run overlay">
+            <TerminalPanel title={t("Stacked Equity Curves")} subtitle={t("Run overlay")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={equityRows}>
@@ -140,7 +142,7 @@ export function ModelLabComparePage() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Drawdown Curves" subtitle="Risk overlay">
+            <TerminalPanel title={t("Drawdown Curves")} subtitle={t("Risk overlay")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={drawdownRows}>
@@ -157,31 +159,31 @@ export function ModelLabComparePage() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Return vs MaxDD" subtitle="Pareto emphasis">
+            <TerminalPanel title={t("Return vs MaxDD")} subtitle={t("Pareto emphasis")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <ScatterChart>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis type="number" dataKey="x" name="Return" />
-                    <YAxis type="number" dataKey="y" name="MaxDD" />
+                    <XAxis type="number" dataKey="x" name={t("Return")} />
+                    <YAxis type="number" dataKey="y" name={t("MaxDD")} />
                     <Tooltip cursor={{ strokeDasharray: "3 3" }} />
-                    <Scatter data={scatterReturnDd.filter((row) => row.pareto)} fill="#facc15" name="Pareto" />
-                    <Scatter data={scatterReturnDd.filter((row) => !row.pareto)} fill="#38bdf8" name="Other" />
+                    <Scatter data={scatterReturnDd.filter((row) => row.pareto)} fill="#facc15" name={t("Pareto")} />
+                    <Scatter data={scatterReturnDd.filter((row) => !row.pareto)} fill="#38bdf8" name={t("Other")} />
                   </ScatterChart>
                 </ResponsiveContainer>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Sharpe vs Turnover" subtitle="Efficiency map">
+            <TerminalPanel title={t("Sharpe vs Turnover")} subtitle={t("Efficiency map")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <ScatterChart>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis type="number" dataKey="x" name="Sharpe" />
-                    <YAxis type="number" dataKey="y" name="Turnover" />
+                    <XAxis type="number" dataKey="x" name={t("Sharpe")} />
+                    <YAxis type="number" dataKey="y" name={t("Turnover")} />
                     <Tooltip cursor={{ strokeDasharray: "3 3" }} />
-                    <Scatter data={scatterSharpeTurnover.filter((row) => row.pareto)} fill="#facc15" name="Pareto" />
-                    <Scatter data={scatterSharpeTurnover.filter((row) => !row.pareto)} fill="#34d399" name="Other" />
+                    <Scatter data={scatterSharpeTurnover.filter((row) => row.pareto)} fill="#facc15" name={t("Pareto")} />
+                    <Scatter data={scatterSharpeTurnover.filter((row) => !row.pareto)} fill="#34d399" name={t("Other")} />
                   </ScatterChart>
                 </ResponsiveContainer>
               </div>

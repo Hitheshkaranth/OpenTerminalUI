@@ -6,8 +6,10 @@ import { ErrorBoundary } from "../../components/common/ErrorBoundary";
 import { fetchGreeks } from "../api/fnoApi";
 import { GreeksHeatmap } from "../components/GreeksHeatmap";
 import { useFnoContext } from "../FnoLayout";
+import { useT } from "../../i18n";
 
 export function GreeksPage() {
+  const t = useT();
   const { symbol, expiry } = useFnoContext();
   const [side, setSide] = useState<"CE" | "PE">("CE");
 
@@ -41,7 +43,7 @@ export function GreeksPage() {
     <ErrorBoundary>
       <div className="space-y-3">
       <div className="flex items-center gap-2 rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs">
-        <span className="uppercase text-terminal-muted">Leg</span>
+        <span className="uppercase text-terminal-muted">{t("Leg")}</span>
         {(["CE", "PE"] as const).map((item) => (
           <button
             key={item}
@@ -53,15 +55,15 @@ export function GreeksPage() {
         ))}
       </div>
 
-      {query.isLoading && <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">Loading greeks...</div>}
-      {query.isError && <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-3 text-xs text-terminal-neg">Failed to load greeks</div>}
+      {query.isLoading && <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">{t("Loading greeks...")}</div>}
+      {query.isError && <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-3 text-xs text-terminal-neg">{t("Failed to load greeks")}</div>}
 
       {!query.isLoading && !query.isError && (
         <>
           <GreeksHeatmap rows={query.data?.strikes ?? []} side={side} />
 
           <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">Delta Exposure</h3>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">{t("Delta Exposure")}</h3>
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
@@ -76,7 +78,7 @@ export function GreeksPage() {
           </div>
 
           <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">Gamma Exposure (GEX)</h3>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">{t("Gamma Exposure (GEX)")}</h3>
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>

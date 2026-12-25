@@ -29,6 +29,7 @@ import { EventCalendar } from "../components/market/EventCalendar";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useEarningsCalendar, useMarketStatus } from "../hooks/useStocks";
 import { useSettingsStore } from "../store/settingsStore";
+import { useT } from "../i18n";
 
 type MoverRow = { symbol: string; price: number; change_pct: number };
 
@@ -62,6 +63,7 @@ const INDEX_FIELDS: Array<{ key: string; label: string }> = [
 ];
 
 function IndexStrip({ status }: { status: Record<string, unknown> }) {
+    const t = useT();
     return (
         <div className="overflow-x-auto rounded-sm border border-terminal-border bg-terminal-panel">
             <dl className="flex min-w-max divide-x divide-terminal-border">
@@ -70,7 +72,7 @@ function IndexStrip({ status }: { status: Record<string, unknown> }) {
                     const pct = typeof status[`${key}Pct`] === "number" ? (status[`${key}Pct`] as number) : null;
                     return (
                         <div key={key} className="px-4 py-2">
-                            <dt className="ot-type-label text-terminal-muted">{label}</dt>
+                            <dt className="ot-type-label text-terminal-muted">{t(label)}</dt>
                             <dd className="flex items-baseline gap-2">
                                 <span className="ot-type-data text-sm text-terminal-text">
                                     {value == null ? "—" : value.toLocaleString("en-US", { maximumFractionDigits: 2 })}
@@ -115,10 +117,11 @@ const COMPANY_TABS: Array<{ label: string; tab: string; icon: LucideIcon }> = [
 ];
 
 function WorkflowList({ title, items }: { title: string; items: Workflow[] }) {
+    const t = useT();
     const id = `wf-${title.toLowerCase()}`;
     return (
         <section aria-labelledby={id} className="min-w-0">
-            <h3 id={id} className="mb-1 text-xs font-semibold text-terminal-text">{title}</h3>
+            <h3 id={id} className="mb-1 text-xs font-semibold text-terminal-text">{t(title)}</h3>
             <ul className="divide-y divide-terminal-border/60">
                 {items.map(({ label, detail, to, icon: Icon }) => (
                     <li key={to}>
@@ -128,8 +131,8 @@ function WorkflowList({ title, items }: { title: string; items: Workflow[] }) {
                         >
                             <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-terminal-muted group-hover:text-terminal-accent" aria-hidden="true" />
                             <span className="min-w-0">
-                                <span className="block text-xs text-terminal-text group-hover:text-terminal-accent">{label}</span>
-                                <span className="block truncate text-[11px] text-terminal-muted">{detail}</span>
+                                <span className="block text-xs text-terminal-text group-hover:text-terminal-accent">{t(label)}</span>
+                                <span className="block truncate text-[11px] text-terminal-muted">{t(detail)}</span>
                             </span>
                         </Link>
                     </li>
@@ -140,6 +143,7 @@ function WorkflowList({ title, items }: { title: string; items: Workflow[] }) {
 }
 
 function CompanyJump() {
+    const t = useT();
     const navigate = useNavigate();
     const [ticker, setTicker] = useState("");
     const symbol = ticker.trim().toUpperCase();
@@ -152,13 +156,13 @@ function CompanyJump() {
     };
     return (
         <section aria-labelledby="wf-company" className="min-w-0">
-            <h3 id="wf-company" className="mb-1 text-xs font-semibold text-terminal-text">Analyse a company</h3>
+            <h3 id="wf-company" className="mb-1 text-xs font-semibold text-terminal-text">{t("Analyse a company")}</h3>
             <form onSubmit={onSubmit} className="mb-1 flex gap-1">
                 <input
                     value={ticker}
                     onChange={(e) => setTicker(e.target.value)}
-                    placeholder="Ticker, e.g. SUNPHARMA or LLY"
-                    aria-label="Ticker to analyse"
+                    placeholder={t("Ticker, e.g. SUNPHARMA or LLY")}
+                    aria-label={t("Ticker to analyse")}
                     className="h-7 min-w-0 flex-1 rounded-sm border border-terminal-border bg-terminal-bg px-2 text-xs text-terminal-text placeholder:text-terminal-muted focus:border-terminal-accent focus:outline-none"
                 />
                 <button
@@ -166,7 +170,7 @@ function CompanyJump() {
                     disabled={!symbol}
                     className="h-7 rounded-sm border border-terminal-accent px-2 text-[11px] text-terminal-accent transition-colors duration-150 hover:bg-terminal-accent/15 disabled:cursor-not-allowed disabled:border-terminal-border disabled:text-terminal-muted"
                 >
-                    Open
+                    {t("Open")}
                 </button>
             </form>
             <ul className="divide-y divide-terminal-border/60">
@@ -176,11 +180,11 @@ function CompanyJump() {
                             type="button"
                             onClick={() => open(tab)}
                             disabled={!symbol}
-                            title={symbol ? `Open ${symbol}: ${label}` : "Enter a ticker first"}
+                            title={symbol ? t("Open {symbol}: {label}", { symbol, label: t(label) }) : t("Enter a ticker first")}
                             className="group flex w-full items-center gap-2 rounded-sm px-1 py-1.5 text-left transition-colors duration-150 enabled:hover:bg-terminal-bg/60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-1 focus-visible:outline-terminal-accent"
                         >
                             <Icon className="h-3.5 w-3.5 shrink-0 text-terminal-muted group-enabled:group-hover:text-terminal-accent" aria-hidden="true" />
-                            <span className="text-xs text-terminal-text group-disabled:text-terminal-muted group-enabled:group-hover:text-terminal-accent">{label}</span>
+                            <span className="text-xs text-terminal-text group-disabled:text-terminal-muted group-enabled:group-hover:text-terminal-accent">{t(label)}</span>
                         </button>
                     </li>
                 ))}
@@ -192,8 +196,9 @@ function CompanyJump() {
 /* ── Live side widgets ───────────────────────────────────────────────────── */
 
 function MoverList({ rows, loading }: { rows: MoverRow[]; loading: boolean }) {
-    if (loading) return <div className="h-20 animate-pulse rounded-sm bg-terminal-bg/60 motion-reduce:animate-none" aria-label="Loading movers" />;
-    if (!rows.length) return <div className="text-xs text-terminal-muted">None</div>;
+    const t = useT();
+    if (loading) return <div className="h-20 animate-pulse rounded-sm bg-terminal-bg/60 motion-reduce:animate-none" aria-label={t("Loading movers")} />;
+    if (!rows.length) return <div className="text-xs text-terminal-muted">{t("None")}</div>;
     return (
         <ul className="space-y-1">
             {rows.map((row) => (
@@ -209,25 +214,26 @@ function MoverList({ rows, loading }: { rows: MoverRow[]; loading: boolean }) {
 }
 
 function ThemeLeaders({ market }: { market: "IN" | "US" }) {
+    const t = useT();
     const { data, isLoading } = useQuery({ queryKey: ["dashboard-themes", market], queryFn: () => fetchThemes(market), staleTime: 15 * 60_000 });
-    const ranked = [...(data?.themes ?? [])].filter((t) => t.return_1m != null).sort((a, b) => (b.return_1m ?? 0) - (a.return_1m ?? 0));
+    const ranked = [...(data?.themes ?? [])].filter((th) => th.return_1m != null).sort((a, b) => (b.return_1m ?? 0) - (a.return_1m ?? 0));
     const rows = ranked.length > 5 ? [...ranked.slice(0, 3), ...ranked.slice(-2)] : ranked;
     return (
         <TerminalPanel
-            title="Theme leaders"
-            subtitle={`1-month return · ${market}`}
-            actions={<Link to="/equity/sector-rotation?view=themes" className="text-[11px] text-terminal-muted hover:text-terminal-accent">All themes</Link>}
+            title={t("Theme leaders")}
+            subtitle={t("1-month return · {market}", { market })}
+            actions={<Link to="/equity/sector-rotation?view=themes" className="text-[11px] text-terminal-muted hover:text-terminal-accent">{t("All themes")}</Link>}
         >
             {isLoading ? (
-                <div className="h-24 animate-pulse rounded-sm bg-terminal-bg/60 motion-reduce:animate-none" aria-label="Loading themes" />
+                <div className="h-24 animate-pulse rounded-sm bg-terminal-bg/60 motion-reduce:animate-none" aria-label={t("Loading themes")} />
             ) : !rows.length ? (
-                <div className="text-xs text-terminal-muted">Theme indices are unavailable right now.</div>
+                <div className="text-xs text-terminal-muted">{t("Theme indices are unavailable right now.")}</div>
             ) : (
                 <ul className="space-y-1">
-                    {rows.map((t) => (
-                        <li key={t.id} className="flex justify-between gap-2 text-xs">
-                            <span className="truncate text-terminal-text">{t.name}</span>
-                            <span className={`ot-type-data ${toneOf(t.return_1m)}`}>{fmtPct(t.return_1m)}</span>
+                    {rows.map((th) => (
+                        <li key={th.id} className="flex justify-between gap-2 text-xs">
+                            <span className="truncate text-terminal-text">{th.name}</span>
+                            <span className={`ot-type-data ${toneOf(th.return_1m)}`}>{fmtPct(th.return_1m)}</span>
                         </li>
                     ))}
                 </ul>
@@ -239,25 +245,26 @@ function ThemeLeaders({ market }: { market: "IN" | "US" }) {
 const SCORE_TONE: Record<string, string> = { strong: "text-terminal-pos", weak: "text-terminal-neg", mixed: "text-terminal-warn" };
 
 function ResultsPulse({ market }: { market: "IN" | "US" }) {
+    const t = useT();
     const { data, isLoading } = useQuery({ queryKey: ["dashboard-results", market], queryFn: () => fetchLatestResults(market, 8), staleTime: 30 * 60_000 });
     const rows = data?.items ?? [];
     return (
         <TerminalPanel
-            title="Latest results"
-            subtitle="Reported in the last 14 days"
-            actions={<Link to="/equity/earnings?view=results" className="text-[11px] text-terminal-muted hover:text-terminal-accent">Results tracker</Link>}
+            title={t("Latest results")}
+            subtitle={t("Reported in the last 14 days")}
+            actions={<Link to="/equity/earnings?view=results" className="text-[11px] text-terminal-muted hover:text-terminal-accent">{t("Results tracker")}</Link>}
         >
             {isLoading ? (
-                <div className="h-24 animate-pulse rounded-sm bg-terminal-bg/60 motion-reduce:animate-none" aria-label="Loading results" />
+                <div className="h-24 animate-pulse rounded-sm bg-terminal-bg/60 motion-reduce:animate-none" aria-label={t("Loading results")} />
             ) : !rows.length ? (
-                <div className="text-xs text-terminal-muted">No companies reported results in the last 14 days.</div>
+                <div className="text-xs text-terminal-muted">{t("No companies reported results in the last 14 days.")}</div>
             ) : (
                 <table className="w-full text-xs">
                     <thead>
                         <tr className="text-left text-[10px] text-terminal-muted">
-                            <th className="pb-1 font-normal">Symbol</th>
-                            <th className="pb-1 text-right font-normal">Rev YoY</th>
-                            <th className="pb-1 text-right font-normal">Profit YoY</th>
+                            <th className="pb-1 font-normal">{t("Symbol")}</th>
+                            <th className="pb-1 text-right font-normal">{t("Rev YoY")}</th>
+                            <th className="pb-1 text-right font-normal">{t("Profit YoY")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -282,16 +289,18 @@ function ResultsPulse({ market }: { market: "IN" | "US" }) {
 /* ── Page ────────────────────────────────────────────────────────────────── */
 
 function StatusChip({ label, value, tone }: { label: string; value: string; tone: string }) {
+    const t = useT();
     return (
         <span className="inline-flex items-center gap-1.5 rounded-sm border border-terminal-border bg-terminal-panel px-2 py-0.5 text-[11px]">
             <span className={`h-1.5 w-1.5 rounded-full ${tone}`} aria-hidden="true" />
-            <span className="text-terminal-muted">{label}</span>
-            <span className="text-terminal-text">{value}</span>
+            <span className="text-terminal-muted">{t(label)}</span>
+            <span className="text-terminal-text">{t(value)}</span>
         </span>
     );
 }
 
 export function DashboardPage() {
+    const t = useT();
     const { data: marketStatus } = useMarketStatus();
     const selectedMarket = useSettingsStore((s) => s.selectedMarket);
     const market = marketFromDesk(selectedMarket);
@@ -318,10 +327,10 @@ export function DashboardPage() {
         <div className="space-y-3 px-3 py-2">
             <header className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                    <h1 className="text-xl font-semibold text-terminal-text">Market overview</h1>
-                    <p className="text-xs text-terminal-muted">Indices, movers and every research workflow in one place.</p>
+                    <h1 className="text-xl font-semibold text-terminal-text">{t("Market overview")}</h1>
+                    <p className="text-xs text-terminal-muted">{t("Indices, movers and every research workflow in one place.")}</p>
                 </div>
-                <div className="flex flex-wrap gap-1.5" aria-label="Market status">
+                <div className="flex flex-wrap gap-1.5" aria-label={t("Market status")}>
                     {statusError ? (
                         <StatusChip label="Status" value="unavailable" tone="bg-terminal-neg" />
                     ) : (
@@ -338,7 +347,7 @@ export function DashboardPage() {
 
             <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <div className="min-w-0 space-y-3">
-                    <TerminalPanel title="Research workflows" subtitle="Company tools open the Security Hub on the matching tab">
+                    <TerminalPanel title={t("Research workflows")} subtitle={t("Company tools open the Security Hub on the matching tab")}>
                         <div className="grid gap-4 md:grid-cols-3">
                             <WorkflowList title="Discover" items={DISCOVER} />
                             <CompanyJump />
@@ -349,18 +358,18 @@ export function DashboardPage() {
                     <BulkDealsTable />
                 </div>
 
-                <aside className="min-w-0 space-y-3" aria-label="Market pulse">
-                    <TerminalPanel title="Market movers" subtitle="NSE large caps, latest session">
+                <aside className="min-w-0 space-y-3" aria-label={t("Market pulse")}>
+                    <TerminalPanel title={t("Market movers")} subtitle={t("NSE large caps, latest session")}>
                         {moversUnavailable ? (
-                            <div className="text-xs text-terminal-muted">Movers unavailable: the price history provider did not respond.</div>
+                            <div className="text-xs text-terminal-muted">{t("Movers unavailable: the price history provider did not respond.")}</div>
                         ) : (
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <div className="mb-1 text-[11px] text-terminal-pos">Top gainers</div>
+                                    <div className="mb-1 text-[11px] text-terminal-pos">{t("Top gainers")}</div>
                                     <MoverList rows={gainers.data ?? []} loading={gainers.isLoading} />
                                 </div>
                                 <div>
-                                    <div className="mb-1 text-[11px] text-terminal-neg">Top losers</div>
+                                    <div className="mb-1 text-[11px] text-terminal-neg">{t("Top losers")}</div>
                                     <MoverList rows={losers.data ?? []} loading={losers.isLoading} />
                                 </div>
                             </div>
@@ -369,9 +378,9 @@ export function DashboardPage() {
                     <ThemeLeaders market={market} />
                     <ResultsPulse market={market} />
                     <EventCalendar />
-                    <TerminalPanel title="Earnings this week" subtitle="Scheduled announcements">
+                    <TerminalPanel title={t("Earnings this week")} subtitle={t("Scheduled announcements")}>
                         {earningsThisWeek.length === 0 ? (
-                            <div className="text-xs text-terminal-muted">No earnings scheduled in the next 7 days.</div>
+                            <div className="text-xs text-terminal-muted">{t("No earnings scheduled in the next 7 days.")}</div>
                         ) : (
                             <ul className="divide-y divide-terminal-border/60">
                                 {earningsThisWeek.slice(0, 8).map((row) => (

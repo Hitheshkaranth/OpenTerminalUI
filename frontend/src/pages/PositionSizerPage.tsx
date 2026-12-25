@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { TerminalInput } from "../components/terminal/TerminalInput";
 import { useSettingsStore } from "../store/settingsStore";
+import { useT } from "../i18n";
 
 type PositionSizingMethod = "fixed_fractional" | "kelly" | "atr" | "volatility";
 type RiskMode = "percent" | "fixed";
@@ -275,6 +276,12 @@ function InfoCard({ label, value, accent = false, testId }: { label: string; val
 }
 
 export function PositionSizerPage() {
+  const t = useT();
+  const translateMessage = (message: string) => {
+    const negative = /^(.*) cannot be negative\.$/.exec(message);
+    if (negative) return t("{field} cannot be negative.", { field: t(negative[1]) });
+    return t(message);
+  };
   const displayCurrency = useSettingsStore((state) => state.displayCurrency);
   const selectedCountry = useSettingsStore((state) => state.selectedCountry);
   const locale = selectedCountry === "IN" ? "en-IN" : "en-US";
@@ -337,18 +344,18 @@ export function PositionSizerPage() {
   return (
     <div className="space-y-4 p-4 font-mono">
       <div className="rounded-sm border border-terminal-border bg-terminal-panel px-4 py-3">
-        <div className="text-sm font-semibold uppercase tracking-[0.22em] text-terminal-accent">Position Sizer</div>
+        <div className="text-sm font-semibold uppercase tracking-[0.22em] text-terminal-accent">{t("Position Sizer")}</div>
         <div className="mt-1 text-[11px] text-terminal-muted">
-          Client-side trade sizing across fixed fractional, Kelly, ATR, and volatility targeting methods.
+          {t("Client-side trade sizing across fixed fractional, Kelly, ATR, and volatility targeting methods.")}
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-        <TerminalPanel title="Inputs" subtitle="Account, trade, and method-specific sizing parameters">
+        <TerminalPanel title={t("Inputs")} subtitle={t("Account, trade, and method-specific sizing parameters")}>
           <div className="space-y-4">
-            <Field label="Account Size" helper={`Formatted: ${formatCurrency(inputs.accountSize)}`}>
+            <Field label={t("Account Size")} helper={t("Formatted: {value}", { value: formatCurrency(inputs.accountSize) })}>
               <TerminalInput
-                aria-label="Account Size"
+                aria-label={t("Account Size")}
                 inputMode="decimal"
                 type="number"
                 min="0"
@@ -359,30 +366,30 @@ export function PositionSizerPage() {
             </Field>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-[200px_minmax(0,1fr)]">
-              <Field label="Risk Per Trade">
+              <Field label={t("Risk Per Trade")}>
                 <div className="flex rounded-sm border border-terminal-border bg-terminal-bg p-1">
                   <button
                     type="button"
                     className={`flex-1 rounded-sm px-3 py-2 text-[11px] ${inputs.riskMode === "percent" ? "bg-terminal-accent text-terminal-bg" : "text-terminal-muted"}`}
                     onClick={() => setInputs((current) => ({ ...current, riskMode: "percent" }))}
                   >
-                    % of Account
+                    {t("% of Account")}
                   </button>
                   <button
                     type="button"
                     className={`flex-1 rounded-sm px-3 py-2 text-[11px] ${inputs.riskMode === "fixed" ? "bg-terminal-accent text-terminal-bg" : "text-terminal-muted"}`}
                     onClick={() => setInputs((current) => ({ ...current, riskMode: "fixed" }))}
                   >
-                    Fixed Amount
+                    {t("Fixed Amount")}
                   </button>
                 </div>
               </Field>
               <Field
-                label={inputs.riskMode === "percent" ? "Risk %" : "Risk Amount"}
-                helper={inputs.riskMode === "percent" ? `${formatPercent(inputs.riskValue)}% of account` : formatCurrency(inputs.riskValue)}
+                label={inputs.riskMode === "percent" ? t("Risk %") : t("Risk Amount")}
+                helper={inputs.riskMode === "percent" ? t("{value}% of account", { value: formatPercent(inputs.riskValue) }) : formatCurrency(inputs.riskValue)}
               >
                 <TerminalInput
-                  aria-label={inputs.riskMode === "percent" ? "Risk Percentage" : "Risk Amount"}
+                  aria-label={inputs.riskMode === "percent" ? t("Risk Percentage") : t("Risk Amount")}
                   inputMode="decimal"
                   type="number"
                   min="0"
@@ -394,9 +401,9 @@ export function PositionSizerPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <Field label="Entry Price" helper={formatCurrency(inputs.entryPrice)}>
+              <Field label={t("Entry Price")} helper={formatCurrency(inputs.entryPrice)}>
                 <TerminalInput
-                  aria-label="Entry Price"
+                  aria-label={t("Entry Price")}
                   inputMode="decimal"
                   type="number"
                   min="0"
@@ -406,11 +413,11 @@ export function PositionSizerPage() {
                 />
               </Field>
               <Field
-                label={inputs.method === "atr" ? "Stop Loss Price (Auto)" : "Stop Loss Price"}
+                label={inputs.method === "atr" ? t("Stop Loss Price (Auto)") : t("Stop Loss Price")}
                 helper={formatCurrency(result.effectiveStopLossPrice)}
               >
                 <TerminalInput
-                  aria-label="Stop Loss Price"
+                  aria-label={t("Stop Loss Price")}
                   inputMode="decimal"
                   type="number"
                   min="0"
@@ -420,9 +427,9 @@ export function PositionSizerPage() {
                   disabled={inputs.method === "atr"}
                 />
               </Field>
-              <Field label="Target Price" helper={hasTarget && inputs.targetPrice != null ? formatCurrency(inputs.targetPrice) : "Optional"}>
+              <Field label={t("Target Price")} helper={hasTarget && inputs.targetPrice != null ? formatCurrency(inputs.targetPrice) : t("Optional")}>
                 <TerminalInput
-                  aria-label="Target Price"
+                  aria-label={t("Target Price")}
                   inputMode="decimal"
                   type="number"
                   min="0"
@@ -431,9 +438,9 @@ export function PositionSizerPage() {
                   onChange={(event) => updateNumber("targetPrice", event.target.value)}
                 />
               </Field>
-              <Field label="Current ATR Value" helper={inputs.atrValue != null ? formatNumber(inputs.atrValue, 4) : "Optional"}>
+              <Field label={t("Current ATR Value")} helper={inputs.atrValue != null ? formatNumber(inputs.atrValue, 4) : t("Optional")}>
                 <TerminalInput
-                  aria-label="Current ATR Value"
+                  aria-label={t("Current ATR Value")}
                   inputMode="decimal"
                   type="number"
                   min="0"
@@ -445,7 +452,7 @@ export function PositionSizerPage() {
             </div>
 
             <div className="space-y-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Method</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Method")}</div>
               <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {METHOD_OPTIONS.map((option) => (
                   <button
@@ -458,8 +465,8 @@ export function PositionSizerPage() {
                         : "border-terminal-border bg-terminal-bg/50 text-terminal-muted hover:text-terminal-text"
                     }`}
                   >
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.16em]">{option.label}</div>
-                    <div className="mt-1 text-[10px]">{option.description}</div>
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.16em]">{t(option.label)}</div>
+                    <div className="mt-1 text-[10px]">{t(option.description)}</div>
                   </button>
                 ))}
               </div>
@@ -467,9 +474,9 @@ export function PositionSizerPage() {
 
             {inputs.method === "kelly" ? (
               <div className="grid grid-cols-1 gap-3 rounded-sm border border-terminal-border bg-terminal-bg/50 p-3 md:grid-cols-3">
-                <Field label="Win Rate %" helper={`${formatPercent(inputs.winRatePct)}%`}>
+                <Field label={t("Win Rate %")} helper={`${formatPercent(inputs.winRatePct)}%`}>
                   <TerminalInput
-                    aria-label="Win Rate Percentage"
+                    aria-label={t("Win Rate Percentage")}
                     type="number"
                     min="0"
                     max="100"
@@ -478,9 +485,9 @@ export function PositionSizerPage() {
                     onChange={(event) => updateNumber("winRatePct", event.target.value)}
                   />
                 </Field>
-                <Field label="Average Win" helper={formatCurrency(inputs.avgWin)}>
+                <Field label={t("Average Win")} helper={formatCurrency(inputs.avgWin)}>
                   <TerminalInput
-                    aria-label="Average Win"
+                    aria-label={t("Average Win")}
                     type="number"
                     min="0"
                     step="any"
@@ -488,9 +495,9 @@ export function PositionSizerPage() {
                     onChange={(event) => updateNumber("avgWin", event.target.value)}
                   />
                 </Field>
-                <Field label="Average Loss" helper={formatCurrency(inputs.avgLoss)}>
+                <Field label={t("Average Loss")} helper={formatCurrency(inputs.avgLoss)}>
                   <TerminalInput
-                    aria-label="Average Loss"
+                    aria-label={t("Average Loss")}
                     type="number"
                     min="0"
                     step="any"
@@ -503,9 +510,9 @@ export function PositionSizerPage() {
 
             {inputs.method === "atr" ? (
               <div className="grid grid-cols-1 gap-3 rounded-sm border border-terminal-border bg-terminal-bg/50 p-3 md:grid-cols-2">
-                <Field label="ATR Multiplier" helper={`${formatNumber(inputs.atrMultiplier, 2)}x`}>
+                <Field label={t("ATR Multiplier")} helper={`${formatNumber(inputs.atrMultiplier, 2)}x`}>
                   <TerminalInput
-                    aria-label="ATR Multiplier"
+                    aria-label={t("ATR Multiplier")}
                     type="number"
                     min="0"
                     step="any"
@@ -513,9 +520,9 @@ export function PositionSizerPage() {
                     onChange={(event) => updateNumber("atrMultiplier", event.target.value)}
                   />
                 </Field>
-                <Field label="ATR Value" helper={inputs.atrValue != null ? formatNumber(inputs.atrValue, 4) : "Required for ATR sizing"}>
+                <Field label={t("ATR Value")} helper={inputs.atrValue != null ? formatNumber(inputs.atrValue, 4) : t("Required for ATR sizing")}>
                   <TerminalInput
-                    aria-label="ATR Value"
+                    aria-label={t("ATR Value")}
                     type="number"
                     min="0"
                     step="any"
@@ -528,9 +535,9 @@ export function PositionSizerPage() {
 
             {inputs.method === "volatility" ? (
               <div className="grid grid-cols-1 gap-3 rounded-sm border border-terminal-border bg-terminal-bg/50 p-3 md:grid-cols-2">
-                <Field label="Target Portfolio Volatility %" helper={`${formatPercent(inputs.targetVolPct)}%`}>
+                <Field label={t("Target Portfolio Volatility %")} helper={`${formatPercent(inputs.targetVolPct)}%`}>
                   <TerminalInput
-                    aria-label="Target Portfolio Volatility Percentage"
+                    aria-label={t("Target Portfolio Volatility Percentage")}
                     type="number"
                     min="0"
                     step="any"
@@ -538,9 +545,9 @@ export function PositionSizerPage() {
                     onChange={(event) => updateNumber("targetVolPct", event.target.value)}
                   />
                 </Field>
-                <Field label="Stock Annual Volatility %" helper={`${formatPercent(inputs.stockAnnualVolPct)}%`}>
+                <Field label={t("Stock Annual Volatility %")} helper={`${formatPercent(inputs.stockAnnualVolPct)}%`}>
                   <TerminalInput
-                    aria-label="Stock Annual Volatility Percentage"
+                    aria-label={t("Stock Annual Volatility Percentage")}
                     type="number"
                     min="0"
                     step="any"
@@ -554,7 +561,7 @@ export function PositionSizerPage() {
             {result.errors.length > 0 ? (
               <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 p-3 text-xs text-terminal-neg">
                 {result.errors.map((error) => (
-                  <div key={error}>{error}</div>
+                  <div key={error}>{translateMessage(error)}</div>
                 ))}
               </div>
             ) : null}
@@ -562,7 +569,7 @@ export function PositionSizerPage() {
             {result.warnings.length > 0 ? (
               <div className="rounded-sm border border-orange-500/60 bg-orange-500/10 p-3 text-xs text-orange-300">
                 {result.warnings.map((warning) => (
-                  <div key={warning.id}>{warning.message}</div>
+                  <div key={warning.id}>{translateMessage(warning.message)}</div>
                 ))}
               </div>
             ) : null}
@@ -570,65 +577,65 @@ export function PositionSizerPage() {
         </TerminalPanel>
 
         <div className="space-y-4">
-          <TerminalPanel title="Primary Output" subtitle="Position size, notional value, and account exposure">
+          <TerminalPanel title={t("Primary Output")} subtitle={t("Position size, notional value, and account exposure")}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <InfoCard label="Shares to Buy/Sell" value={formatNumber(result.shares, 2)} accent testId="position-sizer-shares" />
-              <InfoCard label="Total Position Value" value={formatCurrency(result.positionValue)} testId="position-sizer-position-value" />
-              <InfoCard label="Position Size % of Account" value={`${formatPercent(result.positionSizePct)}%`} testId="position-sizer-position-pct" />
+              <InfoCard label={t("Shares to Buy/Sell")} value={formatNumber(result.shares, 2)} accent testId="position-sizer-shares" />
+              <InfoCard label={t("Total Position Value")} value={formatCurrency(result.positionValue)} testId="position-sizer-position-value" />
+              <InfoCard label={t("Position Size % of Account")} value={`${formatPercent(result.positionSizePct)}%`} testId="position-sizer-position-pct" />
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Risk Metrics" subtitle="Capital at risk and reward profile">
+          <TerminalPanel title={t("Risk Metrics")} subtitle={t("Capital at risk and reward profile")}>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <InfoCard label="Max Risk" value={formatCurrency(result.maxRisk)} testId="position-sizer-max-risk" />
-              <InfoCard label="Risk % of Account" value={`${formatPercent(inputs.accountSize > 0 ? (result.maxRisk / inputs.accountSize) * 100 : 0)}%`} />
+              <InfoCard label={t("Max Risk")} value={formatCurrency(result.maxRisk)} testId="position-sizer-max-risk" />
+              <InfoCard label={t("Risk % of Account")} value={`${formatPercent(inputs.accountSize > 0 ? (result.maxRisk / inputs.accountSize) * 100 : 0)}%`} />
               <InfoCard
-                label="Risk:Reward Ratio"
-                value={result.riskRewardRatio != null ? `1 : ${result.riskRewardRatio.toFixed(2)}` : "N/A"}
+                label={t("Risk:Reward Ratio")}
+                value={result.riskRewardRatio != null ? `1 : ${result.riskRewardRatio.toFixed(2)}` : t("N/A")}
                 testId="position-sizer-rr"
               />
               <InfoCard
-                label="Potential Profit at Target"
-                value={result.potentialProfit != null ? formatCurrency(result.potentialProfit) : "N/A"}
+                label={t("Potential Profit at Target")}
+                value={result.potentialProfit != null ? formatCurrency(result.potentialProfit) : t("N/A")}
                 testId="position-sizer-profit"
               />
             </div>
 
             {inputs.method === "kelly" ? (
               <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-                <InfoCard label="Full Kelly %" value={result.kellyFullPct != null ? `${formatPercent(result.kellyFullPct)}%` : "N/A"} testId="position-sizer-kelly-full" />
-                <InfoCard label="Half Kelly %" value={result.kellyHalfPct != null ? `${formatPercent(result.kellyHalfPct)}%` : "N/A"} />
-                <InfoCard label="Quarter Kelly %" value={result.kellyQuarterPct != null ? `${formatPercent(result.kellyQuarterPct)}%` : "N/A"} />
+                <InfoCard label={t("Full Kelly %")} value={result.kellyFullPct != null ? `${formatPercent(result.kellyFullPct)}%` : t("N/A")} testId="position-sizer-kelly-full" />
+                <InfoCard label={t("Half Kelly %")} value={result.kellyHalfPct != null ? `${formatPercent(result.kellyHalfPct)}%` : t("N/A")} />
+                <InfoCard label={t("Quarter Kelly %")} value={result.kellyQuarterPct != null ? `${formatPercent(result.kellyQuarterPct)}%` : t("N/A")} />
               </div>
             ) : null}
           </TerminalPanel>
 
-          <TerminalPanel title="Risk / Reward" subtitle="Entry centered with downside risk and upside reward">
+          <TerminalPanel title={t("Risk / Reward")} subtitle={t("Entry centered with downside risk and upside reward")}>
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
-                <span>Risk</span>
+                <span>{t("Risk")}</span>
                 <div className="relative h-5 flex-1 overflow-hidden rounded-full border border-terminal-border bg-terminal-bg">
                   <div className="absolute inset-y-0 left-0 bg-terminal-neg/80" style={{ width: `${rewardBar.riskWidth}%` }} />
                   <div className="absolute inset-y-0 right-0 bg-terminal-pos/80" style={{ width: `${rewardBar.rewardWidth}%` }} />
                   <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-terminal-text" />
                 </div>
-                <span>Reward</span>
+                <span>{t("Reward")}</span>
               </div>
               <div className="grid grid-cols-3 text-[11px] text-terminal-muted">
                 <div>{formatCurrency(result.effectiveStopLossPrice)}</div>
-                <div className="text-center text-terminal-text">Entry {formatCurrency(inputs.entryPrice)}</div>
-                <div className="text-right">{hasTarget && inputs.targetPrice != null ? formatCurrency(inputs.targetPrice) : "No target"}</div>
+                <div className="text-center text-terminal-text">{t("Entry {price}", { price: formatCurrency(inputs.entryPrice) })}</div>
+                <div className="text-right">{hasTarget && inputs.targetPrice != null ? formatCurrency(inputs.targetPrice) : t("No target")}</div>
               </div>
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Position Summary" subtitle="Trade-level snapshot">
+          <TerminalPanel title={t("Position Summary")} subtitle={t("Trade-level snapshot")}>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-terminal-border text-terminal-muted">
-                    <th className="px-2 py-2 font-medium">Metric</th>
-                    <th className="px-2 py-2 font-medium">Value</th>
+                    <th className="px-2 py-2 font-medium">{t("Metric")}</th>
+                    <th className="px-2 py-2 font-medium">{t("Value")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -636,14 +643,14 @@ export function PositionSizerPage() {
                     ["Shares", formatNumber(result.shares, 2)],
                     ["Entry", formatCurrency(inputs.entryPrice)],
                     ["Stop Loss", formatCurrency(result.effectiveStopLossPrice)],
-                    ["Target", hasTarget && inputs.targetPrice != null ? formatCurrency(inputs.targetPrice) : "N/A"],
+                    ["Target", hasTarget && inputs.targetPrice != null ? formatCurrency(inputs.targetPrice) : t("N/A")],
                     ["Position Value", formatCurrency(result.positionValue)],
                     ["Max Risk", formatCurrency(result.maxRisk)],
-                    ["Potential Profit", result.potentialProfit != null ? formatCurrency(result.potentialProfit) : "N/A"],
-                    ["R:R Ratio", result.riskRewardRatio != null ? `1:${result.riskRewardRatio.toFixed(2)}` : "N/A"],
+                    ["Potential Profit", result.potentialProfit != null ? formatCurrency(result.potentialProfit) : t("N/A")],
+                    ["R:R Ratio", result.riskRewardRatio != null ? `1:${result.riskRewardRatio.toFixed(2)}` : t("N/A")],
                   ].map(([metric, value]) => (
                     <tr key={metric} className="border-b border-terminal-border/40">
-                      <td className="px-2 py-2 text-terminal-muted">{metric}</td>
+                      <td className="px-2 py-2 text-terminal-muted">{t(metric)}</td>
                       <td className="px-2 py-2 text-terminal-text">{value}</td>
                     </tr>
                   ))}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { useT } from "../../i18n";
 import { SparklineCell } from "./SparklineCell";
 
 export type MetricCardTone = "accent" | "up" | "down" | "neutral";
@@ -46,13 +47,14 @@ export function MetricCard({
   children,
   className = "",
 }: MetricCardProps) {
+  const t = useT();
   const cardClassName = ["ot-home-widget-card", "ot-home-widget-metric-card", className].filter(Boolean).join(" ");
 
   return (
-    <section className={cardClassName} aria-label={label}>
+    <section className={cardClassName} aria-label={t(label)}>
       <header className="ot-home-widget-card-header">
         <div>
-          <p className="ot-home-widget-card-kicker">{label}</p>
+          <p className="ot-home-widget-card-kicker">{t(label)}</p>
           <p className="ot-home-widget-card-value" data-tone={tone}>
             {value}
           </p>
@@ -70,7 +72,7 @@ export function MetricCard({
         <SparklineCell
           className="ot-home-widget-card-sparkline"
           points={sparklinePoints}
-          ariaLabel={sparklineAriaLabel ?? `${label} sparkline`}
+          ariaLabel={sparklineAriaLabel ?? t("{label} sparkline", { label: t(label) })}
           showTooltip
         />
       ) : null}
@@ -79,7 +81,7 @@ export function MetricCard({
         <dl className="ot-home-widget-metric-details">
           {details.map((detail) => (
             <div key={`${detail.label}-${detail.value}`} className="ot-home-widget-metric-detail">
-              <dt className="ot-home-widget-metric-detail-label">{detail.label}</dt>
+              <dt className="ot-home-widget-metric-detail-label">{t(detail.label)}</dt>
               <dd className="ot-home-widget-metric-detail-value" data-tone={toTone(detail.tone)}>
                 {detail.value}
               </dd>

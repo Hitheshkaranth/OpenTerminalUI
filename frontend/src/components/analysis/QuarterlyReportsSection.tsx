@@ -6,6 +6,7 @@ import type { QuarterlyReport } from "../../types/financialReports";
 import { TerminalButton } from "../terminal/TerminalButton";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { TerminalTable } from "../terminal/TerminalTable";
+import { useT } from "../../i18n";
 
 type Props = {
   symbol: string;
@@ -22,6 +23,7 @@ function primaryLink(report: QuarterlyReport): string | null {
 }
 
 export function QuarterlyReportsSection({ symbol, market, limit = 8 }: Props) {
+  const t = useT();
   const [selected, setSelected] = useState(0);
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["quarterly-reports", market, symbol, limit],
@@ -72,30 +74,30 @@ export function QuarterlyReportsSection({ symbol, market, limit = 8 }: Props) {
 
   return (
     <TerminalPanel
-      title="Quarterly Reports"
-      subtitle="Up/Down select | Enter opens PDF | R refresh"
-      actions={<TerminalButton onClick={() => void refetch()}>Refresh</TerminalButton>}
+      title={t("Quarterly Reports")}
+      subtitle={t("Up/Down select | Enter opens PDF | R refresh")}
+      actions={<TerminalButton onClick={() => void refetch()}>{t("Refresh")}</TerminalButton>}
       className="focus-within:border-terminal-accent"
       bodyClassName="p-0"
     >
       <div tabIndex={0} onKeyDown={onKeyDown} className="outline-none">
-        {isLoading && <div className="py-4 px-2 text-xs text-terminal-muted">Loading quarterly reports...</div>}
-        {isError && <div className="py-4 px-2 text-xs text-terminal-neg">Failed to load quarterly reports</div>}
+        {isLoading && <div className="py-4 px-2 text-xs text-terminal-muted">{t("Loading quarterly reports...")}</div>}
+        {isError && <div className="py-4 px-2 text-xs text-terminal-neg">{t("Failed to load quarterly reports")}</div>}
         {!isLoading && !isError && (
           <TerminalTable
             rows={rows}
             rowKey={(row) => row.id}
             selectedIndex={selected}
             onRowSelect={setSelected}
-            emptyText="No quarterly reports available"
+            emptyText={t("No quarterly reports available")}
             columns={[
-              { key: "q", label: "Quarter", render: (row) => row.quarterLabel },
-              { key: "period", label: "Period End", render: (row) => row.periodEndDate },
-              { key: "pub", label: "Published", render: (row) => row.filingDate },
-              { key: "type", label: "Type", render: (row) => row.reportType },
+              { key: "q", label: t("Quarter"), render: (row) => row.quarterLabel },
+              { key: "period", label: t("Period End"), render: (row) => row.periodEndDate },
+              { key: "pub", label: t("Published"), render: (row) => row.filingDate },
+              { key: "type", label: t("Type"), render: (row) => row.reportType },
               {
                 key: "links",
-                label: "Links",
+                label: t("Links"),
                 render: (row) => (
                   <div className="flex items-center gap-1">
                     {row.links.map((link) => (

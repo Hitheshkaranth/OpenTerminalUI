@@ -41,6 +41,7 @@ Most retail tools stop at price charts and ratios. OpenTerminalUI is built for t
 - **Research that persists.** Private dossiers connect theses, evidence, revision history, filing-change monitoring and frozen-data experiments. Share revocable read-only snapshots or export evidence for review.
 - **A workspace you can adapt.** Import/export layouts, undo changes, link symbol/date/currency context, pin agent artifacts, and adjust density and text size. See the [research workspace upgrade guide](docs/RESEARCH_WORKSPACE_UPGRADE.md) for capabilities and limits.
 - **Honest data.** Every quote carries provenance (`live / delayed / cached / synthetic`), blank metrics say why they are blank, and synthetic fallbacks are labelled, never passed off as real.
+- **English or 中文.** The whole interface switches between English and Simplified Chinese instantly, with no reload. Use the footer selector, the `中文/EN` button in the top bar, or the **Language** field in your profile or Settings. Market data, tickers, company names, news and AI answers stay in their source language.
 - **Yours.** MIT-licensed, self-hosted, works offline-first with free data sources, and runs AI on a local model if you prefer.
 
 ---
@@ -435,6 +436,22 @@ Re-capture the README screenshots from a running instance:
 ```bash
 cd frontend && OT_BASE=http://127.0.0.1:8000 OT_TOKEN_FILE=/path/to/jwt.txt node ../scripts/capture_readme.mjs
 ```
+
+## 🌐 Language / 语言
+
+The interface is available in **English** and **简体中文**. The choice applies everywhere at once: navigation, every page and panel, chart labels, tables, dates and the footer. It is saved in the browser.
+
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/dashboard.jpg" alt="Market overview in English" /></td>
+<td width="50%"><img src="assets/readme/dashboard-zh.jpg" alt="市场概览（中文界面）" /></td>
+</tr>
+<tr>
+<td colspan="2"><img src="assets/readme/language-profile.jpg" alt="Language selector in the profile settings" /></td>
+</tr>
+</table>
+
+You can switch in four places: the footer (`EN / 中文`), the top bar button, **Account → Profile → Language / 语言**, and **Settings → Language**. Market data, tickers, company and person names, news headlines and AI-generated answers are shown in their source language.
 
 ## ⌨️ Keyboard shortcuts
 

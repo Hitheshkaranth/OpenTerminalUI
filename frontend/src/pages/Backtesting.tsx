@@ -50,6 +50,7 @@ import { consumePendingSavedView } from "../workspace/savedViewRestore";
 
 import { RobustnessPanel, type RobustnessData } from "../components/backtesting/panels/RobustnessPanel";
 import { SweepPanel } from "../components/backtesting/panels/SweepPanel";
+import { useT } from "../i18n";
 
 type JobState = "idle" | "queued" | "running" | "done" | "failed";
 type BacktestTimeframe = "1D" | "1W" | "1M";
@@ -392,6 +393,7 @@ function computePremarketOrbLines(
 }
 
 export function BacktestingPage() {
+  const t = useT();
   const location = useLocation();
   const storeTicker = useStockStore((s) => s.ticker);
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
@@ -1441,7 +1443,7 @@ export function BacktestingPage() {
     <DistributionPanel
       distribution={resolvedAnalytics?.return_distribution || null}
       distributionShift={distributionShift}
-      strategyLabel={strategyMode === CUSTOM_STRATEGY_VALUE ? "Custom Model" : activePreset.label}
+      strategyLabel={strategyMode === CUSTOM_STRATEGY_VALUE ? t("Custom Model") : t(activePreset.label)}
     />
   );
 
@@ -1555,7 +1557,7 @@ export function BacktestingPage() {
   );
 
   const renderActiveTab = () => {
-    if (analyticsLoading && activeTab !== "chart" && activeTab !== "compare" && !resolvedAnalytics.monthly_returns.length) return emptyState("*", "Loading analytics...");
+    if (analyticsLoading && activeTab !== "chart" && activeTab !== "compare" && !resolvedAnalytics.monthly_returns.length) return emptyState("*", t("Loading analytics..."));
     if (activeTab === "chart") return renderChartTab();
     if (activeTab === "equity") return renderEquityTab();
     if (activeTab === "drawdown") return renderDrawdownTab();
@@ -1606,8 +1608,8 @@ export function BacktestingPage() {
   return (
     <div className="h-full space-y-3 overflow-y-auto px-3 py-2 pb-4">
       <TerminalPanel
-        title="Research Suites"
-        subtitle="Backtesting + Model Lab"
+        title={t("Research Suites")}
+        subtitle={t("Backtesting + Model Lab")}
         actions={
           <SavedViewsControl
             pageLabel="Backtesting"
@@ -1622,89 +1624,89 @@ export function BacktestingPage() {
       >
         <div className="flex flex-wrap gap-2 text-xs">
           <Link className={`rounded border px-2 py-1 ${location.pathname.startsWith("/backtesting/model-lab") ? "border-terminal-border text-terminal-muted hover:text-terminal-text" : "border-terminal-accent bg-terminal-accent/10 text-terminal-accent"}`} to="/backtesting">
-            Backtesting Console
+            {t("Backtesting Console")}
           </Link>
           <Link className={`rounded border px-2 py-1 ${location.pathname.startsWith("/backtesting/model-lab") ? "border-terminal-accent bg-terminal-accent/10 text-terminal-accent" : "border-terminal-border text-terminal-muted hover:text-terminal-text"}`} to="/backtesting/model-lab">
-            Open Model Lab
+            {t("Open Model Lab")}
           </Link>
         </div>
       </TerminalPanel>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_320px]">
-        <TerminalPanel title="Backtesting Control Deck" subtitle="Compact controls for chart-first workflow">
+        <TerminalPanel title={t("Backtesting Control Deck")} subtitle={t("Compact controls for chart-first workflow")}>
           <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-8">
-            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Asset (Ticker)</span><div className="relative"><input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs uppercase" value={asset} onChange={(e) => { const raw = e.target.value.toUpperCase().trim(); const prefixed = raw.match(/^(NSE|BSE|NYSE|NASDAQ|AMEX):([A-Z0-9._-]+)$/); if (prefixed) { const ex = prefixed[1] as BacktestMarket; setMarket(ex); setAsset(prefixed[2]); } else { if (raw.endsWith(".NS")) setMarket("NSE"); if (raw.endsWith(".BO")) setMarket("BSE"); setAsset(raw); } setShowAssetSuggestions(true); }} onFocus={() => setShowAssetSuggestions(true)} onBlur={() => window.setTimeout(() => setShowAssetSuggestions(false), 150)} />{showAssetSuggestions && assetSuggestions.length > 0 && <div className="absolute left-0 right-0 top-[calc(100%+2px)] z-20 max-h-48 overflow-auto rounded border border-terminal-border bg-terminal-panel shadow-lg">{assetSuggestions.map((item) => (<button key={`${item.ticker}:${item.name}`} type="button" className="flex w-full items-center justify-between border-b border-terminal-border/40 px-2 py-1 text-left text-xs hover:bg-terminal-bg" onMouseDown={(e) => e.preventDefault()} onClick={() => { setAsset((item.ticker || "").toUpperCase()); const ex = (item.exchange || "").toUpperCase(); if (KNOWN_MARKETS.includes(ex as BacktestMarket)) setMarket(ex as BacktestMarket); setShowAssetSuggestions(false); }}><span>{item.ticker}</span><span className="ml-2 truncate text-[10px] text-terminal-muted">{item.name}</span></button>))}</div>}</div></label>
-            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Market</span><select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs uppercase" value={market} onChange={(e) => setMarket(e.target.value as BacktestMarket)}><option value="NSE">NSE</option><option value="BSE">BSE</option><option value="NYSE">NYSE</option><option value="NASDAQ">NASDAQ</option><option value="AMEX">AMEX</option></select></label>
-            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Data TF</span><select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={dataTimeframe} onChange={(e) => setDataTimeframe(e.target.value as "1m" | "5m" | "15m" | "1h" | "1d")}><option value="1d">Daily</option><option value="1h">1 Hour</option><option value="15m">15 Min</option><option value="5m">5 Min</option><option value="1m">1 Min</option></select></label>
-            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Start</span><input type="date" className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={start} onChange={(e) => setStart(e.target.value)} min={dataTimeframe !== "1d" ? new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : undefined} /></label>
-            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">End</span><input type="date" className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-            <label className="md:col-span-2"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Model</span><select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={strategyMode} onChange={(e) => setStrategyMode(e.target.value)}>{STRATEGY_CATALOG.map((opt) => <option key={opt.key} value={opt.key}>[{opt.category.toUpperCase()}] {opt.label}</option>)}<option value={CUSTOM_STRATEGY_VALUE}>Custom Python Script</option></select></label>
-            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Trade Capital</span><input type="number" min={1} step={100} className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={tradeCapital} onChange={(e) => setTradeCapital(Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : 0)} /></label>
+            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Asset (Ticker)")}</span><div className="relative"><input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs uppercase" value={asset} onChange={(e) => { const raw = e.target.value.toUpperCase().trim(); const prefixed = raw.match(/^(NSE|BSE|NYSE|NASDAQ|AMEX):([A-Z0-9._-]+)$/); if (prefixed) { const ex = prefixed[1] as BacktestMarket; setMarket(ex); setAsset(prefixed[2]); } else { if (raw.endsWith(".NS")) setMarket("NSE"); if (raw.endsWith(".BO")) setMarket("BSE"); setAsset(raw); } setShowAssetSuggestions(true); }} onFocus={() => setShowAssetSuggestions(true)} onBlur={() => window.setTimeout(() => setShowAssetSuggestions(false), 150)} />{showAssetSuggestions && assetSuggestions.length > 0 && <div className="absolute left-0 right-0 top-[calc(100%+2px)] z-20 max-h-48 overflow-auto rounded border border-terminal-border bg-terminal-panel shadow-lg">{assetSuggestions.map((item) => (<button key={`${item.ticker}:${item.name}`} type="button" className="flex w-full items-center justify-between border-b border-terminal-border/40 px-2 py-1 text-left text-xs hover:bg-terminal-bg" onMouseDown={(e) => e.preventDefault()} onClick={() => { setAsset((item.ticker || "").toUpperCase()); const ex = (item.exchange || "").toUpperCase(); if (KNOWN_MARKETS.includes(ex as BacktestMarket)) setMarket(ex as BacktestMarket); setShowAssetSuggestions(false); }}><span>{item.ticker}</span><span className="ml-2 truncate text-[10px] text-terminal-muted">{item.name}</span></button>))}</div>}</div></label>
+            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Market")}</span><select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs uppercase" value={market} onChange={(e) => setMarket(e.target.value as BacktestMarket)}><option value="NSE">NSE</option><option value="BSE">BSE</option><option value="NYSE">NYSE</option><option value="NASDAQ">NASDAQ</option><option value="AMEX">AMEX</option></select></label>
+            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Data TF")}</span><select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={dataTimeframe} onChange={(e) => setDataTimeframe(e.target.value as "1m" | "5m" | "15m" | "1h" | "1d")}><option value="1d">{t("Daily")}</option><option value="1h">{t("1 Hour")}</option><option value="15m">{t("15 Min")}</option><option value="5m">{t("5 Min")}</option><option value="1m">{t("1 Min")}</option></select></label>
+            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Start")}</span><input type="date" className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={start} onChange={(e) => setStart(e.target.value)} min={dataTimeframe !== "1d" ? new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : undefined} /></label>
+            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("End")}</span><input type="date" className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+            <label className="md:col-span-2"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Model")}</span><select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={strategyMode} onChange={(e) => setStrategyMode(e.target.value)}>{STRATEGY_CATALOG.map((opt) => <option key={opt.key} value={opt.key}>[{t(opt.category).toUpperCase()}] {t(opt.label)}</option>)}<option value={CUSTOM_STRATEGY_VALUE}>{t("Custom Python Script")}</option></select></label>
+            <label className="md:col-span-1"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Trade Capital")}</span><input type="number" min={1} step={100} className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={tradeCapital} onChange={(e) => setTradeCapital(Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : 0)} /></label>
           </div>
-          {dataTimeframe !== "1d" && <div className="mt-2 text-[10px] text-terminal-warning">Intraday data is heavy. Start date is limited to the last 6 months. Fetching may take longer.</div>}
+          {dataTimeframe !== "1d" && <div className="mt-2 text-[10px] text-terminal-warning">{t("Intraday data is heavy. Start date is limited to the last 6 months. Fetching may take longer.")}</div>}
           <div className="mt-2 grid grid-cols-1 gap-2 text-xs md:grid-cols-7">
             <label className="md:col-span-2">
-              <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Data Version ID</span>
+              <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Data Version ID")}</span>
               <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={dataVersionId} onChange={(e) => setDataVersionId(e.target.value)} />
             </label>
             <label className="md:col-span-1">
-              <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Series</span>
+              <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Series")}</span>
               <select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={adjustedSeries ? "adjusted" : "raw"} onChange={(e) => setAdjustedSeries(e.target.value === "adjusted")}>
-                <option value="adjusted">Adjusted</option>
-                <option value="raw">Unadjusted</option>
+                <option value="adjusted">{t("Adjusted")}</option>
+                <option value="raw">{t("Unadjusted")}</option>
               </select>
             </label>
           </div>
           <div className="mt-2 rounded border border-terminal-border/60 bg-terminal-bg/60 p-2">
             <div className="mb-2 flex items-center justify-between gap-2">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-terminal-accent">Execution Profile</div>
-                <div className="text-[10px] text-terminal-muted">Slippage, spread, market impact, and market-volume participation cap.</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-terminal-accent">{t("Execution Profile")}</div>
+                <div className="text-[10px] text-terminal-muted">{t("Slippage, spread, market impact, and market-volume participation cap.")}</div>
               </div>
               <span className="rounded border border-terminal-border px-2 py-0.5 text-[10px] uppercase text-terminal-muted">{market}</span>
             </div>
             <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-6">
               <label>
-                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Slippage Model</span>
+                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Slippage Model")}</span>
                 <select className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={executionProfile.slippage_model} onChange={(e) => setExecutionProfile((s) => ({ ...s, slippage_model: e.target.value as ExecutionSlippageModel }))}>
-                  <option value="fixed_bps">Fixed BPS</option>
-                  <option value="volume_weighted">Volume-weighted</option>
-                  <option value="impact_curve">Impact curve</option>
+                  <option value="fixed_bps">{t("Fixed BPS")}</option>
+                  <option value="volume_weighted">{t("Volume-weighted")}</option>
+                  <option value="impact_curve">{t("Impact curve")}</option>
                 </select>
               </label>
               <label>
-                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Comm bps</span>
+                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Comm bps")}</span>
                 <input type="number" min={0} step={0.25} className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={executionProfile.commission_bps} onChange={(e) => setExecutionProfile((s) => ({ ...s, commission_bps: Number(e.target.value) }))} />
               </label>
               <label>
-                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Slip bps</span>
+                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Slip bps")}</span>
                 <input type="number" min={0} step={0.25} className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={executionProfile.slippage_bps} onChange={(e) => setExecutionProfile((s) => ({ ...s, slippage_bps: Number(e.target.value) }))} />
               </label>
               <label>
-                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Spread bps</span>
+                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Spread bps")}</span>
                 <input type="number" min={0} step={0.25} className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={executionProfile.spread_bps} onChange={(e) => setExecutionProfile((s) => ({ ...s, spread_bps: Number(e.target.value) }))} />
               </label>
               <label>
-                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Impact bps</span>
+                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Impact bps")}</span>
                 <input type="number" min={0} step={0.25} className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={executionProfile.market_impact_bps} onChange={(e) => setExecutionProfile((s) => ({ ...s, market_impact_bps: Number(e.target.value) }))} />
               </label>
               <label>
-                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">% Volume Cap</span>
+                <span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("% Volume Cap")}</span>
                 <input type="number" min={0.1} max={100} step={0.5} className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={executionProfile.volume_cap_pct} onChange={(e) => setExecutionProfile((s) => ({ ...s, volume_cap_pct: Number(e.target.value) }))} />
               </label>
             </div>
           </div>
-          {strategyMode !== CUSTOM_STRATEGY_VALUE && activePreset && <div className="mt-2"><span className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase" style={{ backgroundColor: `${CATEGORY_COLORS[activePreset.category] ?? terminalColors.accent}22`, color: CATEGORY_COLORS[activePreset.category] ?? terminalColors.accent, border: `1px solid ${CATEGORY_COLORS[activePreset.category] ?? terminalColors.accent}44` }}>{activePreset.category}</span></div>}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"><div className="rounded border border-terminal-border/60 bg-terminal-bg px-2 py-1 text-terminal-muted">{strategyMode === CUSTOM_STRATEGY_VALUE ? "Custom script mode: define generate_signals(df, context)." : activePreset?.description}</div><div className="rounded border border-terminal-border/60 bg-terminal-bg px-2 py-1 text-terminal-muted">Model allocation: {(modelAllocation * 100).toFixed(0)}%</div><div className="flex items-center gap-2"><span className="text-terminal-muted">Run ID: {runId || "-"}</span><span className="text-terminal-muted">Status: {jobState.toUpperCase()}</span><button type="button" className="rounded border border-terminal-accent bg-terminal-accent/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-terminal-accent disabled:opacity-50" onClick={() => void submit()} disabled={!canSubmit}>{submitInFlight ? "Submitting..." : (jobState === "queued" || jobState === "running" ? "Running..." : "Run")}</button></div></div>
-          {strategyMode === CUSTOM_STRATEGY_VALUE && <label className="mt-2 block"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Python Strategy Script</span><textarea className="h-36 w-full resize-none rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px] text-terminal-text" value={script} onChange={(e) => setScript(e.target.value)} /></label>}
-          {error && <div className="mt-2 rounded border border-terminal-neg bg-terminal-neg/10 p-2 text-xs text-terminal-neg">{error}</div>}
+          {strategyMode !== CUSTOM_STRATEGY_VALUE && activePreset && <div className="mt-2"><span className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase" style={{ backgroundColor: `${CATEGORY_COLORS[activePreset.category] ?? terminalColors.accent}22`, color: CATEGORY_COLORS[activePreset.category] ?? terminalColors.accent, border: `1px solid ${CATEGORY_COLORS[activePreset.category] ?? terminalColors.accent}44` }}>{t(activePreset.category)}</span></div>}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"><div className="rounded border border-terminal-border/60 bg-terminal-bg px-2 py-1 text-terminal-muted">{strategyMode === CUSTOM_STRATEGY_VALUE ? t("Custom script mode: define generate_signals(df, context).") : t(activePreset?.description ?? "")}</div><div className="rounded border border-terminal-border/60 bg-terminal-bg px-2 py-1 text-terminal-muted">{t("Model allocation: {pct}%", { pct: (modelAllocation * 100).toFixed(0) })}</div><div className="flex items-center gap-2"><span className="text-terminal-muted">{t("Run ID: {id}", { id: runId || "-" })}</span><span className="text-terminal-muted">{t("Status: {status}", { status: t(jobState.toUpperCase()) })}</span><button type="button" className="rounded border border-terminal-accent bg-terminal-accent/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-terminal-accent disabled:opacity-50" onClick={() => void submit()} disabled={!canSubmit}>{submitInFlight ? t("Submitting...") : (jobState === "queued" || jobState === "running" ? t("Running...") : t("Run"))}</button></div></div>
+          {strategyMode === CUSTOM_STRATEGY_VALUE && <label className="mt-2 block"><span className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Python Strategy Script")}</span><textarea className="h-36 w-full resize-none rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px] text-terminal-text" value={script} onChange={(e) => setScript(e.target.value)} /></label>}
+          {error && <div className="mt-2 rounded border border-terminal-neg bg-terminal-neg/10 p-2 text-xs text-terminal-neg">{t(error)}</div>}
         </TerminalPanel>
-        <TerminalPanel title="Backtest Performance" subtitle="Model result summary"><div className="space-y-2"><div className={`text-5xl font-bold tracking-tight ${returnClass}`}>{result?.result ? fmtPct(result.result.total_return) : "-"}</div><div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-terminal-text"><div className="text-terminal-muted">Initial Capital</div><div>{fmtMoney(initialCapital)}</div><div className="text-terminal-muted">Final Equity</div><div>{fmtMoney(finalEquity)}</div><div className="text-terminal-muted">Net P/L</div><div className={pnlAmount >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{fmtMoney(pnlAmount)}</div><div className="text-terminal-muted">Cash Left</div><div>{fmtMoney(endingCash)}</div><div className="text-terminal-muted">Sharpe</div><div>{result?.result ? result.result.sharpe.toFixed(2) : "-"}</div><div className="text-terminal-muted">Max Drawdown</div><div>{result?.result ? fmtPct(result.result.max_drawdown) : "-"}</div><div className="text-terminal-muted">Round Trips</div><div>{Number(analyticsSummary.total_trades) || 0}</div><div className="text-terminal-muted">Fills</div><div>{trades.length}</div><div className="text-terminal-muted">Total Qty</div><div>{totalTradeQty.toFixed(2)}</div></div><div className="border-t border-terminal-border/40 pt-2"><div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-terminal-text"><div className="text-terminal-muted">Win Rate</div><div>{(Number(analyticsSummary.win_rate) || 0).toFixed(2)}%</div><div className="text-terminal-muted">Profit Factor</div><div>{(Number(analyticsSummary.profit_factor) || 0).toFixed(2)}</div><div className="text-terminal-muted">Expectancy</div><div>{fmtMoney(Number(analyticsSummary.expectancy) || 0)}</div>{result?.result && (result.result.max_intraday_drawdown ?? 0) < 0 && (<><div className="text-terminal-muted">Max Intraday DD</div><div>{fmtPct(result.result.max_intraday_drawdown ?? 0)}</div><div className="text-terminal-muted">Avg Hold (Min)</div><div>{(result.result.average_hold_time_minutes || 0).toFixed(1)}m</div><div className="text-terminal-muted">Trades / Day</div><div>{(result.result.trades_per_day || 0).toFixed(1)}</div><div className="text-terminal-muted">Win Rate (AM/PM)</div><div>{(result.result.win_rate_morning || 0).toFixed(1)}% / {(result.result.win_rate_afternoon || 0).toFixed(1)}%</div></>)}</div></div></div></TerminalPanel>
+        <TerminalPanel title={t("Backtest Performance")} subtitle={t("Model result summary")}><div className="space-y-2"><div className={`text-5xl font-bold tracking-tight ${returnClass}`}>{result?.result ? fmtPct(result.result.total_return) : "-"}</div><div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-terminal-text"><div className="text-terminal-muted">{t("Initial Capital")}</div><div>{fmtMoney(initialCapital)}</div><div className="text-terminal-muted">{t("Final Equity")}</div><div>{fmtMoney(finalEquity)}</div><div className="text-terminal-muted">{t("Net P/L")}</div><div className={pnlAmount >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{fmtMoney(pnlAmount)}</div><div className="text-terminal-muted">{t("Cash Left")}</div><div>{fmtMoney(endingCash)}</div><div className="text-terminal-muted">{t("Sharpe")}</div><div>{result?.result ? result.result.sharpe.toFixed(2) : "-"}</div><div className="text-terminal-muted">{t("Max Drawdown")}</div><div>{result?.result ? fmtPct(result.result.max_drawdown) : "-"}</div><div className="text-terminal-muted">{t("Round Trips")}</div><div>{Number(analyticsSummary.total_trades) || 0}</div><div className="text-terminal-muted">{t("Fills")}</div><div>{trades.length}</div><div className="text-terminal-muted">{t("Total Qty")}</div><div>{totalTradeQty.toFixed(2)}</div></div><div className="border-t border-terminal-border/40 pt-2"><div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-terminal-text"><div className="text-terminal-muted">{t("Win Rate")}</div><div>{(Number(analyticsSummary.win_rate) || 0).toFixed(2)}%</div><div className="text-terminal-muted">{t("Profit Factor")}</div><div>{(Number(analyticsSummary.profit_factor) || 0).toFixed(2)}</div><div className="text-terminal-muted">{t("Expectancy")}</div><div>{fmtMoney(Number(analyticsSummary.expectancy) || 0)}</div>{result?.result && (result.result.max_intraday_drawdown ?? 0) < 0 && (<><div className="text-terminal-muted">{t("Max Intraday DD")}</div><div>{fmtPct(result.result.max_intraday_drawdown ?? 0)}</div><div className="text-terminal-muted">{t("Avg Hold (Min)")}</div><div>{(result.result.average_hold_time_minutes || 0).toFixed(1)}m</div><div className="text-terminal-muted">{t("Trades / Day")}</div><div>{(result.result.trades_per_day || 0).toFixed(1)}</div><div className="text-terminal-muted">{t("Win Rate (AM/PM)")}</div><div>{(result.result.win_rate_morning || 0).toFixed(1)}% / {(result.result.win_rate_afternoon || 0).toFixed(1)}%</div></>)}</div></div></div></TerminalPanel>
       </div>
 
       {result?.result && (
         <AiInsightCard
-          title="AI Backtest Analysis"
-          description={`${activePreset?.label || strategyMode} · AI assessment of return, risk, and overfitting`}
+          title={t("AI Backtest Analysis")}
+          description={`${activePreset?.label ? t(activePreset.label) : strategyMode} · ${t("AI assessment of return, risk, and overfitting")}`}
           fetcher={() =>
             explainBacktest(activePreset?.label || String(strategyMode), {
               total_return: result?.result?.total_return,
@@ -1724,11 +1726,11 @@ export function BacktestingPage() {
       )}
 
       {proWorkspaceEnabled ? (
-        <TerminalPanel title="Backtest Pro Workspace" subtitle="Mosaic terminal mode (Cmd/Ctrl+K)">
+        <TerminalPanel title={t("Backtest Pro Workspace")} subtitle={t("Mosaic terminal mode (Cmd/Ctrl+K)")}>
           <MosaicWorkspace renderers={proRenderers} onCommand={handleWorkspaceCommand} />
         </TerminalPanel>
       ) : (
-        <TerminalPanel title="Backtest Visualizations" subtitle={`${tradedAsset} ${market}`}>
+        <TerminalPanel title={t("Backtest Visualizations")} subtitle={`${tradedAsset} ${market}`}>
           <div className="mb-3 flex flex-wrap gap-2">
             {VIZ_TABS.map((tab) => {
               const active = tab.key === activeTab;
@@ -1739,7 +1741,7 @@ export function BacktestingPage() {
                   onClick={() => setActiveTab(tab.key)}
                 >
                   <span className="mr-1">{tab.icon}</span>
-                  {tab.label}
+                  {t(tab.label)}
                 </button>
               );
             })}
@@ -1749,56 +1751,56 @@ export function BacktestingPage() {
       )}
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <TerminalPanel title="Transaction Costs + Data Integrity" subtitle="Execution friction and data quality checks">
+        <TerminalPanel title={t("Transaction Costs + Data Integrity")} subtitle={t("Execution friction and data quality checks")}>
           <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
-            <div className="rounded border border-terminal-border/40 p-2">Txn Cost Model: {transactionCostBps} bps</div>
-            <div className="rounded border border-terminal-border/40 p-2">Estimated Cost: {fmtMoney(estimatedTxnCost)}</div>
-            <div className="rounded border border-terminal-border/40 p-2">Turnover Notional: {fmtMoney(turnoverNotional)}</div>
-            <div className="rounded border border-terminal-border/40 p-2">Missing Weekdays: {integrity.missingWeekdays}</div>
-            <div className="rounded border border-terminal-border/40 p-2">Return Outliers: {integrity.outliers}</div>
+            <div className="rounded border border-terminal-border/40 p-2">{t("Txn Cost Model: {bps} bps", { bps: transactionCostBps })}</div>
+            <div className="rounded border border-terminal-border/40 p-2">{t("Estimated Cost: {value}", { value: fmtMoney(estimatedTxnCost) })}</div>
+            <div className="rounded border border-terminal-border/40 p-2">{t("Turnover Notional: {value}", { value: fmtMoney(turnoverNotional) })}</div>
+            <div className="rounded border border-terminal-border/40 p-2">{t("Missing Weekdays: {count}", { count: integrity.missingWeekdays })}</div>
+            <div className="rounded border border-terminal-border/40 p-2">{t("Return Outliers: {count}", { count: integrity.outliers })}</div>
           </div>
         </TerminalPanel>
-        <TerminalPanel title="Walk-Forward + Sensitivity" subtitle="Validation timeline and parameter response">
+        <TerminalPanel title={t("Walk-Forward + Sensitivity")} subtitle={t("Validation timeline and parameter response")}>
           <div className="space-y-3">
             <WalkForwardTimeline windows={walkForwardWindows} />
-            <ParameterSensitivityHeatmap rows={sensitivityRows} title="Backtest Parameter Sensitivity" />
+            <ParameterSensitivityHeatmap rows={sensitivityRows} title={t("Backtest Parameter Sensitivity")} />
           </div>
         </TerminalPanel>
       </div>
 
       <div className="grid grid-cols-1 gap-3 2xl:grid-cols-[1.6fr_1fr]">
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-          <TerminalPanel title="Return Distribution" subtitle="Standalone distribution plot">
+          <TerminalPanel title={t("Return Distribution")} subtitle={t("Standalone distribution plot")}>
             {renderDistributionTab()}
           </TerminalPanel>
-          <TerminalPanel title="3D Terrain" subtitle="Standalone drawdown terrain">
+          <TerminalPanel title={t("3D Terrain")} subtitle={t("Standalone drawdown terrain")}>
             {renderTerrain3DTab()}
           </TerminalPanel>
-          <TerminalPanel title="3D Regimes" subtitle="Standalone regime efficacy">
+          <TerminalPanel title={t("3D Regimes")} subtitle={t("Standalone regime efficacy")}>
             {renderRegime3DTab()}
           </TerminalPanel>
-          <TerminalPanel title="Orderbook Liquidity Engine 3D" subtitle="Independent depth + spread topology">
+          <TerminalPanel title={t("Orderbook Liquidity Engine 3D")} subtitle={t("Independent depth + spread topology")}>
             {renderOrderbook3DTab()}
           </TerminalPanel>
-          <TerminalPanel title="Implied Volatility Surface 3D" subtitle="Synthetic IV smile + term surface">
+          <TerminalPanel title={t("Implied Volatility Surface 3D")} subtitle={t("Synthetic IV smile + term surface")}>
             {renderImpliedVol3DTab()}
           </TerminalPanel>
-          <TerminalPanel title="Volatility Surface 3D" subtitle="Realized volatility regime surface">
+          <TerminalPanel title={t("Volatility Surface 3D")} subtitle={t("Realized volatility regime surface")}>
             {renderVolatilitySurface3DTab()}
           </TerminalPanel>
-          <TerminalPanel title="Monte Carlo Simulation" subtitle="Bootstrapped forward equity scenarios">
+          <TerminalPanel title={t("Monte Carlo Simulation")} subtitle={t("Bootstrapped forward equity scenarios")}>
             {renderMonteCarloTab()}
           </TerminalPanel>
         </div>
         <div className="grid grid-cols-1 gap-3 h-[44vh] min-h-[300px] sticky top-3">
-          <TerminalPanel title="Trade Blotter" subtitle="Execution ledger" className="h-1/2" bodyClassName="flex h-full min-h-0 flex-col overflow-hidden">
+          <TerminalPanel title={t("Trade Blotter")} subtitle={t("Execution ledger")} className="h-1/2" bodyClassName="flex h-full min-h-0 flex-col overflow-hidden">
             <div className="mb-2 grid grid-cols-2 gap-2 rounded border border-terminal-border/40 bg-terminal-bg px-2 py-1 text-[11px] md:grid-cols-2">
-              <div className="text-terminal-muted">Executed trades: <span className="text-terminal-text">{trades.length}</span></div>
-              <div className="text-terminal-muted text-right">Total quantity: <span className="text-terminal-text">{totalTradeQty.toFixed(2)}</span></div>
+              <div className="text-terminal-muted">{t("Executed trades:")} <span className="text-terminal-text">{trades.length}</span></div>
+              <div className="text-terminal-muted text-right">{t("Total quantity:")} <span className="text-terminal-text">{totalTradeQty.toFixed(2)}</span></div>
             </div>
-            <div className="min-h-0 flex-1 overflow-auto"><table className="min-w-full text-[11px]"><thead className="text-terminal-muted"><tr className="border-b border-terminal-border"><th className="px-1 py-1 text-left">Date</th><th className="px-1 py-1 text-left">Asset</th><th className="px-1 py-1 text-left">Side</th><th className="px-1 py-1 text-right">Quantity</th><th className="px-1 py-1 text-right">Price</th></tr></thead><tbody>{trades.map((trade, idx) => { const isBuy = trade.action.toUpperCase() === "BUY"; return <tr key={`${trade.date}-${idx}`} className={`border-t border-terminal-border/40 ${isBuy ? "text-terminal-pos" : "text-terminal-neg"}`}><td className="px-1 py-1 text-terminal-text">{trade.date}</td><td className="px-1 py-1 text-terminal-text">{tradedAsset}</td><td className={`px-1 py-1 font-semibold ${isBuy ? "text-terminal-pos" : "text-terminal-neg"}`}>{trade.action.toUpperCase()}</td><td className="px-1 py-1 text-right">{trade.quantity.toFixed(2)}</td><td className="px-1 py-1 text-right">{fmtMoney(trade.price)}</td></tr>; })}</tbody></table></div>
+            <div className="min-h-0 flex-1 overflow-auto"><table className="min-w-full text-[11px]"><thead className="text-terminal-muted"><tr className="border-b border-terminal-border"><th className="px-1 py-1 text-left">{t("Date")}</th><th className="px-1 py-1 text-left">{t("Asset")}</th><th className="px-1 py-1 text-left">{t("Side")}</th><th className="px-1 py-1 text-right">{t("Quantity")}</th><th className="px-1 py-1 text-right">{t("Price")}</th></tr></thead><tbody>{trades.map((trade, idx) => { const isBuy = trade.action.toUpperCase() === "BUY"; return <tr key={`${trade.date}-${idx}`} className={`border-t border-terminal-border/40 ${isBuy ? "text-terminal-pos" : "text-terminal-neg"}`}><td className="px-1 py-1 text-terminal-text">{trade.date}</td><td className="px-1 py-1 text-terminal-text">{tradedAsset}</td><td className={`px-1 py-1 font-semibold ${isBuy ? "text-terminal-pos" : "text-terminal-neg"}`}>{t(trade.action.toUpperCase())}</td><td className="px-1 py-1 text-right">{trade.quantity.toFixed(2)}</td><td className="px-1 py-1 text-right">{fmtMoney(trade.price)}</td></tr>; })}</tbody></table></div>
           </TerminalPanel>
-          <TerminalPanel title="Execution Logs" subtitle="Strategy stdout/stderr" className="h-1/2" bodyClassName="flex h-full min-h-0 flex-col overflow-hidden"><pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap bg-terminal-bg p-2 font-mono text-[11px] text-terminal-muted">{result?.logs || "No logs"}</pre></TerminalPanel>
+          <TerminalPanel title={t("Execution Logs")} subtitle={t("Strategy stdout/stderr")} className="h-1/2" bodyClassName="flex h-full min-h-0 flex-col overflow-hidden"><pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap bg-terminal-bg p-2 font-mono text-[11px] text-terminal-muted">{result?.logs || t("No logs")}</pre></TerminalPanel>
         </div>
       </div>
     </div>

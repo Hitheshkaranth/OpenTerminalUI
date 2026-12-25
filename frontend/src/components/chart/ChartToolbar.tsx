@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 
+import { useT } from "../../i18n";
+
 type ChartMode = "candles" | "line" | "area";
 
 type Props = {
@@ -29,6 +31,7 @@ export function ChartToolbar({
   onTogglePatterns,
   enablePatternHotkey = true,
 }: Props) {
+  const t = useT();
   const modes: ChartMode[] = ["candles", "line", "area"];
 
   useEffect(() => {
@@ -56,34 +59,34 @@ export function ChartToolbar({
           }`}
           onClick={() => onModeChange(m)}
         >
-          {m[0].toUpperCase() + m.slice(1)}
+          {t(m[0].toUpperCase() + m.slice(1))}
         </button>
       ))}
       <button
         className={`rounded border px-2 py-1 ${showVolume ? "border-terminal-accent bg-terminal-accent text-white" : "border-terminal-border"}`}
         onClick={onToggleVolume}
       >
-        Volume
+        {t("Volume")}
       </button>
       <button
         className={`rounded border px-2 py-1 ${showHighLow ? "border-terminal-accent bg-terminal-accent text-white" : "border-terminal-border"}`}
         onClick={onToggleHighLow}
       >
-        H/L Guides
+        {t("H/L Guides")}
       </button>
       <button
         className={`rounded border px-2 py-1 ${logarithmic ? "border-terminal-accent bg-terminal-accent text-white" : "border-terminal-border"}`}
         onClick={onToggleLogarithmic}
       >
-        Log Scale
+        {t("Log Scale")}
       </button>
       {onTogglePatterns ? (
         <button
           className={`rounded border px-2 py-1 ${showPatterns ? "border-terminal-accent bg-terminal-accent text-white" : "border-terminal-border"}`}
           onClick={onTogglePatterns}
-          title="Toggle pattern overlay (P)"
+          title={t("Toggle pattern overlay (P)")}
         >
-          Patterns
+          {t("Patterns")}
         </button>
       ) : null}
     </div>

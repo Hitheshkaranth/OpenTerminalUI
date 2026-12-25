@@ -9,6 +9,7 @@ import { TerminalDropdown } from "../terminal/TerminalDropdown";
 import { TerminalTooltip } from "../terminal/TerminalTooltip";
 import type { WorkspaceLinkGroup } from "../../pages/ChartWorkstationPage";
 import "./ChartWorkstation.css";
+import { useT } from "../../i18n";
 
 const TIMEFRAMES: ChartSlotTimeframe[] = ["1m", "5m", "15m", "1h", "1D", "1W", "1M"];
 const CHART_TYPES: ChartSlotType[] = ["candle", "line", "area"];
@@ -48,6 +49,7 @@ export function ChartPanelHeader({
   onToggleFullscreen,
   chartData = [],
 }: Props) {
+  const t = useT();
   const isDailyPlus = ["1D", "1W", "1M"].includes(slot.timeframe);
 
   const gap: GapInfo | null = useMemo(() => {
@@ -109,7 +111,7 @@ export function ChartPanelHeader({
 
         <div className="ml-auto flex items-center gap-1 md:ml-0">
           <TerminalBadge variant={isActive ? "accent" : "neutral"} size="sm">
-            {isActive ? "ACTIVE" : "READY"}
+            {isActive ? t("ACTIVE") : t("READY")}
           </TerminalBadge>
         </div>
       </div>
@@ -117,15 +119,15 @@ export function ChartPanelHeader({
       <div className="flex min-w-0 items-center gap-1 overflow-x-auto md:flex-1 md:justify-between">
         <div className="flex min-w-0 items-center gap-1">
           <TerminalDropdown
-            label={`L-${linkGroup === "off" ? "OFF" : linkGroup}`}
-            aria-label="Change link group"
+            label={`L-${linkGroup === "off" ? t("OFF") : linkGroup}`}
+            aria-label={t("Change link group")}
             size="sm"
             variant="ghost"
             items={[
-              { id: "off", label: "OFF", badge: linkGroup === "off" ? "ACTIVE" : undefined },
-              { id: "A", label: "A", badge: linkGroup === "A" ? "ACTIVE" : undefined },
-              { id: "B", label: "B", badge: linkGroup === "B" ? "ACTIVE" : undefined },
-              { id: "C", label: "C", badge: linkGroup === "C" ? "ACTIVE" : undefined },
+              { id: "off", label: t("OFF"), badge: linkGroup === "off" ? t("ACTIVE") : undefined },
+              { id: "A", label: "A", badge: linkGroup === "A" ? t("ACTIVE") : undefined },
+              { id: "B", label: "B", badge: linkGroup === "B" ? t("ACTIVE") : undefined },
+              { id: "C", label: "C", badge: linkGroup === "C" ? t("ACTIVE") : undefined },
             ]}
             onSelect={(id) => {
               if (id === "off" || id === "A" || id === "B" || id === "C") {
@@ -136,13 +138,13 @@ export function ChartPanelHeader({
 
           <TerminalDropdown
             label={slot.timeframe}
-            aria-label="Change timeframe"
+            aria-label={t("Change timeframe")}
             size="sm"
             variant="ghost"
             items={TIMEFRAMES.map((tf) => ({
               id: tf,
               label: tf,
-              badge: tf === slot.timeframe ? "ACTIVE" : undefined,
+              badge: tf === slot.timeframe ? t("ACTIVE") : undefined,
             }))}
             onSelect={(id) => {
               if (TIMEFRAMES.includes(id as ChartSlotTimeframe)) {
@@ -152,14 +154,14 @@ export function ChartPanelHeader({
           />
 
           <TerminalDropdown
-            label={slot.chartType.toUpperCase()}
-            aria-label="Change chart type"
+            label={t(slot.chartType.toUpperCase())}
+            aria-label={t("Change chart type")}
             size="sm"
             variant="ghost"
             items={CHART_TYPES.map((type) => ({
               id: type,
-              label: type.toUpperCase(),
-              badge: type === slot.chartType ? "ACTIVE" : undefined,
+              label: t(type.toUpperCase()),
+              badge: type === slot.chartType ? t("ACTIVE") : undefined,
             }))}
             onSelect={(id) => {
               if (CHART_TYPES.includes(id as ChartSlotType)) {
@@ -181,7 +183,7 @@ export function ChartPanelHeader({
         </div>
 
         <div className="ml-auto flex items-center gap-1">
-        <TerminalTooltip content={isFullscreen ? "Exit fullscreen" : "Fullscreen"}>
+        <TerminalTooltip content={isFullscreen ? t("Exit fullscreen") : t("Fullscreen")}>
           <span>
             <TerminalButton
               type="button"
@@ -189,14 +191,14 @@ export function ChartPanelHeader({
               variant={isFullscreen ? "accent" : "ghost"}
               className="min-w-8 px-1.5"
               onClick={onToggleFullscreen}
-              aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen chart"}
+              aria-label={isFullscreen ? t("Exit fullscreen") : t("Fullscreen chart")}
             >
-              {isFullscreen ? "Exit" : "FS"}
+              {isFullscreen ? t("Exit") : t("FS")}
             </TerminalButton>
           </span>
         </TerminalTooltip>
 
-        <TerminalTooltip content="Remove chart">
+        <TerminalTooltip content={t("Remove chart")}>
           <span>
             <TerminalButton
               type="button"
@@ -204,7 +206,7 @@ export function ChartPanelHeader({
               variant="danger"
               className="min-w-8 px-1.5"
               onClick={onRemove}
-              aria-label="Remove chart"
+              aria-label={t("Remove chart")}
               data-testid={`remove-chart-${slot.id}`}
             >
               X

@@ -119,6 +119,8 @@ import {
 import { DrawingObjectTree } from "./DrawingObjectTree";
 import { ChartAccessibilityLayer } from "./ChartAccessibilityLayer";
 import { ChartCanvas } from "./ChartCanvas";
+import { useT } from "../../i18n";
+import { formatDateTime as fmtDateTime, chartLocalization } from "../../i18n/format";
 
 type ChartMode = "candles" | "line" | "area";
 
@@ -270,7 +272,7 @@ function formatVolumeValue(value: number | null | undefined): string {
 
 function formatInspectorTime(time: number | null): string {
   if (typeof time !== "number" || !Number.isFinite(time)) return "-";
-  return new Date(time * 1000).toLocaleString();
+  return fmtDateTime(new Date(time * 1000));
 }
 
 function overlayToneClass(tone: ContextOverlayTone): string {
@@ -485,6 +487,7 @@ export function TradingChart({
   onRequestCreateAlert,
   onAddToPortfolio,
 }: Props) {
+  const t = useT();
   const chartRef = useRef<HTMLDivElement | null>(null);
   const apiRef = useRef<IChartApi | null>(null);
   const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -1208,6 +1211,7 @@ export function TradingChart({
     }
     const chart = createChart(chartRef.current, {
       ...terminalChartTheme,
+      ...chartLocalization(),
       width: chartRef.current.clientWidth,
       height: chartRef.current.clientHeight || 520,
       leftPriceScale: {
@@ -1999,8 +2003,16 @@ export function TradingChart({
       ? ((inspectedCandle.close - inspectedCandle.open) / inspectedCandle.open) * 100
       : null;
   const accessibleOhlcSummary = inspectedCandle
-    ? `${ticker} ${timeframe} ${selectedTime}: open ${inspectedCandle.open.toFixed(2)}, high ${inspectedCandle.high.toFixed(2)}, low ${inspectedCandle.low.toFixed(2)}, close ${inspectedCandle.close.toFixed(2)}`
-    : `${ticker} ${timeframe} chart has no candle selected`;
+    ? t("{ticker} {timeframe} {time}: open {open}, high {high}, low {low}, close {close}", {
+        ticker,
+        timeframe: String(timeframe),
+        time: selectedTime,
+        open: inspectedCandle.open.toFixed(2),
+        high: inspectedCandle.high.toFixed(2),
+        low: inspectedCandle.low.toFixed(2),
+        close: inspectedCandle.close.toFixed(2),
+      })
+    : t("{ticker} {timeframe} chart has no candle selected", { ticker, timeframe: String(timeframe) });
   const accessibleRows = replayParsed.slice(-20);
   const sessionContext = useMemo(
     () => describeSessionState(inspectedCandle, replayEnabled),
@@ -2078,12 +2090,12 @@ export function TradingChart({
   }, [comparisonSeries, effectiveComparisonMode, inspectedTime]);
   const compactLegendRows = [...overlayInspectorRows, ...comparisonInspectorRows];
   const sessionLabel = inspectedCandle?.session ? String(inspectedCandle.session).toUpperCase() : "RTH";
-  const scaleSummaryLabel = `${surfaceSettings.priceScalePlacement.toUpperCase()} ${SCALE_TRANSFORM_LABELS[resolvedScaleTransform].toUpperCase()}`;
+  const scaleSummaryLabel = `${t(surfaceSettings.priceScalePlacement.toUpperCase())} ${t(SCALE_TRANSFORM_LABELS[resolvedScaleTransform].toUpperCase())}`;
   const statusLine = [
     selectedTime,
-    sessionLabel,
-    `VOL ${formatVolumeValue(inspectedCandle?.volume)}`,
-    `SCALE ${scaleSummaryLabel}`,
+    t(sessionLabel),
+    t("VOL {value}", { value: formatVolumeValue(inspectedCandle?.volume) }),
+    t("SCALE {value}", { value: scaleSummaryLabel }),
   ].join(" | ");
   const activeTemplateTool = selectedDrawing?.tool.type ?? (drawMode !== "none" ? drawMode : null);
   const activeTemplateFamily =
@@ -2241,7 +2253,7 @@ export function TradingChart({
       className="relative z-0 h-full w-full rounded border border-terminal-border"
       style={{ "--ot-chart-gutter": `${priceScaleGutter}px` } as CSSProperties}
       role="region"
-      aria-label={`${ticker} ${timeframe} trading chart`}
+      aria-label={t("{ticker} {timeframe} trading chart", { ticker, timeframe: String(timeframe) })}
       onContextMenu={(e) => {
         if (!onAddToPortfolio && !onRequestCreateAlert) return;
         e.preventDefault();
@@ -2285,16 +2297,16 @@ export function TradingChart({
             replayEnabled ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
           }`}
           onClick={() => dispatchReplayCommand({ type: "toggle", revision: Date.now() })}
-          aria-label={replayEnabled ? "Disable replay mode" : "Enable replay mode"}
+          aria-label={replayEnabled ? t("Disable replay mode") : t("Enable replay mode")}
         >
-          REPLAY
+          {t("REPLAY")}
         </button>
         <input
           type="date"
           value={replayDateInput}
           onChange={(event) => setReplayDateInput(event.target.value)}
           className="rounded border border-terminal-border bg-terminal-bg px-1 py-0.5 text-[10px]"
-          aria-label="Replay date"
+          aria-label={t("Replay date")}
           data-testid="replay-go-to-date-input"
         />
         <button
@@ -2303,10 +2315,10 @@ export function TradingChart({
           onClick={() => {
             void handleGoToReplayDate(replayDateInput, replayEnabled);
           }}
-          aria-label="Go to selected date"
+          aria-label={t("Go to selected date")}
           disabled={!replayDateInput}
         >
-          GO
+          {t("GO")}
         </button>
         {replayEnabled ? (
           <>
@@ -2314,55 +2326,55 @@ export function TradingChart({
               type="button"
               className="rounded border border-terminal-border px-1.5 py-0.5"
               onClick={() => dispatchReplayCommand({ type: "playPause", revision: Date.now() })}
-              aria-label={replayPlaying ? "Pause replay" : "Play replay"}
+              aria-label={replayPlaying ? t("Pause replay") : t("Play replay")}
             >
-              {replayPlaying ? "PAUSE" : "PLAY"}
+              {replayPlaying ? t("PAUSE") : t("PLAY")}
             </button>
             <button
               type="button"
               className="rounded border border-terminal-border px-1.5 py-0.5"
               onClick={() => dispatchReplayCommand({ type: "stepBack", revision: Date.now() })}
-              aria-label="Step replay backward"
+              aria-label={t("Step replay backward")}
             >
-              BACK
+              {t("BACK")}
             </button>
             <button
               type="button"
               className="rounded border border-terminal-border px-1.5 py-0.5"
               onClick={() => dispatchReplayCommand({ type: "stepForward", revision: Date.now() })}
-              aria-label="Step replay forward"
+              aria-label={t("Step replay forward")}
             >
-              STEP
+              {t("STEP")}
             </button>
             <button
               type="button"
               className="rounded border border-terminal-border px-1.5 py-0.5"
               onClick={() => dispatchReplayCommand({ type: "prevSession", revision: Date.now() })}
-              aria-label="Previous replay session"
+              aria-label={t("Previous replay session")}
             >
-              SES-
+              {t("SES-")}
             </button>
             <button
               type="button"
               className="rounded border border-terminal-border px-1.5 py-0.5"
               onClick={() => dispatchReplayCommand({ type: "nextSession", revision: Date.now() })}
-              aria-label="Next replay session"
+              aria-label={t("Next replay session")}
             >
-              SES+
+              {t("SES+")}
             </button>
             <button
               type="button"
               className="rounded border border-terminal-border px-1.5 py-0.5"
               onClick={() => dispatchReplayCommand({ type: "reset", revision: Date.now() })}
-              aria-label="Reset replay"
+              aria-label={t("Reset replay")}
             >
-              RESET
+              {t("RESET")}
             </button>
             <select
               className="rounded border border-terminal-border bg-terminal-bg px-1 py-0.5 text-[10px]"
               value={replaySpeed}
               onChange={(e) => setReplaySpeed(e.target.value as ReplaySpeed)}
-              aria-label="Replay speed"
+              aria-label={t("Replay speed")}
             >
               {REPLAY_SPEEDS.map((speed) => (
                 <option key={speed} value={speed}>
@@ -2383,9 +2395,9 @@ export function TradingChart({
                   : "border-terminal-border text-terminal-muted"
               }`}
               onClick={() => setComparisonMode("normalized")}
-              aria-label="Comparison normalized mode"
+              aria-label={t("Comparison normalized mode")}
             >
-              NORM
+              {t("NORM")}
             </button>
             <button
               type="button"
@@ -2395,9 +2407,9 @@ export function TradingChart({
                   : "border-terminal-border text-terminal-muted"
               }`}
               onClick={() => setComparisonMode("price")}
-              aria-label="Comparison price mode"
+              aria-label={t("Comparison price mode")}
             >
-              PRICE
+              {t("PRICE")}
             </button>
           </>
         ) : null}
@@ -2413,7 +2425,7 @@ export function TradingChart({
               onClick={() => setDrawingPanelTab((prev) => (prev === "objects" ? null : "objects"))}
               data-testid="drawing-objects-toggle"
             >
-              OBJ
+              {t("OBJ")}
             </button>
             <button
               type="button"
@@ -2425,7 +2437,7 @@ export function TradingChart({
               onClick={() => setDrawingPanelTab((prev) => (prev === "templates" ? null : "templates"))}
               data-testid="drawing-templates-toggle"
             >
-              TPL
+              {t("TPL")}
             </button>
           </>
         ) : null}
@@ -2440,7 +2452,7 @@ export function TradingChart({
           type="button"
           className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted"
           onClick={handleExportPng}
-          aria-label="Export chart PNG"
+          aria-label={t("Export chart PNG")}
           data-testid="chart-export-png"
         >
           PNG
@@ -2449,7 +2461,7 @@ export function TradingChart({
           type="button"
           className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted"
           onClick={handleExportCsv}
-          aria-label="Export chart CSV"
+          aria-label={t("Export chart CSV")}
           data-testid="chart-export-csv"
         >
           CSV
@@ -2460,10 +2472,10 @@ export function TradingChart({
             surfaceSettings.legendVisible ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
           }`}
           onClick={() => setSurfaceSettings((prev) => ({ ...prev, legendVisible: !prev.legendVisible }))}
-          aria-label={surfaceSettings.legendVisible ? "Hide chart legend" : "Show chart legend"}
+          aria-label={surfaceSettings.legendVisible ? t("Hide chart legend") : t("Show chart legend")}
           data-testid="chart-legend-toggle"
         >
-          LEG
+          {t("LEG")}
         </button>
         <button
           type="button"
@@ -2471,9 +2483,9 @@ export function TradingChart({
             surfaceSettings.statusLineVisible ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
           }`}
           onClick={() => setSurfaceSettings((prev) => ({ ...prev, statusLineVisible: !prev.statusLineVisible }))}
-          aria-label={surfaceSettings.statusLineVisible ? "Hide chart status line" : "Show chart status line"}
+          aria-label={surfaceSettings.statusLineVisible ? t("Hide chart status line") : t("Show chart status line")}
         >
-          STAT
+          {t("STAT")}
         </button>
         <button
           type="button"
@@ -2481,10 +2493,10 @@ export function TradingChart({
             surfaceSettings.dataWindowVisible ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
           }`}
           onClick={() => setSurfaceSettings((prev) => ({ ...prev, dataWindowVisible: !prev.dataWindowVisible }))}
-          aria-label={surfaceSettings.dataWindowVisible ? "Hide chart data window" : "Show chart data window"}
+          aria-label={surfaceSettings.dataWindowVisible ? t("Hide chart data window") : t("Show chart data window")}
           data-testid="chart-data-window-toggle"
         >
-          DATA
+          {t("DATA")}
         </button>
         <button
           type="button"
@@ -2492,10 +2504,10 @@ export function TradingChart({
             surfaceSettings.sessionOverlayVisible ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
           }`}
           onClick={() => setSurfaceSettings((prev) => ({ ...prev, sessionOverlayVisible: !prev.sessionOverlayVisible }))}
-          aria-label={surfaceSettings.sessionOverlayVisible ? "Hide session overlay" : "Show session overlay"}
+          aria-label={surfaceSettings.sessionOverlayVisible ? t("Hide session overlay") : t("Show session overlay")}
           data-testid="chart-session-overlay-toggle"
         >
-          SESS
+          {t("SESS")}
         </button>
         <button
           type="button"
@@ -2503,10 +2515,10 @@ export function TradingChart({
             surfaceSettings.eventOverlayVisible ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
           }`}
           onClick={() => setSurfaceSettings((prev) => ({ ...prev, eventOverlayVisible: !prev.eventOverlayVisible }))}
-          aria-label={surfaceSettings.eventOverlayVisible ? "Hide event overlays" : "Show event overlays"}
+          aria-label={surfaceSettings.eventOverlayVisible ? t("Hide event overlays") : t("Show event overlays")}
           data-testid="chart-event-overlay-toggle"
         >
-          EVT
+          {t("EVT")}
         </button>
         <button
           type="button"
@@ -2514,10 +2526,10 @@ export function TradingChart({
             surfaceSettings.actionOverlayVisible ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
           }`}
           onClick={() => setSurfaceSettings((prev) => ({ ...prev, actionOverlayVisible: !prev.actionOverlayVisible }))}
-          aria-label={surfaceSettings.actionOverlayVisible ? "Hide corporate action overlays" : "Show corporate action overlays"}
+          aria-label={surfaceSettings.actionOverlayVisible ? t("Hide corporate action overlays") : t("Show corporate action overlays")}
           data-testid="chart-action-overlay-toggle"
         >
-          ACT
+          {t("ACT")}
         </button>
         <button
           type="button"
@@ -2525,10 +2537,10 @@ export function TradingChart({
             surfaceSettings.marketStatusVisible ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
           }`}
           onClick={() => setSurfaceSettings((prev) => ({ ...prev, marketStatusVisible: !prev.marketStatusVisible }))}
-          aria-label={surfaceSettings.marketStatusVisible ? "Hide market status overlay" : "Show market status overlay"}
+          aria-label={surfaceSettings.marketStatusVisible ? t("Hide market status overlay") : t("Show market status overlay")}
           data-testid="chart-market-overlay-toggle"
         >
-          MKT
+          {t("MKT")}
         </button>
         <button
           type="button"
@@ -2536,10 +2548,10 @@ export function TradingChart({
             surfaceSettings.fundamentalsVisible ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
           }`}
           onClick={() => setSurfaceSettings((prev) => ({ ...prev, fundamentalsVisible: !prev.fundamentalsVisible }))}
-          aria-label={surfaceSettings.fundamentalsVisible ? "Hide fundamentals overlay" : "Show fundamentals overlay"}
+          aria-label={surfaceSettings.fundamentalsVisible ? t("Hide fundamentals overlay") : t("Show fundamentals overlay")}
           data-testid="chart-fundamentals-overlay-toggle"
         >
-          FUND
+          {t("FUND")}
         </button>
         <button
           type="button"
@@ -2552,12 +2564,12 @@ export function TradingChart({
           }
           aria-label={
             surfaceSettings.priceScalePlacement === "right"
-              ? "Move price scale to left"
-              : "Move price scale to right"
+              ? t("Move price scale to left")
+              : t("Move price scale to right")
           }
           data-testid="chart-scale-position-toggle"
         >
-          {surfaceSettings.priceScalePlacement === "right" ? "PX-R" : "PX-L"}
+          {surfaceSettings.priceScalePlacement === "right" ? t("PX-R") : t("PX-L")}
         </button>
         <select
           className="rounded border border-terminal-border bg-terminal-bg px-1 py-0.5 text-[10px]"
@@ -2568,15 +2580,15 @@ export function TradingChart({
               priceScaleTransform: e.target.value as PriceScaleTransform,
             }))
           }
-          aria-label="Price scale transform"
+          aria-label={t("Price scale transform")}
           data-testid="chart-scale-transform-select"
           disabled={compareNormalizedActive}
-          title={compareNormalizedActive ? "Normalized comparison forces percentage scale" : undefined}
+          title={compareNormalizedActive ? t("Normalized comparison forces percentage scale") : undefined}
         >
-          <option value="normal">Linear</option>
-          <option value="logarithmic">Log</option>
-          <option value="percentage">Percent</option>
-          <option value="indexedTo100">Index 100</option>
+          <option value="normal">{t("Linear")}</option>
+          <option value="logarithmic">{t("Log")}</option>
+          <option value="percentage">{t("Percent")}</option>
+          <option value="indexedTo100">{t("Index 100")}</option>
         </select>
       </div>
       </>
@@ -2589,12 +2601,12 @@ export function TradingChart({
         >
           {surfaceSettings.marketStatusVisible ? (
             <span className={`rounded border px-2 py-0.5 ${overlayToneClass(marketContext.tone)}`} data-testid="chart-market-status">
-              MKT {marketContext.label}
+              {t("MKT")} {t(marketContext.label)}
             </span>
           ) : null}
           {surfaceSettings.sessionOverlayVisible && sessionContext ? (
             <span className={`rounded border px-2 py-0.5 ${overlayToneClass(sessionContext.tone)}`} data-testid="chart-session-status">
-              SESS {sessionContext.label}
+              {t("SESS")} {t(sessionContext.label)}
             </span>
           ) : null}
         </div>
@@ -2605,11 +2617,11 @@ export function TradingChart({
           style={{ bottom: `${fundamentalOverlayBottom}px` }}
           data-testid="chart-fundamental-context"
         >
-          <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-terminal-muted">Fundamentals</div>
+          <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-terminal-muted">{t("Fundamentals")}</div>
           <div className="flex flex-wrap gap-2">
             {fundamentalContext.map((metric) => (
               <span key={metric.key} className="rounded border border-terminal-border bg-terminal-bg/70 px-2 py-0.5">
-                <span className="text-terminal-muted">{metric.label}</span> {metric.value}
+                <span className="text-terminal-muted">{t(metric.label)}</span> {metric.value}
               </span>
             ))}
           </div>
@@ -2621,7 +2633,7 @@ export function TradingChart({
           style={{ bottom: `${markerLaneBottom}px` }}
           data-testid="chart-action-markers"
         >
-          <span className="absolute left-2 top-0 text-terminal-muted">ACT</span>
+          <span className="absolute left-2 top-0 text-terminal-muted">{t("ACT")}</span>
           {contextMarkerPositions.actions.map((marker) => (
             <span
               key={marker.id}
@@ -2640,7 +2652,7 @@ export function TradingChart({
           style={{ bottom: `${markerLaneBottom + (surfaceSettings.actionOverlayVisible && contextMarkerPositions.actions.length ? 22 : 0)}px` }}
           data-testid="chart-event-markers"
         >
-          <span className="absolute left-2 top-0 text-terminal-muted">EVT</span>
+          <span className="absolute left-2 top-0 text-terminal-muted">{t("EVT")}</span>
           {contextMarkerPositions.events.map((marker) => (
             <span
               key={marker.id}
@@ -2662,17 +2674,17 @@ export function TradingChart({
             <span className="font-semibold text-terminal-accent">{ticker.toUpperCase()}</span>
             {timeframe ? <span className="text-terminal-muted">{timeframe}</span> : null}
             <span className={selectedChangePct !== null && selectedChangePct < 0 ? "text-terminal-neg" : "text-terminal-pos"}>
-              C {formatPriceValue(inspectedCandle.close)}
+              {t("C")} {formatPriceValue(inspectedCandle.close)}
             </span>
             <span className={selectedChangePct !== null && selectedChangePct < 0 ? "text-terminal-neg" : "text-terminal-pos"}>
               {formatSignedPercent(selectedChangePct)}
             </span>
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-            <span><span className="text-terminal-muted">O</span> {formatPriceValue(inspectedCandle.open)}</span>
-            <span><span className="text-terminal-muted">H</span> {formatPriceValue(inspectedCandle.high)}</span>
-            <span><span className="text-terminal-muted">L</span> {formatPriceValue(inspectedCandle.low)}</span>
-            <span><span className="text-terminal-muted">V</span> {formatVolumeValue(inspectedCandle.volume)}</span>
+            <span><span className="text-terminal-muted">{t("O")}</span> {formatPriceValue(inspectedCandle.open)}</span>
+            <span><span className="text-terminal-muted">{t("H")}</span> {formatPriceValue(inspectedCandle.high)}</span>
+            <span><span className="text-terminal-muted">{t("L")}</span> {formatPriceValue(inspectedCandle.low)}</span>
+            <span><span className="text-terminal-muted">{t("V")}</span> {formatVolumeValue(inspectedCandle.volume)}</span>
           </div>
           {compactLegendRows.length ? (
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -2685,22 +2697,24 @@ export function TradingChart({
           ) : null}
           {compactLegendRows.length > 4 ? (
             <div className="mt-1 text-[10px] text-terminal-muted">
-              +{compactLegendRows.length - 4} more value{compactLegendRows.length - 4 === 1 ? "" : "s"} in data window
+              {compactLegendRows.length - 4 === 1
+                ? t("+{count} more value in data window", { count: compactLegendRows.length - 4 })
+                : t("+{count} more values in data window", { count: compactLegendRows.length - 4 })}
             </div>
           ) : null}
           {showSessionLegend ? (
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px]">
               <span className="inline-flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-sm" style={{ background: "rgba(59, 143, 249, 0.16)" }} />
-                PRE
+                {t("PRE")}
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-sm" style={{ background: "rgba(148, 163, 184, 0.045)" }} />
-                RTH
+                {t("RTH")}
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-sm" style={{ background: "rgba(155, 89, 182, 0.16)" }} />
-                POST
+                {t("POST")}
               </span>
             </div>
           ) : null}
@@ -2712,29 +2726,29 @@ export function TradingChart({
           data-testid="chart-data-window"
         >
           <div className="flex items-center justify-between gap-2 border-b border-terminal-border pb-1">
-            <span className="font-semibold text-terminal-accent">DATA WINDOW</span>
+            <span className="font-semibold text-terminal-accent">{t("DATA WINDOW")}</span>
             <span className="text-[10px] text-terminal-muted">{selectedTime}</span>
           </div>
           <div className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-            <span className="text-terminal-muted">Open</span>
+            <span className="text-terminal-muted">{t("Open@@ohlc")}</span>
             <span>{formatPriceValue(inspectedCandle?.open)}</span>
-            <span className="text-terminal-muted">High</span>
+            <span className="text-terminal-muted">{t("High@@ohlc")}</span>
             <span>{formatPriceValue(inspectedCandle?.high)}</span>
-            <span className="text-terminal-muted">Low</span>
+            <span className="text-terminal-muted">{t("Low@@ohlc")}</span>
             <span>{formatPriceValue(inspectedCandle?.low)}</span>
-            <span className="text-terminal-muted">Close</span>
+            <span className="text-terminal-muted">{t("Close@@ohlc")}</span>
             <span>{formatPriceValue(inspectedCandle?.close)}</span>
-            <span className="text-terminal-muted">Change</span>
+            <span className="text-terminal-muted">{t("Change")}</span>
             <span>{formatSignedPercent(selectedChangePct)}</span>
-            <span className="text-terminal-muted">Volume</span>
+            <span className="text-terminal-muted">{t("Volume")}</span>
             <span>{formatVolumeValue(inspectedCandle?.volume)}</span>
-            <span className="text-terminal-muted">Session</span>
-            <span>{sessionLabel}</span>
+            <span className="text-terminal-muted">{t("Session")}</span>
+            <span>{t(sessionLabel)}</span>
           </div>
           {overlayInspectorRows.length ? (
             <div className="mt-3 border-t border-terminal-border pt-2">
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-terminal-muted">
-                Overlays
+                {t("Overlays")}
               </div>
               <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                 {overlayInspectorRows.map((row) => (
@@ -2749,7 +2763,7 @@ export function TradingChart({
           {comparisonInspectorRows.length ? (
             <div className="mt-3 border-t border-terminal-border pt-2">
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-terminal-muted">
-                Compare
+                {t("Compare")}
               </div>
               <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                 {comparisonInspectorRows.map((row) => (
@@ -2769,8 +2783,8 @@ export function TradingChart({
           data-testid="drawing-object-tree-panel"
         >
           <div className="mb-2 flex items-center justify-between border-b border-terminal-border pb-2 text-[11px]">
-            <span className="font-semibold text-terminal-accent">Object Tree</span>
-            <span className="text-terminal-muted">{drawings.length} item(s)</span>
+            <span className="font-semibold text-terminal-accent">{t("Object Tree")}</span>
+            <span className="text-terminal-muted">{t("{count} item(s)", { count: drawings.length })}</span>
           </div>
           <DrawingObjectTree
             drawings={drawings}
@@ -2806,19 +2820,19 @@ export function TradingChart({
         >
           <div className="mb-2 flex items-center justify-between border-b border-terminal-border pb-2 text-[11px]">
             <div>
-              <div className="font-semibold text-terminal-accent">Drawing Templates</div>
+              <div className="font-semibold text-terminal-accent">{t("Drawing Templates")}</div>
               <div className="text-[10px] text-terminal-muted">
-                {activeTemplateTool ? DRAWING_TOOL_MAP[activeTemplateTool].label : "Select a drawing or tool"}
+                {activeTemplateTool ? t(DRAWING_TOOL_MAP[activeTemplateTool].label) : t("Select a drawing or tool")}
               </div>
             </div>
-            <div className="text-[10px] text-terminal-muted">Favorites apply to new drawings</div>
+            <div className="text-[10px] text-terminal-muted">{t("Favorites apply to new drawings")}</div>
           </div>
           {selectedDrawing ? (
             <div className="mb-3 flex items-center gap-2">
               <input
                 value={templateDraftName}
                 onChange={(event) => setTemplateDraftName(event.target.value)}
-                placeholder="Template name"
+                placeholder={t("Template name")}
                 className="min-w-0 flex-1 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-[11px]"
                 data-testid="drawing-template-name-input"
               />
@@ -2837,12 +2851,12 @@ export function TradingChart({
                 }}
                 data-testid="drawing-template-save"
               >
-                Save
+                {t("Save")}
               </button>
             </div>
           ) : (
             <div className="mb-3 rounded border border-dashed border-terminal-border px-2 py-2 text-[11px] text-terminal-muted">
-              Select a drawing to save its current style as a reusable template.
+              {t("Select a drawing to save its current style as a reusable template.")}
             </div>
           )}
           <div className="space-y-2">
@@ -2879,7 +2893,7 @@ export function TradingChart({
                           );
                         }}
                       >
-                        Apply
+                        {t("Apply")}
                       </button>
                       <button
                         type="button"
@@ -2888,14 +2902,14 @@ export function TradingChart({
                         }`}
                         onClick={() => setDrawingTemplates((prev) => toggleDrawingTemplateFavorite(prev, template.id))}
                       >
-                        {template.favorite ? "Fav" : "Star"}
+                        {template.favorite ? t("Fav") : t("Star")}
                       </button>
                       <button
                         type="button"
                         className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted"
                         onClick={() => setDrawingTemplates((prev) => deleteDrawingTemplate(prev, template.id))}
                       >
-                        Del
+                        {t("Del")}
                       </button>
                     </div>
                   </div>
@@ -2903,7 +2917,7 @@ export function TradingChart({
               })
             ) : (
               <div className="rounded border border-dashed border-terminal-border px-2 py-3 text-[11px] text-terminal-muted">
-                No templates for the active drawing scope yet.
+                {t("No templates for the active drawing scope yet.")}
               </div>
             )}
           </div>
@@ -2919,12 +2933,12 @@ export function TradingChart({
             e.stopPropagation();
             dragRef.current = { drawingId: selectedDrawingId as string, anchorKey: dot.anchorKey };
           }}
-          aria-label={`Drag ${dot.anchorKey} handle`}
+          aria-label={t("Drag {anchor} handle", { anchor: dot.anchorKey })}
         />
       ))}
       {selectedDrawing ? (
         <div className="absolute bottom-2 right-2 z-[45] flex items-center gap-1 rounded border border-terminal-border bg-terminal-panel/95 p-1 text-[10px]">
-          <span className="text-terminal-muted">DRAW</span>
+          <span className="text-terminal-muted">{t("DRAW")}</span>
           <button
             type="button"
             className={`rounded border px-1 ${
@@ -2935,9 +2949,9 @@ export function TradingChart({
                 prev.map((drawing) => (drawing.id === selectedDrawing.id ? toggleDrawingLocked(drawing) : drawing)),
               )
             }
-            aria-label={selectedDrawing.locked ? "Unlock drawing" : "Lock drawing"}
+            aria-label={selectedDrawing.locked ? t("Unlock drawing") : t("Lock drawing")}
           >
-            {selectedDrawing.locked ? "LOCKED" : "LOCK"}
+            {selectedDrawing.locked ? t("LOCKED") : t("LOCK")}
           </button>
           <button
             type="button"
@@ -2949,9 +2963,9 @@ export function TradingChart({
                 prev.map((drawing) => (drawing.id === selectedDrawing.id ? toggleDrawingVisibility(drawing) : drawing)),
               )
             }
-            aria-label={selectedDrawing.visible ? "Hide drawing" : "Show drawing"}
+            aria-label={selectedDrawing.visible ? t("Hide drawing") : t("Show drawing")}
           >
-            {selectedDrawing.visible ? "HIDE" : "SHOW"}
+            {selectedDrawing.visible ? t("HIDE") : t("SHOW")}
           </button>
           {onRequestCreateAlert ? (
             <button
@@ -2959,9 +2973,9 @@ export function TradingChart({
               className="rounded border border-terminal-border px-1 text-terminal-muted disabled:opacity-40"
               onClick={() => requestDrawingAlert(selectedDrawing)}
               disabled={!isDrawingAlertSupported(selectedDrawing)}
-              aria-label="Create alert from drawing"
+              aria-label={t("Create alert from drawing")}
             >
-              ALERT
+              {t("ALERT")}
             </button>
           ) : null}
           <input
@@ -2969,14 +2983,14 @@ export function TradingChart({
             value={editingColor}
             onChange={(e) => setEditingColor(e.target.value)}
             className="h-5 w-6 rounded border border-terminal-border bg-terminal-bg p-0"
-            aria-label="Drawing color"
+            aria-label={t("Drawing color")}
             disabled={selectedDrawing.locked}
           />
           <select
             value={editingLineWidth}
             onChange={(e) => setEditingLineWidth(Number(e.target.value))}
             className="rounded border border-terminal-border bg-terminal-bg px-1 py-0.5 text-[10px]"
-            aria-label="Drawing line width"
+            aria-label={t("Drawing line width")}
             disabled={selectedDrawing.locked}
           >
             <option value={1}>1px</option>
@@ -2988,11 +3002,11 @@ export function TradingChart({
             value={editingLineStyle}
             onChange={(e) => setEditingLineStyle(e.target.value as DrawingStyle["lineStyle"])}
             className="rounded border border-terminal-border bg-terminal-bg px-1 py-0.5 text-[10px]"
-            aria-label="Drawing line style"
+            aria-label={t("Drawing line style")}
             disabled={selectedDrawing.locked}
           >
-            <option value="solid">Solid</option>
-            <option value="dashed">Dash</option>
+            <option value="solid">{t("Solid")}</option>
+            <option value="dashed">{t("Dash")}</option>
           </select>
           {selectedDrawing.tool.type === "rectangle" ? (
             <>
@@ -3001,20 +3015,20 @@ export function TradingChart({
                 value={editingFillColor}
                 onChange={(e) => setEditingFillColor(e.target.value)}
                 className="h-5 w-6 rounded border border-terminal-border bg-terminal-bg p-0"
-                aria-label="Drawing fill color"
+                aria-label={t("Drawing fill color")}
                 disabled={selectedDrawing.locked}
               />
               <select
                 value={editingFillOpacity}
                 onChange={(e) => setEditingFillOpacity(Number(e.target.value))}
                 className="rounded border border-terminal-border bg-terminal-bg px-1 py-0.5 text-[10px]"
-                aria-label="Drawing fill opacity"
+                aria-label={t("Drawing fill opacity")}
                 disabled={selectedDrawing.locked}
               >
-                <option value={0}>Fill 0%</option>
-                <option value={16}>Fill 16%</option>
-                <option value={28}>Fill 28%</option>
-                <option value={40}>Fill 40%</option>
+                <option value={0}>{t("Fill {pct}%", { pct: 0 })}</option>
+                <option value={16}>{t("Fill {pct}%", { pct: 16 })}</option>
+                <option value={28}>{t("Fill {pct}%", { pct: 28 })}</option>
+                <option value={40}>{t("Fill {pct}%", { pct: 40 })}</option>
               </select>
             </>
           ) : null}
@@ -3026,7 +3040,7 @@ export function TradingChart({
               setSelectedDrawingId(null);
             }}
           >
-            Del
+            {t("Del")}
           </button>
         </div>
       ) : null}
@@ -3087,7 +3101,7 @@ export function TradingChart({
                 setContextMenu(null);
               }}
             >
-              Create Alert
+              {t("Create Alert")}
             </button>
           ) : null}
           {onAddToPortfolio ? (
@@ -3099,7 +3113,7 @@ export function TradingChart({
                 setContextMenu(null);
               }}
             >
-              Add to Portfolio
+              {t("Add to Portfolio")}
             </button>
           ) : null}
         </div>

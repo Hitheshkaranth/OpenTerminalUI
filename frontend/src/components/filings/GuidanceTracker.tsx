@@ -10,6 +10,7 @@ import { TerminalBadge } from "../terminal/TerminalBadge";
 import { GuidedEmptyState } from "../dashboard/GuidedEmptyState";
 import { statusLabel, statusVariant } from "./presentation";
 import { AiThinking } from "../ai/AiVisuals";
+import { useT } from "../../i18n";
 
 type Props = {
   symbol: string;
@@ -25,18 +26,19 @@ type GuidanceRow = {
   sourceText: string;
 };
 
-function guidanceRows(guidance: GuidanceItem[]): GuidanceRow[] {
+function guidanceRows(guidance: GuidanceItem[], t: (text: string) => string): GuidanceRow[] {
   return (guidance || []).map((item) => ({
     metric: item.metric || "—",
     statement: item.statement || "—",
     target: item.target || "—",
     period: item.period || "—",
     status: item.status || "unknown",
-    sourceText: `${item.said_in?.title || "document"} · p.${item.citation?.page_start ?? "?"}`,
+    sourceText: `${item.said_in?.title || t("document")} · p.${item.citation?.page_start ?? "?"}`,
   }));
 }
 
 export function GuidanceTracker({ symbol }: Props) {
+  const t = useT();
   const [knowledge, setKnowledge] = useState<Knowledge | null>(null);
   const [building, setBuilding] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -76,19 +78,19 @@ export function GuidanceTracker({ symbol }: Props) {
     }
   };
 
-  const rows = guidanceRows(knowledge?.guidance ?? []);
+  const rows = guidanceRows(knowledge?.guidance ?? [], t);
   const hasAny = rows.length > 0;
 
   return (
     <TerminalPanel
-      title="Guidance Tracker"
-      subtitle="Management forward-looking statements"
+      title={t("Guidance Tracker")}
+      subtitle={t("Management forward-looking statements")}
       actions={
         hasAny ? null : (
           <span className="flex items-center gap-2">
-            {building ? <AiThinking activity="extracting" label="Tracking guidance…" /> : null}
+            {building ? <AiThinking activity="extracting" label={t("Tracking guidance…")} /> : null}
             <TerminalButton size="sm" loading={building} onClick={rebuild}>
-              Build Guidance
+              {t("Build Guidance")}
             </TerminalButton>
           </span>
         )
@@ -96,14 +98,14 @@ export function GuidanceTracker({ symbol }: Props) {
     >
       {error ? (
         <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-3 text-xs text-terminal-muted">
-          {loading ? "Loading guidance…" : "Guidance feed unavailable."}
+          {loading ? t("Loading guidance…") : t("Guidance feed unavailable.")}
         </div>
       ) : !rows.length ? (
         <GuidedEmptyState
-          title="No guidance tracked yet"
-          message="Management guidance (targets, cadence, forward statements) is not built for this symbol. Build the knowledge base to track raised / lowered / missed guidance over time."
+          title={t("No guidance tracked yet")}
+          message={t("Management guidance (targets, cadence, forward statements) is not built for this symbol. Build the knowledge base to track raised / lowered / missed guidance over time.")}
           icon={<ClipboardList size={16} />}
-          actions={[{ label: "Build Guidance", onClick: rebuild }]}
+          actions={[{ label: t("Build Guidance"), onClick: rebuild }]}
         />
       ) : (
         <div className="overflow-hidden rounded-sm border border-terminal-border">
@@ -113,7 +115,7 @@ export function GuidanceTracker({ symbol }: Props) {
             columns={[
               {
                 key: "metric",
-                title: "Metric",
+                title: t("Metric"),
                 type: "text",
                 frozen: true,
                 width: 150,
@@ -122,7 +124,7 @@ export function GuidanceTracker({ symbol }: Props) {
               },
               {
                 key: "statement",
-                title: "Statement",
+                title: t("Statement"),
                 type: "text",
                 width: 240,
                 getValue: (r) => r.statement,
@@ -130,7 +132,7 @@ export function GuidanceTracker({ symbol }: Props) {
               },
               {
                 key: "target",
-                title: "Target",
+                title: t("Target"),
                 type: "text",
                 width: 140,
                 getValue: (r) => r.target,
@@ -138,7 +140,7 @@ export function GuidanceTracker({ symbol }: Props) {
               },
               {
                 key: "period",
-                title: "Period",
+                title: t("Period"),
                 type: "text",
                 width: 100,
                 getValue: (r) => r.period,
@@ -146,19 +148,19 @@ export function GuidanceTracker({ symbol }: Props) {
               },
               {
                 key: "status",
-                title: "Status",
+                title: t("Status"),
                 type: "text",
                 width: 110,
                 getValue: (r) => r.status,
                 render: (r) => (
                   <TerminalBadge variant={statusVariant(r.status)} dot>
-                    {statusLabel(r.status)}
+                    {t(statusLabel(r.status))}
                   </TerminalBadge>
                 ),
               },
               {
                 key: "source",
-                title: "Source",
+                title: t("Source"),
                 type: "text",
                 width: 180,
                 getValue: (r) => r.sourceText,

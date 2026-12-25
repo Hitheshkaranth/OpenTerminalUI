@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../../api/base";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 
 
 interface Bond {
@@ -31,6 +32,7 @@ interface RatingMigration {
 }
 
 export function BondsPage() {
+  const t = useT();
   const [section, setSection] = useState("screener");
   const [bonds, setBonds] = useState<Bond[]>([]);
   const [creditSpreads, setCreditSpreads] = useState<CreditSpreadPoint[]>([]);
@@ -74,7 +76,7 @@ export function BondsPage() {
   return (
     <div className="space-y-4 p-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold uppercase tracking-tight text-terminal-accent">Bonds & Fixed Income</h1>
+        <h1 className="text-xl font-bold uppercase tracking-tight text-terminal-accent">{t("Bonds & Fixed Income")}</h1>
         <div className="flex gap-1">
           {tabs.map((s) => (
             <button
@@ -84,7 +86,7 @@ export function BondsPage() {
                 section === s ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
               }`}
             >
-              {s.replace("-", " ")}
+              {t(s.replace("-", " "))}
             </button>
           ))}
         </div>
@@ -94,13 +96,13 @@ export function BondsPage() {
         <div className="space-y-4">
           <div className="flex gap-4">
             <div className="flex items-center gap-2">
-              <label className="text-[10px] uppercase text-terminal-muted">Rating</label>
+              <label className="text-[10px] uppercase text-terminal-muted">{t("Rating")}</label>
               <select
                 value={ratingFilter}
                 onChange={(e) => setRatingFilter(e.target.value)}
                 className="h-7 rounded border border-terminal-border bg-terminal-bg px-2 text-xs text-terminal-text"
               >
-                <option value="">All</option>
+                <option value="">{t("All")}</option>
                 <option value="AAA">AAA</option>
                 <option value="AA+">AA+</option>
                 <option value="AA">AA</option>
@@ -108,38 +110,38 @@ export function BondsPage() {
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-[10px] uppercase text-terminal-muted">Type</label>
+              <label className="text-[10px] uppercase text-terminal-muted">{t("Type")}</label>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
                 className="h-7 rounded border border-terminal-border bg-terminal-bg px-2 text-xs text-terminal-text"
               >
-                <option value="">All</option>
-                <option value="Corporate">Corporate</option>
+                <option value="">{t("All")}</option>
+                <option value="Corporate">{t("Corporate")}</option>
                 <option value="G-Sec">G-Sec</option>
-                <option value="Banking">Banking</option>
+                <option value="Banking">{t("Banking")}</option>
                 <option value="PSU">PSU</option>
               </select>
             </div>
           </div>
           {bondsMock ? (
             <div className="rounded border border-terminal-warn/40 bg-terminal-warn/10 px-3 py-2 text-xs text-terminal-warn">
-              SAMPLE DATA — no bond price feed is configured; yields and prices below are illustrative, not live quotes.
+              {t("SAMPLE DATA — no bond price feed is configured; yields and prices below are illustrative, not live quotes.")}
             </div>
           ) : null}
-          <TerminalPanel title={`Bond Screener (${bonds.length} results)`}>
+          <TerminalPanel title={t("Bond Screener ({count} results)", { count: bonds.length })}>
             <div className="overflow-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-terminal-border text-left text-[10px] uppercase text-terminal-muted">
                     <th className="px-2 py-1">ISIN</th>
-                    <th className="px-2 py-1">Issuer</th>
-                    <th className="px-2 py-1 text-right">Coupon</th>
-                    <th className="px-2 py-1">Maturity</th>
-                    <th className="px-2 py-1">Rating</th>
-                    <th className="px-2 py-1 text-right">Yield</th>
-                    <th className="px-2 py-1 text-right">Price</th>
-                    <th className="px-2 py-1">Type</th>
+                    <th className="px-2 py-1">{t("Issuer")}</th>
+                    <th className="px-2 py-1 text-right">{t("Coupon")}</th>
+                    <th className="px-2 py-1">{t("Maturity")}</th>
+                    <th className="px-2 py-1">{t("Rating")}</th>
+                    <th className="px-2 py-1 text-right">{t("Yield")}</th>
+                    <th className="px-2 py-1 text-right">{t("Price")}</th>
+                    <th className="px-2 py-1">{t("Type")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -156,7 +158,7 @@ export function BondsPage() {
                       </td>
                       <td className="px-2 py-1 text-right text-terminal-text">{b.yield.toFixed(2)}%</td>
                       <td className="px-2 py-1 text-right text-terminal-text">{b.price.toFixed(2)}</td>
-                      <td className="px-2 py-1 text-terminal-muted">{b.type}</td>
+                      <td className="px-2 py-1 text-terminal-muted">{t(b.type)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -168,35 +170,35 @@ export function BondsPage() {
 
       {section === "credit-spreads" && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <TerminalPanel title="Spread Summary" className="xl:col-span-1">
+          <TerminalPanel title={t("Spread Summary")} className="xl:col-span-1">
             <div className="space-y-3 p-3 text-xs">
               {latestSpread ? (
                 <>
                   <div className="flex justify-between">
-                    <span className="text-terminal-muted">IG Yield</span>
+                    <span className="text-terminal-muted">{t("IG Yield")}</span>
                     <span className="text-terminal-accent">{latestSpread.ig_yield.toFixed(2)}%</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-terminal-muted">HY Yield</span>
+                    <span className="text-terminal-muted">{t("HY Yield")}</span>
                     <span className="text-red-400">{latestSpread.hy_yield.toFixed(2)}%</span>
                   </div>
                   <div className="flex justify-between border-t border-terminal-border pt-2">
-                    <span className="text-terminal-muted">Spread</span>
+                    <span className="text-terminal-muted">{t("Spread")}</span>
                     <span className="font-bold text-terminal-text">{latestSpread.spread.toFixed(2)} bps</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-terminal-muted">30D Range</span>
+                    <span className="text-terminal-muted">{t("30D Range")}</span>
                     <span className="text-terminal-muted">
                       {minSpread.toFixed(2)} - {maxSpread.toFixed(2)}
                     </span>
                   </div>
                 </>
               ) : (
-                <span className="text-terminal-muted">Loading...</span>
+                <span className="text-terminal-muted">{t("Loading...")}</span>
               )}
             </div>
           </TerminalPanel>
-          <TerminalPanel title={`IG vs HY Credit Spread Timeline (90D)${spreadsMock ? " — SAMPLE DATA" : ""}`} className="xl:col-span-2">
+          <TerminalPanel title={`${t("IG vs HY Credit Spread Timeline (90D)")}${spreadsMock ? ` — ${t("SAMPLE DATA")}` : ""}`} className="xl:col-span-2">
             <div className="flex h-56 flex-col gap-1 overflow-x-auto p-2">
               <div className="flex h-full items-end gap-[2px]">
                 {spreadRange.map((pt, i) => (
@@ -218,16 +220,16 @@ export function BondsPage() {
       )}
 
       {section === "migrations" && (
-        <TerminalPanel title="Rating Migration Tracker">
+        <TerminalPanel title={t("Rating Migration Tracker")}>
           <div className="overflow-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-terminal-border text-left text-[10px] uppercase text-terminal-muted">
-                  <th className="px-2 py-1">Issuer</th>
-                  <th className="px-2 py-1">From</th>
-                  <th className="px-2 py-1">To</th>
-                  <th className="px-2 py-1">Action</th>
-                  <th className="px-2 py-1">Date</th>
+                  <th className="px-2 py-1">{t("Issuer")}</th>
+                  <th className="px-2 py-1">{t("From")}</th>
+                  <th className="px-2 py-1">{t("To")}</th>
+                  <th className="px-2 py-1">{t("Action")}</th>
+                  <th className="px-2 py-1">{t("Date")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -238,7 +240,7 @@ export function BondsPage() {
                     <td className="px-2 py-1 text-terminal-text">{m.new_rating}</td>
                     <td className="px-2 py-1">
                       <span className={m.action === "Upgrade" ? "text-green-400" : "text-red-400"}>
-                        {m.action === "Upgrade" ? "\u2191" : "\u2193"} {m.action}
+                        {m.action === "Upgrade" ? "\u2191" : "\u2193"} {t(m.action)}
                       </span>
                     </td>
                     <td className="px-2 py-1 text-terminal-muted">{m.date}</td>

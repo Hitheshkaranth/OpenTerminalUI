@@ -1,4 +1,5 @@
 import type { DrawingLayerMove, NormalizedChartDrawing } from "../../shared/chart/drawingEngine";
+import { useT } from "../../i18n";
 
 type Props = {
   drawings: NormalizedChartDrawing[];
@@ -21,6 +22,7 @@ export function DrawingObjectTree({
   onCreateAlert,
   alertableDrawingIds = [],
 }: Props) {
+  const t = useT();
   const ordered = drawings.slice().sort((left, right) => right.order - left.order);
 
   return (
@@ -29,6 +31,7 @@ export function DrawingObjectTree({
         ordered.map((drawing) => {
           const selected = drawing.id === selectedDrawingId;
           const canCreateAlert = alertableDrawingIds.includes(drawing.id);
+          const label = t(drawing.tool.label);
           return (
             <div
               key={drawing.id}
@@ -43,10 +46,10 @@ export function DrawingObjectTree({
                   className="min-w-0 flex-1 truncate text-left text-terminal-text"
                   onClick={() => onSelect(drawing.id)}
                 >
-                  {drawing.tool.label}
+                  {label}
                 </button>
                 <span className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">
-                  {drawing.tool.family}
+                  {t(drawing.tool.family)}
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap gap-1">
@@ -54,60 +57,60 @@ export function DrawingObjectTree({
                   type="button"
                   className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted"
                   onClick={() => onToggleVisibility(drawing.id)}
-                  aria-label={drawing.visible ? `Hide ${drawing.tool.label}` : `Show ${drawing.tool.label}`}
+                  aria-label={drawing.visible ? t("Hide {label}", { label }) : t("Show {label}", { label })}
                 >
-                  {drawing.visible ? "Hide" : "Show"}
+                  {drawing.visible ? t("Hide") : t("Show")}
                 </button>
                 <button
                   type="button"
                   className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted"
                   onClick={() => onToggleLocked(drawing.id)}
-                  aria-label={drawing.locked ? `Unlock ${drawing.tool.label}` : `Lock ${drawing.tool.label}`}
+                  aria-label={drawing.locked ? t("Unlock {label}", { label }) : t("Lock {label}", { label })}
                 >
-                  {drawing.locked ? "Unlock" : "Lock"}
+                  {drawing.locked ? t("Unlock") : t("Lock")}
                 </button>
                 <button
                   type="button"
                   className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted"
                   onClick={() => onMoveLayer(drawing.id, "front")}
-                  aria-label={`Bring ${drawing.tool.label} to front`}
+                  aria-label={t("Bring {label} to front", { label })}
                 >
-                  Top
+                  {t("Top")}
                 </button>
                 <button
                   type="button"
                   className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted"
                   onClick={() => onMoveLayer(drawing.id, "forward")}
-                  aria-label={`Move ${drawing.tool.label} forward`}
+                  aria-label={t("Move {label} forward", { label })}
                 >
-                  Up
+                  {t("Up")}
                 </button>
                 <button
                   type="button"
                   className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted"
                   onClick={() => onMoveLayer(drawing.id, "backward")}
-                  aria-label={`Move ${drawing.tool.label} backward`}
+                  aria-label={t("Move {label} backward", { label })}
                 >
-                  Down
+                  {t("Down")}
                 </button>
                 <button
                   type="button"
                   className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted"
                   onClick={() => onMoveLayer(drawing.id, "back")}
-                  aria-label={`Send ${drawing.tool.label} to back`}
+                  aria-label={t("Send {label} to back", { label })}
                 >
-                  Bottom
+                  {t("Bottom")}
                 </button>
                 {onCreateAlert ? (
                   <button
                     type="button"
                     className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted disabled:opacity-40"
                     onClick={() => onCreateAlert(drawing.id)}
-                    aria-label={`Create alert from ${drawing.tool.label}`}
+                    aria-label={t("Create alert from {label}", { label })}
                     data-testid={`drawing-alert-${drawing.id}`}
                     disabled={!canCreateAlert}
                   >
-                    Alert
+                    {t("Alert")}
                   </button>
                 ) : null}
               </div>
@@ -116,7 +119,7 @@ export function DrawingObjectTree({
         })
       ) : (
         <div className="rounded border border-dashed border-terminal-border px-2 py-3 text-[11px] text-terminal-muted">
-          No drawing objects yet.
+          {t("No drawing objects yet.")}
         </div>
       )}
     </div>

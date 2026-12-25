@@ -4,6 +4,7 @@ import { fetchSectorRotation } from "../../api/client";
 import { useNavigate } from "react-router-dom";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { Play, Pause } from "lucide-react";
+import { useT } from "../../i18n";
 
 type Props = {
   defaultBenchmark?: string;
@@ -59,6 +60,7 @@ export function placeRrgLabels(points: Array<{ symbol: string; x: number; y: num
 }
 
 export function SectorRotationMap({ defaultBenchmark = "SPY", width = "100%", height = 400 }: Props) {
+  const t = useT();
   const navigate = useNavigate();
   const [benchmark, setBenchmark] = useState(defaultBenchmark);
   const [hoveredSymbol, setHoveredSymbol] = useState<string | null>(null);
@@ -133,14 +135,14 @@ export function SectorRotationMap({ defaultBenchmark = "SPY", width = "100%", he
     return "#3b82f6";                           // Improving: Blue
   };
 
-  if (isLoading) return <div className="flex h-full items-center justify-center p-8 text-xs text-terminal-muted animate-pulse">CALCULATING RELATIVE ROTATION...</div>;
-  if (error) return <div className="p-4 text-xs text-terminal-neg">Failed to load sector rotation data.</div>;
+  if (isLoading) return <div className="flex h-full items-center justify-center p-8 text-xs text-terminal-muted animate-pulse">{t("CALCULATING RELATIVE ROTATION...")}</div>;
+  if (error) return <div className="p-4 text-xs text-terminal-neg">{t("Failed to load sector rotation data.")}</div>;
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between p-2 border-b border-terminal-border bg-terminal-panel">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] uppercase text-terminal-muted font-bold tracking-wider">Benchmark</span>
+          <span className="text-[10px] uppercase text-terminal-muted font-bold tracking-wider">{t("Benchmark")}</span>
           <select
             className="bg-terminal-bg text-[10px] border border-terminal-border rounded px-1 py-0.5 outline-none text-terminal-text uppercase"
             value={benchmark}
@@ -150,15 +152,15 @@ export function SectorRotationMap({ defaultBenchmark = "SPY", width = "100%", he
               setIsPlaying(false);
             }}
           >
-            <option value="SPY">SPY (US)</option>
-            <option value="QQQ">QQQ (US Tech)</option>
-            <option value="^NSEI">NIFTY 50 (India)</option>
+            <option value="SPY">{t("SPY (US)")}</option>
+            <option value="QQQ">{t("QQQ (US Tech)")}</option>
+            <option value="^NSEI">{t("NIFTY 50 (India)")}</option>
           </select>
         </div>
 
         <div className="flex items-center gap-2">
           <button
-            aria-label={isPlaying ? "Pause rotation history" : "Play rotation history"}
+            aria-label={isPlaying ? t("Pause rotation history") : t("Play rotation history")}
             aria-pressed={isPlaying}
             onClick={() => setIsPlaying(!isPlaying)}
             className="p-1 rounded bg-terminal-bg border border-terminal-border text-terminal-accent hover:bg-terminal-border"
@@ -166,7 +168,7 @@ export function SectorRotationMap({ defaultBenchmark = "SPY", width = "100%", he
             {isPlaying ? <Pause size={12} /> : <Play size={12} />}
           </button>
           <input
-            aria-label="Rotation history position"
+            aria-label={t("Rotation history position")}
             type="range"
             min={0}
             max={maxHistory}
@@ -202,10 +204,10 @@ export function SectorRotationMap({ defaultBenchmark = "SPY", width = "100%", he
           <line x1="100" y1="80" x2="100" y2="125" stroke="#333" strokeWidth="0.2" />
 
           {/* Quadrant Labels */}
-          <text x="123" y="82" fontSize="1.5" fill="#22c55e" opacity="0.3" textAnchor="end">LEADING</text>
-          <text x="123" y="123" fontSize="1.5" fill="#eab308" opacity="0.3" textAnchor="end">WEAKENING</text>
-          <text x="77" y="123" fontSize="1.5" fill="#ef4444" opacity="0.3" textAnchor="start">LAGGING</text>
-          <text x="77" y="82" fontSize="1.5" fill="#3b82f6" opacity="0.3" textAnchor="start">IMPROVING</text>
+          <text x="123" y="82" fontSize="1.5" fill="#22c55e" opacity="0.3" textAnchor="end">{t("LEADING")}</text>
+          <text x="123" y="123" fontSize="1.5" fill="#eab308" opacity="0.3" textAnchor="end">{t("WEAKENING")}</text>
+          <text x="77" y="123" fontSize="1.5" fill="#ef4444" opacity="0.3" textAnchor="start">{t("LAGGING")}</text>
+          <text x="77" y="82" fontSize="1.5" fill="#3b82f6" opacity="0.3" textAnchor="start">{t("IMPROVING")}</text>
 
           {/* Axis Labels */}
           <text x="124" y="99.5" fontSize="1" fill="#666" textAnchor="end">RS-Ratio</text>

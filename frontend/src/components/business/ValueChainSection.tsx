@@ -9,6 +9,7 @@ import { TerminalPanel } from "../terminal/TerminalPanel";
 import { TerminalTable } from "../terminal/TerminalTable";
 import { CitationHint } from "./citations";
 import { AiThinking } from "../ai/AiVisuals";
+import { useT } from "../../i18n";
 
 export type ValueChainSectionProps = { symbol: string; market?: string };
 
@@ -31,7 +32,8 @@ const ORIGIN_META: Record<ChainNode["origin"], { label: string; variant: "accent
 };
 
 function OriginBadge({ origin }: { origin: (typeof ORIGIN_META)[ChainNode["origin"]] }) {
-  return <TerminalBadge variant={origin.variant} size="sm">{origin.label}</TerminalBadge>;
+  const t = useT();
+  return <TerminalBadge variant={origin.variant} size="sm">{t(origin.label)}</TerminalBadge>;
 }
 
 function NodeCard({ node }: { node: ChainNode }) {
@@ -85,10 +87,11 @@ function ChainColumn({ title, nodes, emptyText }: { title: string; nodes: ChainN
 }
 
 function CompetitorsRow({ competitors }: { competitors: ChainNode[] }) {
+  const t = useT();
   if (!competitors?.length) return null;
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="ot-type-label text-[11px] uppercase text-terminal-muted">Competitors</h4>
+      <h4 className="ot-type-label text-[11px] uppercase text-terminal-muted">{t("Competitors")}</h4>
       <div className="flex flex-wrap gap-2">{competitors.map((node) => <NodeCard key={node.name} node={node} />)}</div>
     </div>
   );
@@ -109,20 +112,21 @@ function MaterialName({ material }: { material: { commodity_symbol: string | nul
 }
 
 function RawMaterialsTable({ materials }: { materials: ValueChain["raw_materials"] }) {
+  const t = useT();
   return (
     <TerminalTable
       density="compact"
-      emptyText="No raw materials mapped."
+      emptyText={t("No raw materials mapped.")}
       rowKey={(r) => r.name}
       columns={[
         {
           key: "name",
-          label: "Material",
+          label: t("Material"),
           render: (r) => <MaterialName material={r} />,
         },
         {
           key: "price",
-          label: "Price",
+          label: t("Price"),
           align: "right",
           render: (r) =>
             r.price != null && r.currency ? (
@@ -148,7 +152,7 @@ function RawMaterialsTable({ materials }: { materials: ValueChain["raw_materials
         },
         {
           key: "cost_share",
-          label: "Cost share",
+          label: t("Cost share"),
           align: "right",
           render: (r) =>
             r.cost_share_pct != null ? (
@@ -190,6 +194,7 @@ function valueChainIsEmpty(value: ValueChain | null): boolean {
 }
 
 export function ValueChainSection({ symbol }: ValueChainSectionProps) {
+  const t = useT();
   const queryClient = useQueryClient();
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -211,18 +216,18 @@ export function ValueChainSection({ symbol }: ValueChainSectionProps) {
 
   if (isLoading) {
     return (
-      <TerminalPanel title="Value chain" subtitle="Loading…">
-        <div className="px-2.5 py-6 text-terminal-muted text-[11px]">Loading value chain…</div>
+      <TerminalPanel title={t("Value chain")} subtitle={t("Loading…")}>
+        <div className="px-2.5 py-6 text-terminal-muted text-[11px]">{t("Loading value chain…")}</div>
       </TerminalPanel>
     );
   }
 
   if (isError) {
     return (
-      <TerminalPanel title="Value chain" subtitle="Error">
+      <TerminalPanel title={t("Value chain")} subtitle={t("Error")}>
         <div className="px-2.5 py-6">
           <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-3 py-2 ot-type-ui text-[11px] text-terminal-neg">
-            {error instanceof Error ? error.message : "Failed to load value chain."}
+            {error instanceof Error ? error.message : t("Failed to load value chain.")}
           </div>
         </div>
       </TerminalPanel>
@@ -232,24 +237,23 @@ export function ValueChainSection({ symbol }: ValueChainSectionProps) {
   if (!valueChain || valueChainIsEmpty(valueChain)) {
     return (
       <TerminalPanel
-        title="Value chain"
-        subtitle="Not mapped yet"
+        title={t("Value chain")}
+        subtitle={t("Not mapped yet")}
         actions={
           <span className="flex items-center gap-2">
-            {extractMutation.isPending ? <AiThinking activity="linking" label="Mapping suppliers and customers…" /> : null}
+            {extractMutation.isPending ? <AiThinking activity="linking" label={t("Mapping suppliers and customers…")} /> : null}
             <TerminalButton size="sm" loading={extractMutation.isPending} onClick={() => extractMutation.mutate()}>
-              Extract from filings
+              {t("Extract from filings")}
             </TerminalButton>
           </span>
         }
       >
         <div className="flex flex-col gap-3 px-2.5 py-6">
           <div className="rounded-sm border border-terminal-border bg-terminal-panel px-3 py-4 ot-type-ui text-center text-[11px] text-terminal-muted">
-            No value chain mapping for this company yet. Extract from filings to populate suppliers, customers, competitors,
-            and raw materials.
+            {t("No value chain mapping for this company yet. Extract from filings to populate suppliers, customers, competitors, and raw materials.")}
           </div>
           <TerminalButton size="sm" loading={extractMutation.isPending} onClick={() => extractMutation.mutate()}>
-            Extract from filings
+            {t("Extract from filings")}
           </TerminalButton>
         </div>
       </TerminalPanel>
@@ -258,13 +262,13 @@ export function ValueChainSection({ symbol }: ValueChainSectionProps) {
 
   return (
     <TerminalPanel
-      title="Value chain"
-      subtitle={valueChain.industry ? valueChain.industry : "Suppliers · Company · Customers"}
+      title={t("Value chain")}
+      subtitle={valueChain.industry ? valueChain.industry : t("Suppliers · Company · Customers")}
       actions={
         <span className="flex items-center gap-2">
-          {extractMutation.isPending ? <AiThinking activity="linking" label="Mapping suppliers and customers…" /> : null}
+          {extractMutation.isPending ? <AiThinking activity="linking" label={t("Mapping suppliers and customers…")} /> : null}
           <TerminalButton size="sm" variant="accent" loading={extractMutation.isPending} onClick={() => extractMutation.mutate()}>
-            Extract from filings
+            {t("Extract from filings")}
           </TerminalButton>
         </span>
       }
@@ -275,28 +279,28 @@ export function ValueChainSection({ symbol }: ValueChainSectionProps) {
         {/* Company sits in a narrow centre column between its suppliers and customers (it was an equal-width
             empty box labelled "[LLY]"). Stacks on narrow screens. */}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(150px,200px)_minmax(0,1fr)]">
-          <ChainColumn title="Suppliers" nodes={valueChain.suppliers} emptyText="No suppliers mapped." />
+          <ChainColumn title={t("Suppliers")} nodes={valueChain.suppliers} emptyText={t("No suppliers mapped.")} />
           <div className="flex flex-col items-center justify-center gap-1 self-center rounded-sm border border-terminal-accent/40 bg-terminal-accent/5 px-3 py-4 text-center">
-            <div className="ot-type-label text-[11px] text-terminal-muted" aria-hidden="true">supplies → </div>
+            <div className="ot-type-label text-[11px] text-terminal-muted" aria-hidden="true">{t("supplies → ")}</div>
             <div className="ot-type-data text-[16px] font-semibold text-terminal-accent">{valueChain.symbol}</div>
             {valueChain.sector ? <div className="text-[10px] text-terminal-muted">{valueChain.sector}</div> : null}
-            <div className="ot-type-label text-[11px] text-terminal-muted" aria-hidden="true">→ sells to</div>
+            <div className="ot-type-label text-[11px] text-terminal-muted" aria-hidden="true">{t("→ sells to")}</div>
           </div>
-          <ChainColumn title="Customers" nodes={valueChain.customers} emptyText="No customers mapped." />
+          <ChainColumn title={t("Customers")} nodes={valueChain.customers} emptyText={t("No customers mapped.")} />
         </div>
 
         <CompetitorsRow competitors={valueChain.competitors} />
 
         {valueChain.raw_materials?.length ? (
           <section className="flex flex-col gap-2">
-            <h4 className="ot-type-label text-[11px] uppercase text-terminal-muted">Raw materials</h4>
+            <h4 className="ot-type-label text-[11px] uppercase text-terminal-muted">{t("Raw materials")}</h4>
             <div className="overflow-x-auto">
               <RawMaterialsTable materials={valueChain.raw_materials} />
             </div>
           </section>
         ) : (
           <div className="rounded-sm border border-dashed border-terminal-border bg-terminal-panel px-2.5 py-6 text-center text-terminal-muted text-[10px]">
-            No raw materials mapped.
+            {t("No raw materials mapped.")}
           </div>
         )}
       </div>

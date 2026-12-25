@@ -7,6 +7,7 @@ import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalModal } from "../components/terminal/TerminalModal";
 import { TerminalInput } from "../components/terminal/TerminalInput";
 import { useState } from "react";
+import { useT } from "../i18n";
 
 function truncate(str: string, maxLen = 100): string {
   if (!str) return "";
@@ -14,6 +15,7 @@ function truncate(str: string, maxLen = 100): string {
 }
 
 export function PluginGalleryPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const [selectedPlugin, setSelectedPlugin] = useState<PluginManifestItem | null>(null);
   const [filterQuery, setFilterQuery] = useState("");
@@ -50,23 +52,23 @@ export function PluginGalleryPage() {
     <div className="space-y-3 p-3">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-sm font-semibold text-terminal-accent">Plugin Gallery</div>
+          <div className="text-sm font-semibold text-terminal-accent">{t("Plugin Gallery")}</div>
           <div className="text-[11px] text-terminal-muted">
-            {plugins?.length || 0} plugins · {isFetching ? "Loading..." : ""}
+            {t("{count} plugins", { count: plugins?.length || 0 })} · {isFetching ? t("Loading...") : ""}
           </div>
         </div>
         <TerminalInput
           value={filterQuery}
           onChange={(e) => setFilterQuery(e.target.value)}
-          placeholder="Search plugins..."
+          placeholder={t("Search plugins...")}
           className="max-w-xs"
         />
       </div>
 
       {filtered.length === 0 ? (
-        <TerminalPanel title="No Plugins">
+        <TerminalPanel title={t("No Plugins")}>
           <div className="py-8 text-center text-xs text-terminal-muted">
-            {plugins?.length === 0 ? "No plugins installed" : "No plugins match your search"}
+            {plugins?.length === 0 ? t("No plugins installed") : t("No plugins match your search")}
           </div>
         </TerminalPanel>
       ) : (
@@ -90,11 +92,11 @@ export function PluginGalleryPage() {
                   variant={plugin.enabled ? "success" : "neutral"}
                   dot
                 >
-                  {plugin.enabled ? "ENABLED" : "DISABLED"}
+                  {plugin.enabled ? t("ENABLED") : t("DISABLED")}
                 </TerminalBadge>
               </div>
-              <div className="mt-2 text-[11px] text-terminal-text">{truncate(plugin.description, 120)}</div>
-              <div className="mt-1 text-[10px] text-terminal-muted">by {plugin.author}</div>
+              <div className="mt-2 text-[11px] text-terminal-text">{truncate(t(plugin.description), 120)}</div>
+              <div className="mt-1 text-[10px] text-terminal-muted">{t("by {author}", { author: plugin.author })}</div>
               <div className="mt-2 flex items-center gap-1.5">
                 <TerminalButton
                   variant={plugin.enabled ? "default" : "accent"}
@@ -105,7 +107,7 @@ export function PluginGalleryPage() {
                   }}
                   loading={toggleMutation.isPending}
                 >
-                  {plugin.enabled ? "Disable" : "Enable"}
+                  {plugin.enabled ? t("Disable") : t("Enable")}
                 </TerminalButton>
                 <TerminalButton
                   variant="default"
@@ -116,7 +118,7 @@ export function PluginGalleryPage() {
                   }}
                   loading={reloadMutation.isPending}
                 >
-                  Reload
+                  {t("Reload")}
                 </TerminalButton>
               </div>
             </div>
@@ -133,16 +135,16 @@ export function PluginGalleryPage() {
         {selectedPlugin && (
           <div className="space-y-4">
             <div>
-              <div className="mb-1 text-xs font-semibold text-terminal-accent">Description</div>
-              <div className="text-xs text-terminal-text">{selectedPlugin.description}</div>
+              <div className="mb-1 text-xs font-semibold text-terminal-accent">{t("Description")}</div>
+              <div className="text-xs text-terminal-text">{t(selectedPlugin.description)}</div>
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <div className="text-terminal-muted">Author</div>
+                <div className="text-terminal-muted">{t("Author")}</div>
                 <div className="text-terminal-text">{selectedPlugin.author}</div>
               </div>
               <div>
-                <div className="text-terminal-muted">Version</div>
+                <div className="text-terminal-muted">{t("Version")}</div>
                 <div className="text-terminal-text">{selectedPlugin.version}</div>
               </div>
               <div>
@@ -150,27 +152,27 @@ export function PluginGalleryPage() {
                 <div className="font-mono text-terminal-text">{selectedPlugin.id}</div>
               </div>
               <div>
-                <div className="text-terminal-muted">Entry Point</div>
+                <div className="text-terminal-muted">{t("Entry Point")}</div>
                 <div className="font-mono text-terminal-text">{selectedPlugin.entry_point}</div>
               </div>
               <div>
-                <div className="text-terminal-muted">Status</div>
+                <div className="text-terminal-muted">{t("Status")}</div>
                 <TerminalBadge variant={selectedPlugin.enabled ? "success" : "neutral"} dot>
-                  {selectedPlugin.enabled ? "ENABLED" : "DISABLED"}
+                  {selectedPlugin.enabled ? t("ENABLED") : t("DISABLED")}
                 </TerminalBadge>
               </div>
             </div>
             <div>
-              <div className="mb-1 text-xs font-semibold text-terminal-accent">Required Permissions</div>
+              <div className="mb-1 text-xs font-semibold text-terminal-accent">{t("Required Permissions")}</div>
               <div className="flex flex-wrap gap-1">
                 {selectedPlugin.required_permissions.length > 0 ? (
                   selectedPlugin.required_permissions.map((perm) => (
                     <TerminalBadge key={perm} variant="accent">
-                      {perm}
+                      {t(`${perm}@@permission`)}
                     </TerminalBadge>
                   ))
                 ) : (
-                  <span className="text-[11px] text-terminal-muted">No permissions required</span>
+                  <span className="text-[11px] text-terminal-muted">{t("No permissions required")}</span>
                 )}
               </div>
             </div>
@@ -182,7 +184,7 @@ export function PluginGalleryPage() {
                 }}
                 loading={toggleMutation.isPending}
               >
-                {selectedPlugin.enabled ? "Disable" : "Enable"}
+                {selectedPlugin.enabled ? t("Disable") : t("Enable")}
               </TerminalButton>
               <TerminalButton
                 variant="default"
@@ -191,7 +193,7 @@ export function PluginGalleryPage() {
                 }}
                 loading={reloadMutation.isPending}
               >
-                Reload
+                {t("Reload")}
               </TerminalButton>
             </div>
           </div>

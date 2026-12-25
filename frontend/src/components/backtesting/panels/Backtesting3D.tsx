@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 import { terminalColors } from "../../../theme/terminal";
+import { useT } from "../../../i18n";
 
 export type Surface3DPoint = {
   x: number;
@@ -20,6 +21,7 @@ function hexColor(input: string): number {
 }
 
 export function ThreeDSurface({ points, emptyText }: ThreeDSurfaceProps) {
+  const t = useT();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<number | null>(null);
   // WebGL can be unavailable (remote desktops, headless, GPU-less VMs). Degrade to a
@@ -129,7 +131,7 @@ export function ThreeDSurface({ points, emptyText }: ThreeDSurfaceProps) {
   if (!points.length) {
     return (
       <div className="flex h-[44vh] min-h-[280px] items-center justify-center rounded border border-terminal-border/40 bg-terminal-bg/50 text-center">
-        <div className="text-xs text-terminal-muted">{emptyText}</div>
+        <div className="text-xs text-terminal-muted">{t(emptyText)}</div>
       </div>
     );
   }
@@ -137,7 +139,7 @@ export function ThreeDSurface({ points, emptyText }: ThreeDSurfaceProps) {
   if (webglUnavailable) {
     return (
       <div className="flex h-[44vh] min-h-[280px] items-center justify-center rounded border border-terminal-border/40 bg-terminal-bg/50 text-center">
-        <div className="text-xs text-terminal-muted">3D view needs WebGL, which this browser or session does not provide.</div>
+        <div className="text-xs text-terminal-muted">{t("3D view needs WebGL, which this browser or session does not provide.")}</div>
       </div>
     );
   }

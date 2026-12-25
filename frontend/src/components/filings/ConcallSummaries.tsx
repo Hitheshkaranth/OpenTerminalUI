@@ -9,6 +9,7 @@ import { TerminalBadge } from "../terminal/TerminalBadge";
 import { GuidedEmptyState } from "../dashboard/GuidedEmptyState";
 import { formatCitationLabel, formatKeyNumber, toneLabel, toneVariant } from "./presentation";
 import { AiThinking } from "../ai/AiVisuals";
+import { useT } from "../../i18n";
 
 type Props = {
   symbol: string;
@@ -16,6 +17,7 @@ type Props = {
 };
 
 function CitationsCollapsible({ citations }: { citations: Citation[] }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   if (!citations?.length) return null;
   return (
@@ -27,7 +29,7 @@ function CitationsCollapsible({ citations }: { citations: Citation[] }) {
         aria-expanded={open}
       >
         <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />
-        {open ? "Hide citations" : `${citations.length} citations`}
+        {open ? t("Hide citations") : t("{count} citations", { count: citations.length })}
       </button>
       {open ? (
         <ul className="space-y-2 pb-2">
@@ -54,16 +56,17 @@ function CitationsCollapsible({ citations }: { citations: Citation[] }) {
 }
 
 function ConcallCard({ summary }: { summary: ConcallSummary }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-panel/70">
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="max-w-[70%] truncate text-sm font-semibold text-terminal-text" title={summary.title}>
-              {summary.title || "Concall summary"}
+              {summary.title || t("Concall summary")}
             </span>
             <TerminalBadge variant={toneVariant(summary.management_tone)} dot>
-              {toneLabel(summary.management_tone)}
+              {t(toneLabel(summary.management_tone))}
             </TerminalBadge>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-terminal-muted">
@@ -85,7 +88,7 @@ function ConcallCard({ summary }: { summary: ConcallSummary }) {
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-terminal-muted">No highlights extracted.</p>
+          <p className="text-xs text-terminal-muted">{t("No highlights extracted.")}</p>
         )}
       </div>
 
@@ -101,11 +104,11 @@ function ConcallCard({ summary }: { summary: ConcallSummary }) {
 
       {summary.qa_themes?.length ? (
         <div className="border-t border-terminal-border px-3 pt-2">
-          <div className="mb-1.5 ot-type-label text-[10px] uppercase text-terminal-muted">Q&amp;A themes</div>
+          <div className="mb-1.5 ot-type-label text-[10px] uppercase text-terminal-muted">{t("Q&A themes")}</div>
           <div className="flex flex-wrap gap-1.5">
-            {summary.qa_themes.map((t, i) => (
+            {summary.qa_themes.map((theme, i) => (
               <span key={`th-${i}`} className="rounded-full bg-terminal-accent/10 px-2 py-0.5 text-[11px] text-terminal-accent">
-                {t}
+                {theme}
               </span>
             ))}
           </div>
@@ -118,6 +121,7 @@ function ConcallCard({ summary }: { summary: ConcallSummary }) {
 }
 
 export function ConcallSummaries({ symbol }: Props) {
+  const t = useT();
   const [knowledge, setKnowledge] = useState<Knowledge | null>(null);
   const [building, setBuilding] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -161,14 +165,14 @@ export function ConcallSummaries({ symbol }: Props) {
 
   return (
     <TerminalPanel
-      title="Concall Summaries"
-      subtitle="Earnings-call takeaways"
+      title={t("Concall Summaries")}
+      subtitle={t("Earnings-call takeaways")}
       actions={
         hasAny ? null : (
           <span className="flex items-center gap-2">
-            {building ? <AiThinking activity="writing" label="Summarising calls…" /> : null}
+            {building ? <AiThinking activity="writing" label={t("Summarising calls…")} /> : null}
             <TerminalButton size="sm" loading={building} onClick={rebuild}>
-              Build Summaries
+              {t("Build Summaries")}
             </TerminalButton>
           </span>
         )
@@ -176,14 +180,14 @@ export function ConcallSummaries({ symbol }: Props) {
     >
       {error ? (
         <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-3 text-xs text-terminal-muted">
-          {loading ? "Loading knowledge base…" : "Knowledge feed unavailable."}
+          {loading ? t("Loading knowledge base…") : t("Knowledge feed unavailable.")}
         </div>
       ) : !knowledge || !hasAny ? (
         <GuidedEmptyState
-          title="No call summaries yet"
-          message="The knowledge base has not been built for this symbol. Build it to generate tone, highlights, key numbers and cited Q&amp;A themes for each earnings call."
+          title={t("No call summaries yet")}
+          message={t("The knowledge base has not been built for this symbol. Build it to generate tone, highlights, key numbers and cited Q&A themes for each earnings call.")}
           icon={<FileText size={16} />}
-          actions={[{ label: "Build Summaries", onClick: rebuild }]}
+          actions={[{ label: t("Build Summaries"), onClick: rebuild }]}
         />
       ) : (
         <div className="grid gap-3">

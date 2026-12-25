@@ -6,10 +6,29 @@ import { fetchOptionChain, fetchStrategyPayoff, fetchStrategyPresets, fetchStrat
 import { useFnoContext } from "../FnoLayout";
 import type { StrategyLeg } from "../types/fno";
 import { useDisplayCurrency } from "../../hooks/useDisplayCurrency";
+import { useT } from "../../i18n";
 
 const STORAGE_KEY = "fno_strategy_pending_legs";
 
+// Display names for the backend's preset ids (the id stays the option value / API key).
+const PRESET_LABELS: Record<string, string> = {
+  bull_call_spread: "Bull Call Spread",
+  bear_put_spread: "Bear Put Spread",
+  long_straddle: "Long Straddle",
+  short_straddle: "Short Straddle",
+  long_strangle: "Long Strangle",
+  short_strangle: "Short Strangle",
+  iron_condor: "Iron Condor",
+  iron_butterfly: "Iron Butterfly",
+};
+
+function presetLabel(id: string, t: (text: string) => string): string {
+  const label = PRESET_LABELS[id];
+  return label ? t(label) : id;
+}
+
 export function StrategyPage() {
+  const t = useT();
   const { symbol, expiry } = useFnoContext();
   const { formatDisplayMoney } = useDisplayCurrency();
   const [legs, setLegs] = useState<StrategyLeg[]>([]);
@@ -97,21 +116,21 @@ export function StrategyPage() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs">
-        <div className="font-semibold uppercase tracking-wide text-terminal-accent">Strategy Builder</div>
+        <div className="font-semibold uppercase tracking-wide text-terminal-accent">{t("Strategy Builder")}</div>
         <div className="flex items-center gap-2">
-          <span className="text-terminal-muted">Preset</span>
+          <span className="text-terminal-muted">{t("Preset")}</span>
           <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={selectedPreset} onChange={(e) => setSelectedPreset(e.target.value)}>
             {Object.keys((presetsQuery.data ?? {})).map((k) => (
-              <option key={k} value={k}>{k}</option>
+              <option key={k} value={k}>{presetLabel(k, t)}</option>
             ))}
           </select>
-          <button className="rounded border border-terminal-border px-2 py-1 text-terminal-accent" onClick={() => void applyPreset(selectedPreset)}>Apply</button>
+          <button className="rounded border border-terminal-border px-2 py-1 text-terminal-accent" onClick={() => void applyPreset(selectedPreset)}>{t("Apply")}</button>
         </div>
       </div>
       <div className="flex flex-wrap gap-2 rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs">
         {Object.keys((presetsQuery.data ?? {})).slice(0, 8).map((name) => (
           <button key={name} className="rounded border border-terminal-border px-2 py-1 text-terminal-muted hover:text-terminal-accent" onClick={() => void applyPreset(name)}>
-            {name}
+            {presetLabel(name, t)}
           </button>
         ))}
       </div>
@@ -127,19 +146,19 @@ export function StrategyPage() {
                     <option value="PE">PE</option>
                   </select>
                   <select value={leg.action} onChange={(e) => setLegs((p) => p.map((x, i) => i === idx ? { ...x, action: e.target.value as "buy" | "sell" } : x))} className="rounded border border-terminal-border bg-terminal-panel px-2 py-1">
-                    <option value="buy">Buy</option>
-                    <option value="sell">Sell</option>
+                    <option value="buy">{t("Buy")}</option>
+                    <option value="sell">{t("Sell")}</option>
                   </select>
                   <select value={String(leg.strike)} onChange={(e) => setLegs((p) => p.map((x, i) => i === idx ? { ...x, strike: Number(e.target.value) } : x))} className="rounded border border-terminal-border bg-terminal-panel px-2 py-1">
                     {strikes.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
-                  <input type="number" value={leg.premium} onChange={(e) => setLegs((p) => p.map((x, i) => i === idx ? { ...x, premium: Number(e.target.value) } : x))} className="rounded border border-terminal-border bg-terminal-panel px-2 py-1" placeholder="Premium" />
-                  <input type="number" value={leg.lots} onChange={(e) => setLegs((p) => p.map((x, i) => i === idx ? { ...x, lots: Number(e.target.value || 1) } : x))} className="rounded border border-terminal-border bg-terminal-panel px-2 py-1" placeholder="Lots" />
-                  <button className="rounded border border-terminal-neg px-2 py-1 text-terminal-neg" onClick={() => setLegs((p) => p.filter((_, i) => i !== idx))}>Remove</button>
+                  <input type="number" value={leg.premium} onChange={(e) => setLegs((p) => p.map((x, i) => i === idx ? { ...x, premium: Number(e.target.value) } : x))} className="rounded border border-terminal-border bg-terminal-panel px-2 py-1" placeholder={t("Premium")} />
+                  <input type="number" value={leg.lots} onChange={(e) => setLegs((p) => p.map((x, i) => i === idx ? { ...x, lots: Number(e.target.value || 1) } : x))} className="rounded border border-terminal-border bg-terminal-panel px-2 py-1" placeholder={t("Lots")} />
+                  <button className="rounded border border-terminal-neg px-2 py-1 text-terminal-neg" onClick={() => setLegs((p) => p.filter((_, i) => i !== idx))}>{t("Remove")}</button>
                 </div>
               </div>
             ))}
-            <button className="rounded border border-terminal-border px-2 py-1 text-xs" onClick={addDefaultLeg}>+ Add Leg</button>
+            <button className="rounded border border-terminal-border px-2 py-1 text-xs" onClick={addDefaultLeg}>{t("+ Add Leg")}</button>
           </div>
         </div>
 
@@ -149,10 +168,10 @@ export function StrategyPage() {
               {!chartData.length ? (
                 <div className="flex h-full items-center justify-center text-sm text-terminal-muted">
                   {payoffQuery.isFetching
-                    ? "Calculating payoff…"
+                    ? t("Calculating payoff…")
                     : payoffQuery.isError
-                      ? "Could not calculate the payoff for these legs."
-                      : "Add legs or pick a preset to see the payoff at expiry."}
+                      ? t("Could not calculate the payoff for these legs.")
+                      : t("Add legs or pick a preset to see the payoff at expiry.")}
                 </div>
               ) : (
               <ResponsiveContainer width="100%" height="100%">
@@ -175,12 +194,12 @@ export function StrategyPage() {
           </div>
 
           <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs">
-            <div>Name: <span className="text-terminal-accent">{payoffQuery.data?.strategy_name || "Custom"}</span></div>
-            <div>Net Premium: {formatDisplayMoney(Number(payoffQuery.data?.net_premium || 0))}</div>
-            <div>Max Profit: {typeof payoffQuery.data?.max_profit === "number" ? formatDisplayMoney(payoffQuery.data.max_profit) : String(payoffQuery.data?.max_profit ?? "-")}</div>
-            <div>Max Loss: {typeof payoffQuery.data?.max_loss === "number" ? formatDisplayMoney(payoffQuery.data.max_loss) : String(payoffQuery.data?.max_loss ?? "-")}</div>
-            <div>Risk/Reward: {Number(payoffQuery.data?.risk_reward_ratio || 0).toFixed(2)}</div>
-            <div>Breakeven: {(payoffQuery.data?.breakeven_points || []).join(", ") || "-"}</div>
+            <div>{t("Name:")} <span className="text-terminal-accent">{payoffQuery.data?.strategy_name || t("Custom")}</span></div>
+            <div>{t("Net Premium:")} {formatDisplayMoney(Number(payoffQuery.data?.net_premium || 0))}</div>
+            <div>{t("Max Profit:")} {typeof payoffQuery.data?.max_profit === "number" ? formatDisplayMoney(payoffQuery.data.max_profit) : String(payoffQuery.data?.max_profit ?? "-")}</div>
+            <div>{t("Max Loss:")} {typeof payoffQuery.data?.max_loss === "number" ? formatDisplayMoney(payoffQuery.data.max_loss) : String(payoffQuery.data?.max_loss ?? "-")}</div>
+            <div>{t("Risk/Reward:")} {Number(payoffQuery.data?.risk_reward_ratio || 0).toFixed(2)}</div>
+            <div>{t("Breakeven:")} {(payoffQuery.data?.breakeven_points || []).join(", ") || "-"}</div>
           </div>
         </div>
       </div>

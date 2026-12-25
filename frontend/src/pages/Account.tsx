@@ -9,6 +9,7 @@ import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useAuth } from "../contexts/AuthContext";
 import { computeProfileCompletion, PROFILE_STORAGE_KEY } from "../lib/profileCompletion";
 import { useSettingsStore } from "../store/settingsStore";
+import { LANGUAGE_OPTIONS, useLanguageStore, useT, type Language } from "../i18n";
 import {
   COUNTRY_MARKETS,
   type AccountAggregatorSettings,
@@ -21,6 +22,7 @@ import {
   type CountryCode,
   type MarketCode,
 } from "../types";
+import { formatDateTime as fmtDateTime, formatTime as fmtTime } from "../i18n/format";
 
 const CONNECTED_STORAGE_KEY = "ot.account.connected";
 const AGGREGATORS_STORAGE_KEY = "ot.account.aggregators";
@@ -168,23 +170,26 @@ function shortcutToneClass(tone: AccountShortcutTone): string {
 
 function formatTimestamp(value: number | null): string {
   if (!value) return "Not recorded";
-  return new Date(value).toLocaleString();
+  return fmtDateTime(new Date(value));
 }
 
-function deriveLatestAction(activity: {
-  savedAt: number | null;
-  exportedAt: number | null;
-  resetAt: number | null;
-}): string {
+function deriveLatestAction(
+  activity: {
+    savedAt: number | null;
+    exportedAt: number | null;
+    resetAt: number | null;
+  },
+  t: (text: string) => string = (text) => text,
+): string {
   const entries = [
     { kind: "Save", at: activity.savedAt },
     { kind: "Export", at: activity.exportedAt },
     { kind: "Reset", at: activity.resetAt },
   ].filter((entry): entry is { kind: string; at: number } => typeof entry.at === "number");
 
-  if (!entries.length) return "Editing draft";
+  if (!entries.length) return t("Editing draft");
   entries.sort((left, right) => right.at - left.at);
-  return `${entries[0].kind} @ ${new Date(entries[0].at).toLocaleTimeString()}`;
+  return `${t(entries[0].kind)} @ ${fmtTime(new Date(entries[0].at))}`;
 }
 
 function configuredIntegrations(aggregators: AccountAggregatorSettings): number {
@@ -211,6 +216,9 @@ function buildExportBundle(
 
 export function AccountPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const language = useLanguageStore((state) => state.language);
+  const setLanguage = useLanguageStore((state) => state.setLanguage);
   const { user, logout } = useAuth();
   const selectedCountry = useSettingsStore((state) => state.selectedCountry);
   const selectedMarket = useSettingsStore((state) => state.selectedMarket);
@@ -296,8 +304,8 @@ export function AccountPage() {
   if (!user) {
     return (
       <div className="space-y-3 p-3">
-        <TerminalPanel title="Account" subtitle="User details">
-          <div className="text-xs text-terminal-muted">No authenticated user.</div>
+        <TerminalPanel title={t("Account")} subtitle={t("User details")}>
+          <div className="text-xs text-terminal-muted">{t("No authenticated user.")}</div>
         </TerminalPanel>
       </div>
     );
@@ -317,40 +325,49 @@ export function AccountPage() {
   const sessionActivityItems: AccountSessionActivityItem[] = [
     {
       id: "auth",
-      label: "Auth session",
+      label: t("Auth session"),
       value: user.email,
-      detail: `Role ${user.role.toUpperCase()} | Timezone ${profile.timezone}`,
+      detail: t("Role {role} | Timezone {timezone}", { role: user.role.toUpperCase(), timezone: profile.timezone }),
       tone: "success",
     },
     {
       id: "desk",
-      label: "Desk route",
-      value: `${COUNTRY_NAME[connected.preferredCountry]} / ${connected.preferredExchange}`,
-      detail: `${connected.defaultCurrency} settlement | ${connected.accountAlias || "Alias pending"}`,
+      label: t("Desk route"),
+      value: `${t(COUNTRY_NAME[connected.preferredCountry])} / ${connected.preferredExchange}`,
+      detail: t("{currency} settlement | {alias}", {
+        currency: connected.defaultCurrency,
+        alias: connected.accountAlias || t("Alias pending"),
+      }),
       tone: "info",
     },
     {
       id: "security",
-      label: "Security posture",
-      value: `${profile.securityTier.toUpperCase()} | ${profile.notificationMode.toUpperCase()}`,
-      detail: `${profile.tradingStyle.toUpperCase()} flow | ${profile.riskProfile.toUpperCase()} risk`,
+      label: t("Security posture"),
+      value: `${t(profile.securityTier.toUpperCase())} | ${t(profile.notificationMode.toUpperCase())}`,
+      detail: t("{style} flow | {risk} risk", {
+        style: t(profile.tradingStyle.toUpperCase()),
+        risk: t(profile.riskProfile.toUpperCase()),
+      }),
       tone: profile.securityTier === "standard" ? "warn" : "success",
     },
     {
       id: "integrations",
-      label: "Integrations",
-      value: `${integrationCount}/4 online`,
-      detail: aggregators.webhookUrl.trim() ? "Webhook armed for export flows" : "Webhook pending",
+      label: t("Integrations"),
+      value: t("{count}/4 online", { count: integrationCount }),
+      detail: t(aggregators.webhookUrl.trim() ? "Webhook armed for export flows" : "Webhook pending"),
       tone: integrationCount >= 2 ? "success" : "warn",
     },
     {
       id: "activity",
-      label: "Latest action",
-      value: deriveLatestAction(activity),
+      label: t("Latest action"),
+      value: deriveLatestAction(activity, t),
       detail:
         persistedSlots > 0
-          ? `${persistedSlots}/3 browser vault slots populated | Last save ${formatTimestamp(activity.savedAt)}`
-          : "No browser snapshot saved yet",
+          ? t("{slots}/3 browser vault slots populated | Last save {time}", {
+              slots: persistedSlots,
+              time: t(formatTimestamp(activity.savedAt)),
+            })
+          : t("No browser snapshot saved yet"),
       tone: activity.resetAt && (!activity.savedAt || activity.resetAt > activity.savedAt) ? "warn" : "info",
     },
   ];
@@ -374,7 +391,7 @@ export function AccountPage() {
       localStorage.setItem(AGGREGATORS_STORAGE_KEY, JSON.stringify(aggregators));
     } catch {
       // Typically QuotaExceededError from a large avatar data URL.
-      setFlashMessage("Could not save: browser storage is full (try a smaller avatar image).", "warn");
+      setFlashMessage(t("Could not save: browser storage is full (try a smaller avatar image)."), "warn");
       return;
     }
 
@@ -383,12 +400,12 @@ export function AccountPage() {
     setDisplayCurrency(connected.defaultCurrency);
 
     setActivity((current) => ({ ...current, savedAt: Date.now() }));
-    setFlashMessage("Account details saved.", "success");
+    setFlashMessage(t("Account details saved."), "success");
   };
 
   const onExport = () => {
     if (typeof URL.createObjectURL !== "function" || typeof URL.revokeObjectURL !== "function") {
-      setFlashMessage("Export is unavailable in this browser.", "warn");
+      setFlashMessage(t("Export is unavailable in this browser."), "warn");
       return;
     }
 
@@ -404,7 +421,7 @@ export function AccountPage() {
     URL.revokeObjectURL(url);
 
     setActivity((current) => ({ ...current, exportedAt: Date.now() }));
-    setFlashMessage("Profile bundle exported.", "success");
+    setFlashMessage(t("Profile bundle exported."), "success");
   };
 
   const onResetDraft = () => {
@@ -416,37 +433,37 @@ export function AccountPage() {
     setConnected(buildDefaultConnected(selectedCountry, selectedMarket, displayCurrency));
     setAggregators(buildDefaultAggregators());
     setActivity((current) => ({ ...current, resetAt: Date.now() }));
-    setFlashMessage("Draft reset to defaults.", "warn");
+    setFlashMessage(t("Draft reset to defaults."), "warn");
   };
 
   return (
     <form className="space-y-3 p-3 font-mono" onSubmit={onSave}>
       <header className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-terminal-border bg-terminal-panel px-3 py-2">
         <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-terminal-muted">
-          <span>Account | Identity HQ</span>
+          <span>{t("Account | Identity HQ")}</span>
           <TerminalBadge variant="accent">{connected.preferredExchange}</TerminalBadge>
-          <TerminalBadge variant="info">{themeVariant}</TerminalBadge>
+          <TerminalBadge variant="info">{t(`${themeVariant}@@theme`)}</TerminalBadge>
           <TerminalBadge variant={hudOverlayEnabled ? "live" : "neutral"}>
-            {hudOverlayEnabled ? "HUD On" : "HUD Off"}
+            {t(hudOverlayEnabled ? "HUD On" : "HUD Off")}
           </TerminalBadge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {message ? (
             <TerminalBadge variant={message.tone === "success" ? "success" : "warn"}>{message.text}</TerminalBadge>
           ) : null}
-          <TerminalButton type="button" size="sm" onClick={() => navigate(-1)} aria-label="Go back">
-            Back
+          <TerminalButton type="button" size="sm" onClick={() => navigate(-1)} aria-label={t("Go back")}>
+            {t("Back")}
           </TerminalButton>
-          <TerminalButton type="submit" size="sm" variant="accent" aria-label="Save profile">
-            Save Profile
+          <TerminalButton type="submit" size="sm" variant="accent" aria-label={t("Save profile")}>
+            {t("Save Profile")}
           </TerminalButton>
         </div>
       </header>
       <div className="grid gap-3 xl:grid-cols-[1.18fr_0.82fr]">
         <TerminalPanel
-          title="Identity HQ"
-          subtitle="Identity, completion, and current market posture"
-          actions={<TerminalBadge variant="live">Online</TerminalBadge>}
+          title={t("Identity HQ")}
+          subtitle={t("Identity, completion, and current market posture")}
+          actions={<TerminalBadge variant="live">{t("Online")}</TerminalBadge>}
         >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
             <div className="grid gap-4 md:grid-cols-[108px_minmax(0,1fr)]">
@@ -454,7 +471,7 @@ export function AccountPage() {
                 {profile.avatarDataUrl ? (
                   <img
                     src={profile.avatarDataUrl}
-                    alt="Profile"
+                    alt={t("Profile")}
                     className="h-24 w-24 rounded-full border border-terminal-border object-cover"
                   />
                 ) : (
@@ -470,36 +487,36 @@ export function AccountPage() {
                     <TerminalBadge variant="accent">{user.role.toUpperCase()}</TerminalBadge>
                     <TerminalBadge variant="info">{connected.defaultCurrency}</TerminalBadge>
                     <TerminalBadge variant={realtimeMode === "ws" ? "live" : "neutral"}>
-                      {realtimeMode.toUpperCase()}
+                      {t(realtimeMode.toUpperCase())}
                     </TerminalBadge>
                   </div>
                   <h1 className="text-2xl uppercase tracking-[0.12em] text-terminal-accent">{identityName}</h1>
                   <div className="text-sm text-terminal-text">{user.email}</div>
                   <div className="text-xs text-terminal-muted">
-                    {profile.location.trim() || "Location pending"} | {profile.deskFocus.trim() || "Desk focus pending"}
+                    {profile.location.trim() || t("Location pending")} | {profile.deskFocus.trim() || t("Desk focus pending")}
                   </div>
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                   <div className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 px-3 py-2">
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">Broker Alias</div>
+                    <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t("Broker Alias")}</div>
                     <div className="mt-1 text-xs text-terminal-text">{connected.accountAlias}</div>
                   </div>
                   <div className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 px-3 py-2">
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">Country Route</div>
+                    <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t("Country Route")}</div>
                     <div className="mt-1 flex items-center gap-2 text-xs text-terminal-text">
                       <CountryFlag countryCode={connected.preferredCountry} size="lg" />
-                      <span>{COUNTRY_NAME[connected.preferredCountry]}</span>
+                      <span>{t(COUNTRY_NAME[connected.preferredCountry])}</span>
                     </div>
                   </div>
                   <div className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 px-3 py-2">
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">Risk Posture</div>
-                    <div className="mt-1 text-xs text-terminal-text">{profile.riskProfile.toUpperCase()}</div>
+                    <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t("Risk Posture")}</div>
+                    <div className="mt-1 text-xs text-terminal-text">{t(profile.riskProfile.toUpperCase())}</div>
                   </div>
                   <div className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 px-3 py-2">
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">Local Vault</div>
+                    <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t("Local Vault")}</div>
                     <div className="mt-1 text-xs text-terminal-text">
-                      {persistedSlots}/3 slots | {integrationCount}/4 connectors
+                      {t("{slots}/3 slots | {connectors}/4 connectors", { slots: persistedSlots, connectors: integrationCount })}
                     </div>
                   </div>
                 </div>
@@ -511,40 +528,39 @@ export function AccountPage() {
                 value={completionSummary.value}
                 size={96}
                 strokeWidth={6}
-                label="Identity completion"
+                label={t("Identity completion")}
                 missingFields={completionSummary.missingFields}
               />
               <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] uppercase tracking-[0.14em] text-terminal-muted">
                 <div className="rounded-sm border border-terminal-border/60 bg-terminal-panel px-2 py-2">
-                  <div>Completed</div>
+                  <div>{t("Completed")}</div>
                   <div className="mt-1 text-sm text-terminal-text">{completionSummary.completed}</div>
                 </div>
                 <div className="rounded-sm border border-terminal-border/60 bg-terminal-panel px-2 py-2">
-                  <div>Missing</div>
+                  <div>{t("Missing")}</div>
                   <div className="mt-1 text-sm text-terminal-text">
                     {completionSummary.total - completionSummary.completed}
                   </div>
                 </div>
               </div>
               <div className="mt-3 text-[11px] text-terminal-muted">
-                Completion tracks identity fields only. Desk routing and integrations continue to use the existing save
-                flow.
+                {t("Completion tracks identity fields only. Desk routing and integrations continue to use the existing save flow.")}
               </div>
             </div>
           </div>
         </TerminalPanel>
 
         <TerminalPanel
-          title="Session Activity"
-          subtitle="Active browser session, routing, and latest account actions"
-          actions={<TerminalBadge variant="info">Local session</TerminalBadge>}
+          title={t("Session Activity")}
+          subtitle={t("Active browser session, routing, and latest account actions")}
+          actions={<TerminalBadge variant="info">{t("Local session")}</TerminalBadge>}
         >
           <div className="space-y-2">
             {sessionActivityItems.map((item) => (
               <article key={item.id} className={`rounded-sm border p-3 ${tonePanelClass(item.tone)}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">{item.label}</div>
-                  <TerminalBadge variant={toneBadgeVariant(item.tone)}>{item.tone.toUpperCase()}</TerminalBadge>
+                  <TerminalBadge variant={toneBadgeVariant(item.tone)}>{t(item.tone.toUpperCase())}</TerminalBadge>
                 </div>
                 <div className="mt-2 text-sm text-terminal-text">{item.value}</div>
                 <div className="mt-1 text-[11px] leading-5 text-terminal-muted">{item.detail}</div>
@@ -556,13 +572,13 @@ export function AccountPage() {
 
       <div className="grid gap-3 xl:grid-cols-[1.08fr_0.92fr]">
         <TerminalPanel
-          title="Profile Dossier"
-          subtitle="Personal details, desk defaults, and security posture"
-          actions={<TerminalBadge variant="accent">Editable</TerminalBadge>}
+          title={t("Profile Dossier")}
+          subtitle={t("Personal details, desk defaults, and security posture")}
+          actions={<TerminalBadge variant="accent">{t("Editable")}</TerminalBadge>}
         >
           <div className="grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
             <label>
-              First Name
+              {t("First Name")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={profile.firstName}
@@ -570,7 +586,7 @@ export function AccountPage() {
               />
             </label>
             <label>
-              Last Name
+              {t("Last Name")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={profile.lastName}
@@ -578,16 +594,16 @@ export function AccountPage() {
               />
             </label>
             <label>
-              Display Name
+              {t("Display Name")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={profile.displayName}
                 onChange={(event) => updateProfile("displayName", event.target.value)}
-                placeholder="Desk-visible identity"
+                placeholder={t("Desk-visible identity")}
               />
             </label>
             <label>
-              Date of Birth
+              {t("Date of Birth")}
               <input
                 type="date"
                 className={INPUT_CLASS_NAME}
@@ -596,7 +612,7 @@ export function AccountPage() {
               />
             </label>
             <label>
-              Phone
+              {t("Phone")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={profile.phone}
@@ -605,7 +621,7 @@ export function AccountPage() {
               />
             </label>
             <label>
-              Timezone
+              {t("Timezone")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={profile.timezone}
@@ -613,49 +629,65 @@ export function AccountPage() {
               />
             </label>
             <label>
-              Location
+              Language / 语言
+              <select
+                className={INPUT_CLASS_NAME}
+                value={language}
+                aria-label="Language / 语言"
+                onChange={(event) => setLanguage(event.target.value as Language)}
+              >
+                {LANGUAGE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block text-[10px] text-terminal-muted">{t("Applies immediately to menus, navigation and this profile.")}</span>
+            </label>
+            <label>
+              {t("Location")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={profile.location}
                 onChange={(event) => updateProfile("location", event.target.value)}
-                placeholder="San Francisco, CA"
+                placeholder={t("San Francisco, CA")}
               />
             </label>
             <label>
-              Desk Focus
+              {t("Desk Focus")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={profile.deskFocus}
                 onChange={(event) => updateProfile("deskFocus", event.target.value)}
-                placeholder="Macro, growth, event-driven"
+                placeholder={t("Macro, growth, event-driven")}
               />
             </label>
             <label>
-              Risk Profile
+              {t("Risk Profile")}
               <select
                 className={INPUT_CLASS_NAME}
                 value={profile.riskProfile}
                 onChange={(event) => updateProfile("riskProfile", event.target.value as AccountProfile["riskProfile"])}
               >
-                <option value="conservative">Conservative</option>
-                <option value="moderate">Moderate</option>
-                <option value="aggressive">Aggressive</option>
+                <option value="conservative">{t("Conservative")}</option>
+                <option value="moderate">{t("Moderate")}</option>
+                <option value="aggressive">{t("Aggressive")}</option>
               </select>
             </label>
             <label>
-              Trading Style
+              {t("Trading Style")}
               <select
                 className={INPUT_CLASS_NAME}
                 value={profile.tradingStyle}
                 onChange={(event) => updateProfile("tradingStyle", event.target.value as AccountProfile["tradingStyle"])}
               >
-                <option value="discretionary">Discretionary</option>
-                <option value="systematic">Systematic</option>
-                <option value="hybrid">Hybrid</option>
+                <option value="discretionary">{t("Discretionary")}</option>
+                <option value="systematic">{t("Systematic")}</option>
+                <option value="hybrid">{t("Hybrid")}</option>
               </select>
             </label>
             <label>
-              Notification Mode
+              {t("Notification Mode")}
               <select
                 className={INPUT_CLASS_NAME}
                 value={profile.notificationMode}
@@ -663,25 +695,25 @@ export function AccountPage() {
                   updateProfile("notificationMode", event.target.value as AccountProfile["notificationMode"])
                 }
               >
-                <option value="quiet">Quiet</option>
-                <option value="balanced">Balanced</option>
-                <option value="priority">Priority</option>
+                <option value="quiet">{t("Quiet")}</option>
+                <option value="balanced">{t("Balanced")}</option>
+                <option value="priority">{t("Priority")}</option>
               </select>
             </label>
             <label>
-              Security Tier
+              {t("Security Tier")}
               <select
                 className={INPUT_CLASS_NAME}
                 value={profile.securityTier}
                 onChange={(event) => updateProfile("securityTier", event.target.value as AccountProfile["securityTier"])}
               >
-                <option value="standard">Standard</option>
-                <option value="elevated">Elevated</option>
-                <option value="restricted">Restricted</option>
+                <option value="standard">{t("Standard")}</option>
+                <option value="elevated">{t("Elevated")}</option>
+                <option value="restricted">{t("Restricted")}</option>
               </select>
             </label>
             <label className="md:col-span-2">
-              Profile Image
+              {t("Profile Image")}
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <input
                   type="file"
@@ -693,19 +725,19 @@ export function AccountPage() {
                   type="button"
                   size="sm"
                   onClick={() => updateProfile("avatarDataUrl", "")}
-                  aria-label="Remove profile image"
+                  aria-label={t("Remove profile image")}
                 >
-                  Remove
+                  {t("Remove")}
                 </TerminalButton>
               </div>
             </label>
             <label className="md:col-span-2">
-              Bio
+              {t("Bio")}
               <textarea
                 className={`${INPUT_CLASS_NAME} h-24 resize-none`}
                 value={profile.bio}
                 onChange={(event) => updateProfile("bio", event.target.value)}
-                placeholder="Trading mandate, operating style, and escalation notes."
+                placeholder={t("Trading mandate, operating style, and escalation notes.")}
               />
             </label>
           </div>
@@ -713,9 +745,9 @@ export function AccountPage() {
 
         <div className="space-y-3">
           <TerminalPanel
-            title="Shortcut Panel"
-            subtitle="Fast route jumps for the desks most likely to follow profile edits"
-            actions={<TerminalBadge variant="accent">Prompt map</TerminalBadge>}
+            title={t("Shortcut Panel")}
+            subtitle={t("Fast route jumps for the desks most likely to follow profile edits")}
+            actions={<TerminalBadge variant="accent">{t("Prompt map")}</TerminalBadge>}
           >
             <div className="grid gap-2">
               {SHORTCUTS.map((shortcut) => (
@@ -727,8 +759,8 @@ export function AccountPage() {
                   aria-label={`Open ${shortcut.label}`}
                 >
                   <div>
-                    <div className="text-xs text-terminal-text">{shortcut.label}</div>
-                    <div className="mt-1 text-[11px] text-terminal-muted">{shortcut.detail}</div>
+                    <div className="text-xs text-terminal-text">{t(shortcut.label)}</div>
+                    <div className="mt-1 text-[11px] text-terminal-muted">{t(shortcut.detail)}</div>
                   </div>
                   <span className="rounded-sm border border-terminal-border bg-terminal-panel px-1.5 py-0.5 text-[10px] uppercase tracking-[0.14em] text-terminal-accent">
                     {shortcut.keycap}
@@ -739,19 +771,19 @@ export function AccountPage() {
           </TerminalPanel>
 
           <TerminalPanel
-            title="Action Deck"
-            subtitle="Save, export, reset, or close the authenticated session"
-            actions={<TerminalBadge variant="warn">Manual controls</TerminalBadge>}
+            title={t("Action Deck")}
+            subtitle={t("Save, export, reset, or close the authenticated session")}
+            actions={<TerminalBadge variant="warn">{t("Manual controls")}</TerminalBadge>}
           >
             <div className="grid gap-2 sm:grid-cols-2">
-              <TerminalButton type="submit" variant="accent" aria-label="Save account details">
-                Save Account Details
+              <TerminalButton type="submit" variant="accent" aria-label={t("Save account details")}>
+                {t("Save Account Details")}
               </TerminalButton>
-              <TerminalButton type="button" variant="success" onClick={onExport} aria-label="Export profile bundle">
-                Export Bundle
+              <TerminalButton type="button" variant="success" onClick={onExport} aria-label={t("Export profile bundle")}>
+                {t("Export Bundle")}
               </TerminalButton>
-              <TerminalButton type="button" variant="default" onClick={onResetDraft} aria-label="Reset account draft">
-                Reset Draft
+              <TerminalButton type="button" variant="default" onClick={onResetDraft} aria-label={t("Reset account draft")}>
+                {t("Reset Draft")}
               </TerminalButton>
               <TerminalButton
                 type="button"
@@ -760,14 +792,13 @@ export function AccountPage() {
                   logout();
                   navigate("/login");
                 }}
-                aria-label="Logout"
+                aria-label={t("Logout")}
               >
-                Logout
+                {t("Logout")}
               </TerminalButton>
             </div>
             <div className="mt-3 rounded-sm border border-terminal-border/70 bg-terminal-bg/45 px-3 py-2 text-[11px] leading-5 text-terminal-muted">
-              Export includes the current in-browser profile, connection routing, and integration settings. Reset clears only the
-              three Account localStorage slots and restores the typed defaults already used by this page.
+              {t("Export includes the current in-browser profile, connection routing, and integration settings. Reset clears only the three Account localStorage slots and restores the typed defaults already used by this page.")}
             </div>
           </TerminalPanel>
         </div>
@@ -775,13 +806,13 @@ export function AccountPage() {
 
       <div className="grid gap-3 xl:grid-cols-[0.96fr_1.04fr]">
         <TerminalPanel
-          title="Connection Dashboard"
-          subtitle="Broker alias, market route, and settlement defaults"
-          actions={<TerminalBadge variant="info">Desk routing</TerminalBadge>}
+          title={t("Connection Dashboard")}
+          subtitle={t("Broker alias, market route, and settlement defaults")}
+          actions={<TerminalBadge variant="info">{t("Desk routing")}</TerminalBadge>}
         >
           <div className="space-y-3 text-xs">
             <label>
-              Broker Name
+              {t("Broker Name")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={connected.brokerName}
@@ -789,7 +820,7 @@ export function AccountPage() {
               />
             </label>
             <label>
-              Account Alias
+              {t("Account Alias")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={connected.accountAlias}
@@ -797,18 +828,18 @@ export function AccountPage() {
               />
             </label>
             <label>
-              Preferred Country
+              {t("Preferred Country")}
               <select
                 className={INPUT_CLASS_NAME}
                 value={connected.preferredCountry}
                 onChange={(event) => updateConnected("preferredCountry", event.target.value as CountryCode)}
               >
-                <option value="IN">IN - India</option>
-                <option value="US">US - United States</option>
+                <option value="IN">{`IN - ${t("India")}`}</option>
+                <option value="US">{`US - ${t("United States")}`}</option>
               </select>
             </label>
             <label>
-              Preferred Exchange
+              {t("Preferred Exchange")}
               <select
                 className={INPUT_CLASS_NAME}
                 value={connected.preferredExchange}
@@ -822,7 +853,7 @@ export function AccountPage() {
               </select>
             </label>
             <label>
-              Default Currency
+              {t("Default Currency")}
               <select
                 className={INPUT_CLASS_NAME}
                 value={connected.defaultCurrency}
@@ -830,16 +861,16 @@ export function AccountPage() {
                   updateConnected("defaultCurrency", event.target.value as AccountConnectionSettings["defaultCurrency"])
                 }
               >
-                <option value="INR">INR</option>
-                <option value="USD">USD</option>
+                <option value="INR">{t("INR")}</option>
+                <option value="USD">{t("USD")}</option>
               </select>
             </label>
 
             <div className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 px-3 py-3">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">Selected market profile</div>
+              <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t("Selected market profile")}</div>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-terminal-text">
                 <CountryFlag countryCode={connected.preferredCountry} size="lg" />
-                <span>{COUNTRY_NAME[connected.preferredCountry]}</span>
+                <span>{t(COUNTRY_NAME[connected.preferredCountry])}</span>
                 <span className="text-terminal-muted">|</span>
                 <span className="text-terminal-accent">{connected.preferredExchange}</span>
                 <span className="text-terminal-muted">|</span>
@@ -850,45 +881,45 @@ export function AccountPage() {
         </TerminalPanel>
 
         <TerminalPanel
-          title="Integrations & Recovery"
-          subtitle="API keys, webhook routing, and export readiness"
+          title={t("Integrations & Recovery")}
+          subtitle={t("API keys, webhook routing, and export readiness")}
           actions={
-            <TerminalBadge variant={integrationCount >= 2 ? "success" : "warn"}>{integrationCount}/4 online</TerminalBadge>
+            <TerminalBadge variant={integrationCount >= 2 ? "success" : "warn"}>{t("{count}/4 online", { count: integrationCount })}</TerminalBadge>
           }
         >
           <div className="grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
             <label>
-              Market Data API Key
+              {t("Market Data API Key")}
               <input
                 type="password"
                 className={INPUT_CLASS_NAME}
                 value={aggregators.marketDataApiKey}
                 onChange={(event) => updateAggregators("marketDataApiKey", event.target.value)}
-                placeholder="Enter market data key"
+                placeholder={t("Enter market data key")}
               />
             </label>
             <label>
-              Execution API Key
+              {t("Execution API Key")}
               <input
                 type="password"
                 className={INPUT_CLASS_NAME}
                 value={aggregators.executionApiKey}
                 onChange={(event) => updateAggregators("executionApiKey", event.target.value)}
-                placeholder="Enter execution key"
+                placeholder={t("Enter execution key")}
               />
             </label>
             <label>
-              News API Key
+              {t("News API Key")}
               <input
                 type="password"
                 className={INPUT_CLASS_NAME}
                 value={aggregators.newsApiKey}
                 onChange={(event) => updateAggregators("newsApiKey", event.target.value)}
-                placeholder="Enter news key"
+                placeholder={t("Enter news key")}
               />
             </label>
             <label>
-              Webhook URL
+              {t("Webhook URL")}
               <input
                 className={INPUT_CLASS_NAME}
                 value={aggregators.webhookUrl}
@@ -899,8 +930,7 @@ export function AccountPage() {
           </div>
 
           <div className="mt-3 rounded-sm border border-terminal-border/70 bg-terminal-bg/45 px-3 py-3 text-[11px] leading-5 text-terminal-muted">
-            Browser persistence is unchanged: values stay in memory until you press save, then the page writes the same three
-            Account localStorage keys and syncs the country, market, and currency selectors back into the settings store.
+            {t("Browser persistence is unchanged: values stay in memory until you press save, then the page writes the same three Account localStorage keys and syncs the country, market, and currency selectors back into the settings store.")}
           </div>
         </TerminalPanel>
       </div>

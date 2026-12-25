@@ -1,4 +1,5 @@
 import type { ScreenerRule } from "../../types";
+import { useT } from "../../i18n";
 
 type Props = {
   onApply: (rules: ScreenerRule[], limit: number) => void;
@@ -32,9 +33,15 @@ const PRESETS: Array<{ name: string; limit: number; rules: ScreenerRule[] }> = [
 ];
 
 export function ScreenerPresets({ onApply }: Props) {
+  const t = useT();
+  const presetLabel = (name: string) => {
+    const key = `Preset ${name}`;
+    const translated = t(key);
+    return translated === key ? name : translated;
+  };
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-      <div className="mb-2 text-sm font-semibold">Presets</div>
+      <div className="mb-2 text-sm font-semibold">{t("Presets")}</div>
       <div className="flex flex-wrap gap-2">
         {PRESETS.map((preset) => (
           <button
@@ -42,7 +49,7 @@ export function ScreenerPresets({ onApply }: Props) {
             className="rounded border border-terminal-border px-3 py-1 text-xs text-terminal-muted hover:text-terminal-text"
             onClick={() => onApply(preset.rules, preset.limit)}
           >
-            {preset.name}
+            {presetLabel(preset.name)}
           </button>
         ))}
       </div>

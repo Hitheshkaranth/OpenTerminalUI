@@ -5,8 +5,10 @@ import { MarketTicker } from "../../components/MarketTicker";
 import { StatusBar } from "../../components/StatusBar";
 import { useAuth, type AuthRole } from "../../contexts/AuthContext";
 import logo from "../../assets/logo.png";
+import { useT } from "../../i18n";
 
 export function RegisterPage() {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -43,7 +45,7 @@ export function RegisterPage() {
 
   return (
     <div className="ot-login-layout">
-      <StatusBar left="OPENTERMINALUI" center="ACCESS PORTAL" centerDotColor="green" />
+      <StatusBar left="OPENTERMINALUI" center={t("ACCESS PORTAL")} centerDotColor="green" />
 
       <section className="ot-login-hero">
         <div className="ot-login-ticker-wrap">
@@ -51,22 +53,22 @@ export function RegisterPage() {
         </div>
 
         <div className="ot-login-metrics">
-          <span className="ot-value-up">UPTIME 99.97%</span>
+          <span className="ot-value-up">{t("UPTIME {value}", { value: "99.97%" })}</span>
           <span className="ot-muted">|</span>
-          <span className="ot-value-cyan">LATENCY 2ms</span>
+          <span className="ot-value-cyan">{t("LATENCY {value}", { value: "2ms" })}</span>
           <span className="ot-muted">|</span>
-          <span className="ot-value-amber">SESSIONS 1,247</span>
+          <span className="ot-value-amber">{t("SESSIONS {value}", { value: "1,247" })}</span>
         </div>
 
         <div className="ot-brand-block">
           <div className="ot-brand-logo-row">
             <img src={logo} alt="OpenTerminalUI" className="ot-brand-logo" />
-            <span className="ot-brand-kicker">OPEN-SOURCE TRADING TERMINAL</span>
+            <span className="ot-brand-kicker">{t("OPEN-SOURCE TRADING TERMINAL")}</span>
           </div>
           <h1 className="ot-brand-title">
             <span className="ot-brand-title-open">OPENTERMINALUI</span>
           </h1>
-          <p className="ot-brand-subtitle">Create secure terminal access.</p>
+          <p className="ot-brand-subtitle">{t("Create secure terminal access.")}</p>
         </div>
       </section>
 
@@ -74,24 +76,24 @@ export function RegisterPage() {
         <div className="ot-login-panel-inner">
           <header className="ot-stagger" style={{ ["--stagger-index" as string]: 1 }}>
             <div className="ot-panel-logo-wrap">
-              <img src={logo} alt="OpenTerminalUI logo" className="ot-panel-logo" />
+              <img src={logo} alt={t("OpenTerminalUI logo")} className="ot-panel-logo" />
             </div>
-            <p className="ot-panel-kicker">NEW OPERATOR</p>
-            <h2 className="ot-panel-title">REQUEST ACCESS</h2>
-            <p className="ot-panel-subtitle">Provision your terminal credentials</p>
+            <p className="ot-panel-kicker">{t("NEW OPERATOR")}</p>
+            <h2 className="ot-panel-title">{t("REQUEST ACCESS")}</h2>
+            <p className="ot-panel-subtitle">{t("Provision your terminal credentials")}</p>
             <span className="ot-panel-divider" />
           </header>
 
           <form className="ot-login-form" onSubmit={onSubmit}>
             <label className="ot-field-label ot-stagger" style={{ ["--stagger-index" as string]: 2 }} htmlFor="ot-register-email">
-              EMAIL
+              {t("EMAIL")}
             </label>
             <div className="ot-input-wrap ot-stagger" style={{ ["--stagger-index" as string]: 3 }}>
               <span className="ot-input-prompt">&gt;</span>
               <input
                 id="ot-register-email"
                 className="ot-input"
-                placeholder="Enter email..."
+                placeholder={t("Enter email...")}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="username"
@@ -100,7 +102,7 @@ export function RegisterPage() {
             </div>
 
             <label className="ot-field-label ot-stagger" style={{ ["--stagger-index" as string]: 4 }} htmlFor="ot-register-password">
-              PASSWORD
+              {t("PASSWORD")}
             </label>
             <div className="ot-input-wrap ot-stagger" style={{ ["--stagger-index" as string]: 5 }}>
               <span className="ot-input-prompt">&gt;</span>
@@ -108,7 +110,7 @@ export function RegisterPage() {
                 id="ot-register-password"
                 className="ot-input"
                 type="password"
-                placeholder="Create password..."
+                placeholder={t("Create password...")}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="new-password"
@@ -117,7 +119,7 @@ export function RegisterPage() {
             </div>
 
             <label className="ot-field-label ot-stagger" style={{ ["--stagger-index" as string]: 6 }} htmlFor="ot-register-confirm-password">
-              CONFIRM PASSWORD
+              {t("CONFIRM PASSWORD")}
             </label>
             <div className="ot-input-wrap ot-stagger" style={{ ["--stagger-index" as string]: 7 }}>
               <span className="ot-input-prompt">&gt;</span>
@@ -125,7 +127,7 @@ export function RegisterPage() {
                 id="ot-register-confirm-password"
                 className="ot-input"
                 type="password"
-                placeholder="Confirm password..."
+                placeholder={t("Confirm password...")}
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 autoComplete="new-password"
@@ -134,7 +136,7 @@ export function RegisterPage() {
             </div>
 
             <label className="ot-field-label ot-stagger" style={{ ["--stagger-index" as string]: 8 }} htmlFor="ot-register-role">
-              ROLE
+              {t("ROLE")}
             </label>
             <div className="ot-input-wrap ot-stagger" style={{ ["--stagger-index" as string]: 9 }}>
               <span className="ot-input-prompt">&gt;</span>
@@ -145,21 +147,21 @@ export function RegisterPage() {
                 onChange={(event) => setRole(event.target.value as AuthRole)}
                 disabled={isLoading}
               >
-                <option value="viewer">VIEWER</option>
-                <option value="trader">TRADER</option>
-                <option value="admin">ADMIN</option>
+                <option value="viewer">{t("VIEWER")}</option>
+                <option value="trader">{t("TRADER")}</option>
+                <option value="admin">{t("ADMIN")}</option>
               </select>
             </div>
 
             <button type="submit" className="ot-login-submit ot-stagger" style={{ ["--stagger-index" as string]: 10 }} disabled={isLoading}>
-              {isLoading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
+              {isLoading ? t("CREATING ACCOUNT...") : t("CREATE ACCOUNT")}
             </button>
 
-            {error ? <p className="ot-auth-error">{error}</p> : null}
+            {error ? <p className="ot-auth-error">{t(error)}</p> : null}
 
             <footer className="ot-login-footer ot-stagger" style={{ ["--stagger-index" as string]: 11 }}>
               <p>
-                Already registered? <Link to="/login">Access terminal</Link>
+                {t("Already registered?")} <Link to="/login">{t("Access terminal")}</Link>
               </p>
             </footer>
           </form>

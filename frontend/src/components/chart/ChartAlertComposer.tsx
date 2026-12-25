@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { ChartAlertDraft } from "../../shared/chart/chartAlerts";
+import { useT } from "../../i18n";
 
 type SubmitPayload = {
   conditionType: "price_above" | "price_below";
@@ -21,6 +22,7 @@ type Props = {
 const CHANNELS = ["in_app", "push", "webhook", "email", "telegram"] as const;
 
 export function ChartAlertComposer({ draft, submitting = false, error = null, onCancel, onSubmit }: Props) {
+  const t = useT();
   const [conditionType, setConditionType] = useState<"price_above" | "price_below">(draft.suggestedConditionType);
   const [threshold, setThreshold] = useState<number>(draft.threshold);
   const [cooldownSeconds, setCooldownSeconds] = useState<number>(0);
@@ -59,25 +61,25 @@ export function ChartAlertComposer({ draft, submitting = false, error = null, on
           onClick={onCancel}
           disabled={submitting}
         >
-          Close
+          {t("Close")}
         </button>
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-4">
         <label className="text-[11px] text-terminal-muted">
-          Condition
+          {t("Condition")}
           <select
             value={conditionType}
             onChange={(event) => setConditionType(event.target.value as "price_above" | "price_below")}
             className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs text-terminal-text"
             data-testid="chart-alert-condition"
           >
-            <option value="price_above">Price Above</option>
-            <option value="price_below">Price Below</option>
+            <option value="price_above">{t("Price Above")}</option>
+            <option value="price_below">{t("Price Below")}</option>
           </select>
         </label>
         <label className="text-[11px] text-terminal-muted">
-          Threshold
+          {t("Threshold")}
           <input
             type="number"
             value={threshold}
@@ -87,7 +89,7 @@ export function ChartAlertComposer({ draft, submitting = false, error = null, on
           />
         </label>
         <label className="text-[11px] text-terminal-muted">
-          Cooldown
+          {t("Cooldown")}
           <input
             type="number"
             min={0}
@@ -98,7 +100,7 @@ export function ChartAlertComposer({ draft, submitting = false, error = null, on
           />
         </label>
         <label className="text-[11px] text-terminal-muted md:col-span-1">
-          Note
+          {t("Note")}
           <input
             value={note}
             onChange={(event) => setNote(event.target.value)}
@@ -121,7 +123,7 @@ export function ChartAlertComposer({ draft, submitting = false, error = null, on
               }`}
               data-testid={`chart-alert-channel-${channel}`}
             >
-              {channel}
+              {t(channel)}
             </button>
           );
         })}
@@ -136,7 +138,7 @@ export function ChartAlertComposer({ draft, submitting = false, error = null, on
           onClick={onCancel}
           disabled={submitting}
         >
-          Cancel
+          {t("Cancel")}
         </button>
         <button
           type="button"
@@ -153,7 +155,7 @@ export function ChartAlertComposer({ draft, submitting = false, error = null, on
           disabled={submitting || !Number.isFinite(threshold)}
           data-testid="chart-alert-submit"
         >
-          {submitting ? "Creating..." : "Create Alert"}
+          {submitting ? t("Creating...") : t("Create Alert")}
         </button>
       </div>
     </div>

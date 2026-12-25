@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { extractApiErrorMessage } from "../api/base";
 import { createOmsOrder, fetchAuditEvents, fetchOmsOrders, setRestrictedSymbol } from "../api/client";
 import type { AuditEvent, OmsOrder } from "../types";
+import { useT } from "../i18n";
 
 export function OmsCompliancePage() {
+  const t = useT();
   const [symbol, setSymbol] = useState("RELIANCE");
   const [side, setSide] = useState<"buy" | "sell" | "long" | "short">("buy");
   const [quantity, setQuantity] = useState(10);
@@ -25,14 +27,14 @@ export function OmsCompliancePage() {
   return (
     <div className="space-y-3 p-4">
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-sm font-semibold text-terminal-accent">Order Ticket + Compliance</div>
+        <div className="mb-2 text-sm font-semibold text-terminal-accent">{t("Order Ticket + Compliance")}</div>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-5">
           <input className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase())} />
           <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={side} onChange={(e) => setSide(e.target.value as any)}>
-            <option value="buy">BUY</option>
-            <option value="sell">SELL</option>
-            <option value="long">LONG</option>
-            <option value="short">SHORT</option>
+            <option value="buy">{t("BUY")}</option>
+            <option value="sell">{t("SELL")}</option>
+            <option value="long">{t("LONG")}</option>
+            <option value="short">{t("SHORT")}</option>
           </select>
           <input type="number" className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs" value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} />
           <button
@@ -40,35 +42,35 @@ export function OmsCompliancePage() {
             onClick={async () => {
               try {
                 const out = await createOmsOrder({ symbol, side, quantity, simulate_fill: true });
-                setMessage(`Order ${out.order.status}: ${out.order.id}`);
+                setMessage(t("Order {status}: {id}", { status: out.order.status, id: out.order.id }));
                 await load();
               } catch (e) {
-                setMessage(`Order failed: ${extractApiErrorMessage(e, "request failed")}`);
+                setMessage(t("Order failed: {error}", { error: extractApiErrorMessage(e, "request failed") }));
               }
             }}
           >
-            Submit Order
+            {t("Submit Order")}
           </button>
           <button
             className="rounded border border-terminal-neg px-2 py-1 text-xs text-terminal-neg"
             onClick={async () => {
               try {
                 await setRestrictedSymbol({ symbol, active: true, reason: "Manual compliance restriction" });
-                setMessage(`Restricted ${symbol}`);
+                setMessage(t("Restricted {symbol}", { symbol }));
                 await load();
               } catch (e) {
-                setMessage(`Restrict failed: ${extractApiErrorMessage(e, "request failed")}`);
+                setMessage(t("Restrict failed: {error}", { error: extractApiErrorMessage(e, "request failed") }));
               }
             }}
           >
-            Restrict Symbol
+            {t("Restrict Symbol")}
           </button>
         </div>
         {message && <div className="mt-2 text-xs text-terminal-muted">{message}</div>}
       </div>
 
       <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs">
-        <div className="mb-2 font-semibold">Orders</div>
+        <div className="mb-2 font-semibold">{t("Orders")}</div>
         <div className="space-y-1">
           {orders.map((o) => (
             <div key={o.id}>
@@ -80,7 +82,7 @@ export function OmsCompliancePage() {
       </div>
 
       <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs">
-        <div className="mb-2 font-semibold">Audit Log</div>
+        <div className="mb-2 font-semibold">{t("Audit Log")}</div>
         <div className="space-y-1">
           {audit.map((a) => (
             <div key={a.id}>

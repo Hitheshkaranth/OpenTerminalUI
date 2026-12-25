@@ -16,6 +16,7 @@ import {
   type WorkspaceTemplateCategory,
 } from "../../data/workspaceTemplates";
 import { TerminalButton, TerminalInput, TerminalModal } from "../terminal";
+import { useT } from "../../i18n";
 
 type TemplateGalleryProps = {
   open: boolean;
@@ -95,6 +96,7 @@ export function TemplateGallery({
   onDeleteCustom,
   onSaveCurrent,
 }: TemplateGalleryProps) {
+  const t = useT();
   const [tab, setTab] = useState<GalleryTab>("all");
   const [saveOpen, setSaveOpen] = useState(false);
   const [name, setName] = useState("");
@@ -125,8 +127,8 @@ export function TemplateGallery({
     <TerminalModal
       open={open}
       onClose={onClose}
-      title="Workspace Templates"
-      subtitle="Apply a saved Launchpad layout or capture the current grid as a reusable template."
+      title={t("Workspace Templates")}
+      subtitle={t("Apply a saved Launchpad layout or capture the current grid as a reusable template.")}
       size="lg"
       className="max-w-6xl"
     >
@@ -140,7 +142,7 @@ export function TemplateGallery({
               variant={tab === item.id ? "accent" : "default"}
               onClick={() => setTab(item.id)}
             >
-              {item.label}
+              {t(item.label)}
             </TerminalButton>
           ))}
         </div>
@@ -166,26 +168,26 @@ export function TemplateGallery({
                       <TemplateIcon icon={template.icon} />
                     </div>
                     <div className="min-w-0">
-                      <div className="ot-type-panel-title truncate text-terminal-text">{template.name}</div>
+                      <div className="ot-type-panel-title truncate text-terminal-text">{t(template.name)}</div>
                       <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">
-                        {template.category}
+                        {t(template.category)}
                       </div>
                     </div>
                   </div>
                   <div className="rounded-sm border border-terminal-border px-1.5 py-0.5 text-[10px] text-terminal-muted">
-                    {template.panels.length} panels
+                    {t("{count} panels", { count: template.panels.length })}
                   </div>
                 </div>
 
                 <p className="mt-3 min-h-10 text-xs leading-relaxed text-terminal-muted">
-                  {template.description}
+                  {t(template.description)}
                 </p>
 
                 <div className="relative mt-3">
                   <TemplatePreview template={template} />
                   <div className="pointer-events-none absolute inset-0 rounded-sm bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
                     <div className="absolute bottom-2 right-2 rounded-sm border border-terminal-accent/50 bg-terminal-panel/90 px-2 py-1 text-[10px] uppercase tracking-[0.22em] text-terminal-accent">
-                      Preview
+                      {t("Preview")}
                     </div>
                   </div>
                 </div>
@@ -198,7 +200,7 @@ export function TemplateGallery({
                     data-testid={`workspace-template-apply-${template.id}`}
                     onClick={() => onApply(template)}
                   >
-                    Apply
+                    {t("Apply")}
                   </TerminalButton>
                   {isCustom ? (
                     <TerminalButton
@@ -209,11 +211,11 @@ export function TemplateGallery({
                       onClick={() => onDeleteCustom(template.id)}
                       leftIcon={<TrashIcon className="h-3.5 w-3.5" />}
                     >
-                      Delete
+                      {t("Delete")}
                     </TerminalButton>
                   ) : (
                     <span className="text-[10px] text-terminal-muted">
-                      {isBuiltin ? "Built in" : ""}
+                      {isBuiltin ? t("Built in") : ""}
                     </span>
                   )}
                 </div>
@@ -224,16 +226,16 @@ export function TemplateGallery({
 
         {!filteredTemplates.length ? (
           <div className="rounded-sm border border-dashed border-terminal-border bg-terminal-bg px-3 py-5 text-sm text-terminal-muted">
-            No templates in this category yet.
+            {t("No templates in this category yet.")}
           </div>
         ) : null}
 
         <div className="rounded-sm border border-terminal-border bg-terminal-bg p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="ot-type-panel-title text-terminal-accent">Save Current Layout</div>
+              <div className="ot-type-panel-title text-terminal-accent">{t("Save Current Layout")}</div>
               <div className="text-xs text-terminal-muted">
-                Capture the current Launchpad grid as a reusable template in local storage.
+                {t("Capture the current Launchpad grid as a reusable template in local storage.")}
               </div>
             </div>
             <TerminalButton
@@ -243,7 +245,7 @@ export function TemplateGallery({
               data-testid="workspace-template-save-current"
               onClick={() => setSaveOpen((value) => !value)}
             >
-              {saveOpen ? "Hide Form" : "Save Current Layout"}
+              {saveOpen ? t("Hide Form") : t("Save Current Layout")}
             </TerminalButton>
           </div>
 
@@ -267,35 +269,35 @@ export function TemplateGallery({
               }}
             >
               <label className="space-y-1 text-xs text-terminal-muted">
-                <span>Name</span>
+                <span>{t("Name")}</span>
                 <TerminalInput
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="My Layout"
+                  placeholder={t("My Layout")}
                   data-testid="workspace-template-name-input"
                 />
               </label>
               <label className="space-y-1 text-xs text-terminal-muted">
-                <span>Category</span>
+                <span>{t("Category")}</span>
                 <TerminalInput
                   as="select"
                   value={category}
                   onChange={(event) => setCategory(event.target.value as WorkspaceTemplateCategory)}
                   data-testid="workspace-template-category-select"
                 >
-                  <option value="custom">Custom</option>
-                  <option value="trading">Trading</option>
-                  <option value="research">Research</option>
-                  <option value="portfolio">Portfolio</option>
-                  <option value="macro">Macro</option>
+                  <option value="custom">{t("Custom")}</option>
+                  <option value="trading">{t("Trading")}</option>
+                  <option value="research">{t("Research")}</option>
+                  <option value="portfolio">{t("Portfolio")}</option>
+                  <option value="macro">{t("Macro")}</option>
                 </TerminalInput>
               </label>
               <label className="space-y-1 text-xs text-terminal-muted md:col-span-2">
-                <span>Description</span>
+                <span>{t("Description")}</span>
                 <TerminalInput
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Saved from the current Launchpad workspace"
+                  placeholder={t("Saved from the current Launchpad workspace")}
                   data-testid="workspace-template-description-input"
                 />
               </label>
@@ -307,7 +309,7 @@ export function TemplateGallery({
                   disabled={!name.trim()}
                   data-testid="workspace-template-save-submit"
                 >
-                  Save Template
+                  {t("Save Template")}
                 </TerminalButton>
               </div>
             </form>

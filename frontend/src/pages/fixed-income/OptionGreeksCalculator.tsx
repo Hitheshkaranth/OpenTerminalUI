@@ -4,8 +4,11 @@ import { Calculator, Percent, Info, AlertCircle, Loader2, TrendingUp, TrendingDo
 import { TerminalPanel } from "../../components/terminal/TerminalPanel";
 import { postGreeks, postImpliedVol, GreeksRequest, GreeksResult } from "../../api/quantAnalytics";
 import { extractApiErrorMessage } from "../../api/base";
+import { useLanguageStore, useT } from "../../i18n";
 
 export function OptionGreeksCalculator() {
+  const t = useT();
+  const isZh = useLanguageStore((s) => s.language) === "zh";
   const [spot, setSpot] = useState<string>("100");
   const [strike, setStrike] = useState<string>("100");
   const [expiry, setExpiry] = useState<string>("1.0");
@@ -55,7 +58,7 @@ export function OptionGreeksCalculator() {
 
   const GreekItem = ({ label, value, color }: { label: string; value: number; color?: string }) => (
     <div className="flex flex-col border border-terminal-border bg-terminal-panel/30 p-3">
-      <span className="text-[10px] uppercase tracking-wider text-terminal-muted">{label}</span>
+      <span className="text-[10px] uppercase tracking-wider text-terminal-muted">{t(label)}</span>
       <span className={`mt-1 text-lg font-bold ${color || "text-terminal-accent"}`}>
         {value.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
       </span>
@@ -83,8 +86,8 @@ export function OptionGreeksCalculator() {
             <Calculator className="h-6 w-6 text-terminal-accent" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-terminal-accent uppercase tracking-tight">Option Greeks Calculator</h1>
-            <p className="text-xs text-terminal-muted">Black-Scholes Pricing & Sensitivity Analysis</p>
+            <h1 className="text-xl font-bold text-terminal-accent uppercase tracking-tight">{t("Option Greeks Calculator")}</h1>
+            <p className="text-xs text-terminal-muted">{t("Black-Scholes Pricing & Sensitivity Analysis")}</p>
           </div>
         </div>
       </div>
@@ -92,7 +95,7 @@ export function OptionGreeksCalculator() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Input Panel */}
         <div className="lg:col-span-1">
-          <TerminalPanel title="PRICING PARAMETERS">
+          <TerminalPanel title={t("PRICING PARAMETERS")}>
             <div className="flex flex-col gap-4 p-4">
               <div className="flex gap-2">
                 <button
@@ -103,7 +106,7 @@ export function OptionGreeksCalculator() {
                       : "bg-terminal-panel text-terminal-muted hover:bg-terminal-border"
                   }`}
                 >
-                  <TrendingUp className="h-3 w-3" /> CALL
+                  <TrendingUp className="h-3 w-3" /> {t("CALL")}
                 </button>
                 <button
                   onClick={() => setOptionType("put")}
@@ -113,13 +116,13 @@ export function OptionGreeksCalculator() {
                       : "bg-terminal-panel text-terminal-muted hover:bg-terminal-border"
                   }`}
                 >
-                  <TrendingDown className="h-3 w-3" /> PUT
+                  <TrendingDown className="h-3 w-3" /> {t("PUT")}
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">SPOT PRICE</label>
+                  <label className="text-xs text-terminal-muted">{t("SPOT PRICE")}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -129,7 +132,7 @@ export function OptionGreeksCalculator() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">STRIKE PRICE</label>
+                  <label className="text-xs text-terminal-muted">{t("STRIKE PRICE")}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -142,7 +145,7 @@ export function OptionGreeksCalculator() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">TIME TO EXPIRY (YRS)</label>
+                  <label className="text-xs text-terminal-muted">{t("TIME TO EXPIRY (YRS)")}</label>
                   <input
                     type="number"
                     step="0.001"
@@ -152,7 +155,7 @@ export function OptionGreeksCalculator() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">RISK-FREE RATE (%)</label>
+                  <label className="text-xs text-terminal-muted">{t("RISK-FREE RATE (%)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -168,7 +171,7 @@ export function OptionGreeksCalculator() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">VOLATILITY (%)</label>
+                  <label className="text-xs text-terminal-muted">{t("VOLATILITY (%)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -181,7 +184,7 @@ export function OptionGreeksCalculator() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">DIVIDEND YIELD (%)</label>
+                  <label className="text-xs text-terminal-muted">{t("DIVIDEND YIELD (%)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -201,16 +204,16 @@ export function OptionGreeksCalculator() {
                 className="mt-2 flex w-full items-center justify-center gap-2 rounded bg-terminal-accent p-3 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {greeksMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calculator className="h-4 w-4" />}
-                CALCULATE GREEKS
+                {t("CALCULATE GREEKS")}
               </button>
 
               <div className="mt-4 border-t border-terminal-border pt-4">
-                <label className="text-xs font-bold text-terminal-accent uppercase mb-2 block">Estimate Implied Vol</label>
+                <label className="text-xs font-bold text-terminal-accent uppercase mb-2 block">{t("Estimate Implied Vol")}</label>
                 <div className="flex gap-2">
                   <input
                     type="number"
                     step="0.01"
-                    placeholder="Market Price"
+                    placeholder={t("Market Price")}
                     className="flex-grow rounded border border-terminal-border bg-terminal-bg p-2 text-sm text-terminal-text outline-none focus:border-terminal-accent"
                     value={marketPrice}
                     onChange={(e) => setMarketPrice(e.target.value)}
@@ -220,7 +223,7 @@ export function OptionGreeksCalculator() {
                     disabled={ivMutation.isPending || !marketPrice}
                     className="rounded bg-terminal-panel px-3 text-xs font-bold text-terminal-text hover:bg-terminal-border disabled:opacity-50"
                   >
-                    {ivMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "ESTIMATE IV"}
+                    {ivMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : t("ESTIMATE IV")}
                   </button>
                 </div>
               </div>
@@ -231,7 +234,7 @@ export function OptionGreeksCalculator() {
                   <span>
                     {extractApiErrorMessage(
                       greeksMutation.error || ivMutation.error,
-                      "Calculation failed. Check inputs."
+                      t("Calculation failed. Check inputs.")
                     )}
                   </span>
                 </div>
@@ -242,26 +245,26 @@ export function OptionGreeksCalculator() {
 
         {/* Results Panel */}
         <div className="lg:col-span-2">
-          <TerminalPanel title="GREEKS & THEORETICAL VALUE">
+          <TerminalPanel title={t("GREEKS & THEORETICAL VALUE")}>
             <div className="p-4">
               {!greeksMutation.data && !greeksMutation.isPending && !greeksMutation.isError && (
                 <div className="flex h-[300px] flex-col items-center justify-center text-terminal-muted">
                   <Info className="mb-2 h-8 w-8 opacity-20" />
-                  <p className="text-sm">Enter pricing parameters and calculate to see results.</p>
+                  <p className="text-sm">{t("Enter pricing parameters and calculate to see results.")}</p>
                 </div>
               )}
 
               {greeksMutation.isPending && (
                 <div className="flex h-[300px] flex-col items-center justify-center text-terminal-accent">
                   <Loader2 className="mb-2 h-8 w-8 animate-spin" />
-                  <p className="text-sm animate-pulse">PRICING OPTION...</p>
+                  <p className="text-sm animate-pulse">{t("PRICING OPTION...")}</p>
                 </div>
               )}
 
               {greeksMutation.data && (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   <div className="flex flex-col border border-terminal-border bg-terminal-panel/50 p-3 md:col-span-2 lg:col-span-3">
-                    <span className="text-[10px] uppercase tracking-wider text-terminal-muted">Theoretical Price</span>
+                    <span className="text-[10px] uppercase tracking-wider text-terminal-muted">{t("Theoretical Price")}</span>
                     <span className="mt-1 text-3xl font-bold text-terminal-accent">
                       {greeksMutation.data.price.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
                     </span>
@@ -287,20 +290,34 @@ export function OptionGreeksCalculator() {
           {greeksMutation.data && (
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded border border-terminal-border bg-terminal-panel/20 p-4">
-                <h3 className="mb-2 text-xs font-bold text-terminal-accent uppercase">Position Sensitivity</h3>
+                <h3 className="mb-2 text-xs font-bold text-terminal-accent uppercase">{t("Position Sensitivity")}</h3>
+                {isZh ? (
+                <p className="text-xs leading-relaxed text-terminal-muted">
+                  标的资产价格每变动 1.00，期权价值约变动 <span className="text-terminal-text">{greeksMutation.data.delta.toFixed(4)}</span>。
+                  每变动 1.00，Delta 本身将变动 <span className="text-terminal-text">{greeksMutation.data.gamma.toFixed(4)}</span>。
+                </p>
+                ) : (
                 <p className="text-xs leading-relaxed text-terminal-muted">
                   For a 1.00 change in the underlying asset price, the option's value will change by 
                   approximately <span className="text-terminal-text">{greeksMutation.data.delta.toFixed(4)}</span>. 
                   The Delta itself will change by <span className="text-terminal-text">{greeksMutation.data.gamma.toFixed(4)}</span> for every 1.00 move.
                 </p>
+                )}
               </div>
               <div className="rounded border border-terminal-border bg-terminal-panel/20 p-4">
-                <h3 className="mb-2 text-xs font-bold text-terminal-accent uppercase">Time & Volatility</h3>
+                <h3 className="mb-2 text-xs font-bold text-terminal-accent uppercase">{t("Time & Volatility")}</h3>
+                {isZh ? (
+                <p className="text-xs leading-relaxed text-terminal-muted">
+                  由于时间衰减（Theta），期权价值每个自然日减少 <span className="text-terminal-text">{Math.abs(thetaDaily).toFixed(4)}</span>。
+                  隐含波动率每上升 1%，期权价格将上涨 <span className="text-terminal-text">{vegaPer1Pct.toFixed(4)}</span>（Vega）。
+                </p>
+                ) : (
                 <p className="text-xs leading-relaxed text-terminal-muted">
                   The option loses <span className="text-terminal-text">{Math.abs(thetaDaily).toFixed(4)}</span> in value every calendar day 
                   due to time decay (Theta). A 1% increase in implied volatility will increase the option price 
                   by <span className="text-terminal-text">{vegaPer1Pct.toFixed(4)}</span> (Vega).
                 </p>
+                )}
               </div>
             </div>
           )}

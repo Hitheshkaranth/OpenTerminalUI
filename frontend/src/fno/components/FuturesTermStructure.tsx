@@ -10,6 +10,8 @@ import {
 } from "recharts";
 
 import type { FuturesContractData } from "../../types/market";
+import { useT } from "../../i18n";
+import { formatDate as fmtDate } from "../../i18n/format";
 
 interface Props {
   contracts: FuturesContractData[];
@@ -17,6 +19,7 @@ interface Props {
 }
 
 export function FuturesTermStructure({ contracts, spotPrice }: Props) {
+  const t = useT();
   const data = [...contracts]
     .sort((a, b) => a.expiry.localeCompare(b.expiry))
     .map((c) => ({
@@ -38,7 +41,7 @@ export function FuturesTermStructure({ contracts, spotPrice }: Props) {
             tick={{ fill: "#999", fontSize: 11 }}
             tickFormatter={(v: string) => {
               const d = new Date(v);
-              return d.toLocaleDateString("en", { month: "short", day: "numeric" });
+              return fmtDate(d, { month: "short", day: "numeric" }, "en");
             }}
           />
           <YAxis tick={{ fill: "#999", fontSize: 11 }} domain={["auto", "auto"]} />
@@ -58,7 +61,7 @@ export function FuturesTermStructure({ contracts, spotPrice }: Props) {
             stroke="#f59e0b"
             strokeDasharray="8 4"
             label={{
-              value: `Spot: ${spotPrice.toLocaleString()}`,
+              value: t("Spot: {price}", { price: spotPrice.toLocaleString() }),
               fill: "#f59e0b",
               fontSize: 10,
               position: "right",
@@ -70,7 +73,7 @@ export function FuturesTermStructure({ contracts, spotPrice }: Props) {
             stroke="#60a5fa"
             strokeWidth={2}
             dot={{ fill: "#60a5fa", r: 4 }}
-            name="Futures Price"
+            name={t("Futures Price")}
           />
         </LineChart>
       </ResponsiveContainer>

@@ -48,6 +48,7 @@ import type {
   FactorHistoryData,
   FactorReturnsData,
 } from "../types/risk";
+import { useT } from "../i18n";
 
 const COLORS = ["#26A65B", "#E84142", "#F39C12", "#5B8FF9", "#9B59B6", "#E67E22", "#1ABC9C"];
 const FACTOR_ORDER = ["market", "size", "value", "momentum", "quality", "low_vol"] as const;
@@ -80,14 +81,16 @@ function fmtPct(value: number | null | undefined, digits = 2): string {
 }
 
 function PanelEmptyState({ message }: { message: string }) {
+  const t = useT();
   return (
     <div className="flex h-64 w-full items-center justify-center px-4 text-center text-xs text-terminal-muted">
-      {message}
+      {t(message)}
     </div>
   );
 }
 
 export function RiskDashboardPage() {
+  const t = useT();
   const storeTicker = useStockStore((s) => s.ticker);
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
   const [tab, setTab] = useState<"overview" | "factors" | "stress">("overview");
@@ -124,7 +127,7 @@ export function RiskDashboardPage() {
       setCorrelation(corrData);
       setConcentration(concData);
     } catch (e) {
-      if (!isStale()) setError(e instanceof Error ? e.message : "Failed to load risk data");
+      if (!isStale()) setError(e instanceof Error ? e.message : t("Failed to load risk data"));
     } finally {
       if (!isStale()) setLoading(false);
     }
@@ -146,7 +149,7 @@ export function RiskDashboardPage() {
       setFactorHistory(histData);
       setFactorReturns(retData);
     } catch (e) {
-      if (!isStale()) setError(e instanceof Error ? e.message : "Failed to load factor analytics");
+      if (!isStale()) setError(e instanceof Error ? e.message : t("Failed to load factor analytics"));
     } finally {
       if (!isStale()) setFactorLoading(false);
     }
@@ -206,14 +209,14 @@ export function RiskDashboardPage() {
         const ci = Math.max(0.05, Math.abs(exposure) * (1 - Math.min(confidence, 0.95)));
         return {
           factor,
-          label: FACTOR_LABELS[factor],
+          label: t(FACTOR_LABELS[factor]),
           exposure,
           tStat: Number(row.t_stat || 0),
           confidence,
           confidenceInterval: [ci, ci],
         };
       }),
-    [factorExposures],
+    [factorExposures, t],
   );
 
   const factorHistoryData = useMemo(() => {
@@ -248,7 +251,7 @@ export function RiskDashboardPage() {
       running += value;
       return {
         key: factor,
-        label: FACTOR_LABELS[factor],
+        label: t(FACTOR_LABELS[factor]),
         offset: Math.min(start, running),
         contribution: Math.abs(value),
         signedContribution: value,
@@ -261,7 +264,7 @@ export function RiskDashboardPage() {
     running += alpha;
     rows.push({
       key: "alpha",
-      label: "Alpha",
+      label: t("Alpha"),
       offset: Math.min(alphaStart, running),
       contribution: Math.abs(alpha),
       signedContribution: alpha,
@@ -270,7 +273,7 @@ export function RiskDashboardPage() {
     });
     rows.push({
       key: "total",
-      label: "Total",
+      label: t("Total"),
       offset: 0,
       contribution: Math.abs(Number(factorAttribution?.total_return || 0)),
       signedContribution: Number(factorAttribution?.total_return || 0),
@@ -278,7 +281,7 @@ export function RiskDashboardPage() {
       fill: "#5B8FF9",
     });
     return rows;
-  }, [factorAttribution]);
+  }, [factorAttribution, t]);
 
   const styleBox = useMemo(() => {
     const sizeExposure = Number(factorExposures?.exposures?.size?.exposure || 0);
@@ -298,8 +301,8 @@ export function RiskDashboardPage() {
     <div className="space-y-3 p-4 font-mono">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-terminal-border bg-terminal-panel p-3">
         <div>
-          <div className="text-sm font-semibold uppercase text-terminal-accent">RISK ENGINE CONTROL</div>
-          <div className="text-[10px] uppercase text-terminal-muted">Multi-factor risk attribution & attribution analytics</div>
+          <div className="text-sm font-semibold uppercase text-terminal-accent">{t("RISK ENGINE CONTROL")}</div>
+          <div className="text-[10px] uppercase text-terminal-muted">{t("Multi-factor risk attribution & attribution analytics")}</div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -308,19 +311,19 @@ export function RiskDashboardPage() {
               className={`px-3 py-1 text-[10px] font-bold rounded-sm transition-colors ${tab === "overview" ? "bg-terminal-accent text-terminal-bg" : "text-terminal-muted hover:text-terminal-text"}`}
               onClick={() => setTab("overview")}
             >
-              OVERVIEW
+              {t("OVERVIEW")}
             </button>
             <button
               className={`px-3 py-1 text-[10px] font-bold rounded-sm transition-colors ${tab === "factors" ? "bg-terminal-accent text-terminal-bg" : "text-terminal-muted hover:text-terminal-text"}`}
               onClick={() => setTab("factors")}
             >
-              FACTOR ATTRIBUTION
+              {t("FACTOR ATTRIBUTION")}
             </button>
             <button
               className={`px-3 py-1 text-[10px] font-bold rounded-sm transition-colors ${tab === "stress" ? "bg-terminal-accent text-terminal-bg" : "text-terminal-muted hover:text-terminal-text"}`}
               onClick={() => setTab("stress")}
             >
-              STRESS TEST
+              {t("STRESS TEST")}
             </button>
           </div>
 
@@ -330,13 +333,13 @@ export function RiskDashboardPage() {
                 className={`px-3 py-1 text-[10px] font-bold rounded-sm transition-colors ${mode === "portfolio" ? "bg-terminal-accent text-terminal-bg" : "text-terminal-muted hover:text-terminal-text"}`}
                 onClick={() => setMode("portfolio")}
               >
-                PORTFOLIO
+                {t("PORTFOLIO")}
               </button>
               <button
                 className={`px-3 py-1 text-[10px] font-bold rounded-sm transition-colors ${mode === "ticker" ? "bg-terminal-accent text-terminal-bg" : "text-terminal-muted hover:text-terminal-text"}`}
                 onClick={() => setMode("ticker")}
               >
-                TICKER: {storeTicker}
+                {t("TICKER: {ticker}", { ticker: storeTicker })}
               </button>
             </div>
           ) : null}
@@ -357,13 +360,13 @@ export function RiskDashboardPage() {
 
           {tab === "overview" ? (
             <TerminalButton size="sm" onClick={() => void loadOverview()} disabled={loading}>
-              {loading ? "SYNCING..." : "RELOAD ANALYTICS"}
+              {loading ? t("SYNCING...") : t("RELOAD ANALYTICS")}
             </TerminalButton>
           ) : null}
 
           {tab === "factors" ? (
             <TerminalButton size="sm" onClick={() => void loadFactors(factorPeriod)} disabled={factorLoading}>
-              {factorLoading ? "SYNCING..." : "RELOAD FACTORS"}
+              {factorLoading ? t("SYNCING...") : t("RELOAD FACTORS")}
             </TerminalButton>
           ) : null}
         </div>
@@ -376,8 +379,8 @@ export function RiskDashboardPage() {
       {tab === "overview" ? (
         <>
           <AiInsightCard
-            title="AI Risk Insights"
-            description={`${mode === "ticker" ? storeTicker : "Portfolio"} · AI reading of volatility, concentration, and correlation`}
+            title={t("AI Risk Insights")}
+            description={t("{scope} · AI reading of volatility, concentration, and correlation", { scope: mode === "ticker" ? storeTicker : t("Portfolio") })}
             fetcher={() =>
               fetchRiskInsights(mode === "ticker" ? `${storeTicker} and peers` : "the portfolio", {
                 ...(summary && typeof summary === "object" ? summary : {}),
@@ -387,21 +390,21 @@ export function RiskDashboardPage() {
             }
           />
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-            <TerminalPanel title="STATISTICAL RISK METRICS" subtitle={mode === "ticker" ? `Analysis for ${storeTicker} + Peers` : "Total Portfolio Attribution"}>
+            <TerminalPanel title={t("STATISTICAL RISK METRICS")} subtitle={mode === "ticker" ? t("Analysis for {ticker} + Peers", { ticker: storeTicker }) : t("Total Portfolio Attribution")}>
               <div className="space-y-4 p-1 text-xs">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded border border-terminal-border/50 bg-terminal-bg p-2">
-                    <div className="mb-1 text-[10px] text-terminal-muted">EWMA VOLATILITY</div>
+                    <div className="mb-1 text-[10px] text-terminal-muted">{t("EWMA VOLATILITY")}</div>
                     <div className="text-lg font-bold text-terminal-pos">{(Number(summary?.ewma_vol || 0) * 100).toFixed(2)}%</div>
                   </div>
                   <div className="rounded border border-terminal-border/50 bg-terminal-bg p-2">
-                    <div className="mb-1 text-[10px] text-terminal-muted">SYSTEMATIC BETA</div>
+                    <div className="mb-1 text-[10px] text-terminal-muted">{t("SYSTEMATIC BETA")}</div>
                     <div className="text-lg font-bold text-terminal-accent">{summary?.beta == null ? "N/A" : Number(summary.beta).toFixed(2)}</div>
                   </div>
                 </div>
 
                 <div>
-                  <div className="mb-2 border-b border-terminal-border pb-1 text-[10px] font-bold uppercase text-terminal-accent">Marginal Contribution to Risk (MCTR)</div>
+                  <div className="mb-2 border-b border-terminal-border pb-1 text-[10px] font-bold uppercase text-terminal-accent">{t("Marginal Contribution to Risk (MCTR)")}</div>
                   <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
                     {Object.entries(summary?.marginal_contribution || {}).map(([asset, val]) => (
                       <div key={asset} className="flex items-center justify-between border-b border-terminal-border/20 py-1">
@@ -419,7 +422,7 @@ export function RiskDashboardPage() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="FACTOR EXPOSURES (PCA)" subtitle="Variance decomposition by latent factors">
+            <TerminalPanel title={t("FACTOR EXPOSURES (PCA)")} subtitle={t("Variance decomposition by latent factors")}>
               {loading && !pcaData.length ? (
                 <PanelEmptyState message="Loading factor decomposition..." />
               ) : pcaData.length < 2 ? (
@@ -432,7 +435,7 @@ export function RiskDashboardPage() {
                     <XAxis dataKey="name" axisLine={{ stroke: "#333" }} stroke="#666" tick={{ fill: "#888" }} fontSize={10} />
                     <YAxis axisLine={{ stroke: "#333" }} stroke="#666" tick={{ fill: "#888" }} fontSize={10} unit="%" />
                     <Tooltip contentStyle={{ backgroundColor: "#0a0a0a", border: "1px solid #333", fontSize: "10px", borderRadius: "2px" }} itemStyle={{ color: "#26A65B" }} cursor={{ fill: "#ffffff11" }} />
-                    <Bar dataKey="variance" fill="#26A65B" name="Variance Explained" barSize={30}>
+                    <Bar dataKey="variance" fill="#26A65B" name={t("Variance Explained")} barSize={30}>
                       {pcaData.map((_entry, index: number) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} opacity={0.8} />
                       ))}
@@ -443,7 +446,7 @@ export function RiskDashboardPage() {
               )}
             </TerminalPanel>
 
-            <TerminalPanel title="EXPOSURE CLUSTERING" subtitle={mode === "ticker" ? "Regional/Industry Breakdown" : "Sector Concentration (%)"}>
+            <TerminalPanel title={t("EXPOSURE CLUSTERING")} subtitle={mode === "ticker" ? t("Regional/Industry Breakdown") : t("Sector Concentration (%)")}>
               {loading && !sectorData.length ? (
                 <PanelEmptyState message="Loading sector concentration..." />
               ) : !sectorData.length ? (
@@ -481,16 +484,16 @@ export function RiskDashboardPage() {
           </div>
 
           <ExposureHeatmap
-            title="Risk Exposure Heatmap"
+            title={t("Risk Exposure Heatmap")}
             market={selectedMarket}
-            scopeLabel={mode === "ticker" ? `${storeTicker} + peers` : "Portfolio"}
+            scopeLabel={mode === "ticker" ? t("{ticker} + peers", { ticker: storeTicker }) : t("Portfolio")}
             items={heatmapItems}
             factorExposures={factorExposures}
             correlation={correlation}
             defaultMode={correlation?.assets?.length ? "correlation" : "sector"}
           />
 
-          <TerminalPanel title="CORRELATION DYNAMICS" subtitle="Rolling pairwise correlation matrix (60D window)">
+          <TerminalPanel title={t("CORRELATION DYNAMICS")} subtitle={t("Rolling pairwise correlation matrix (60D window)")}>
             {(correlation?.assets?.length ?? 0) < 2 ? (
               <PanelEmptyState message={loading ? "Loading correlation matrix..." : "Correlation needs at least two assets with overlapping price history."} />
             ) : (
@@ -498,7 +501,7 @@ export function RiskDashboardPage() {
               <table className="w-full border-collapse text-right text-[10px]">
                 <thead>
                   <tr>
-                    <th className="border border-terminal-border bg-terminal-panel p-2 text-left font-bold uppercase tracking-wider">ASSET</th>
+                    <th className="border border-terminal-border bg-terminal-panel p-2 text-left font-bold uppercase tracking-wider">{t("ASSET")}</th>
                     {correlation?.assets?.map((a: string) => (
                       <th key={a} className="border border-terminal-border bg-terminal-panel p-2 font-bold tabular-nums uppercase">{a}</th>
                     ))}
@@ -534,7 +537,7 @@ export function RiskDashboardPage() {
       {tab === "factors" ? (
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-            <TerminalPanel title="FACTOR EXPOSURES" subtitle={`Portfolio factor loadings (${factorPeriod})`} className="xl:col-span-2">
+            <TerminalPanel title={t("FACTOR EXPOSURES")} subtitle={t("Portfolio factor loadings ({period})", { period: factorPeriod })} className="xl:col-span-2">
               <div className="h-80 w-full" data-testid="factor-exposure-chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={factorExposureData} layout="vertical" margin={{ top: 12, right: 24, left: 12, bottom: 12 }}>
@@ -544,8 +547,8 @@ export function RiskDashboardPage() {
                     <Tooltip
                       contentStyle={{ backgroundColor: "#0a0a0a", border: "1px solid #333", fontSize: "10px", borderRadius: "2px" }}
                       formatter={(value, key, item) => {
-                        if (key === "exposure") return [fmtSigned(Number(value), 2), "Exposure"];
-                        return [String(value), item?.payload?.label || key || "Value"];
+                        if (key === "exposure") return [fmtSigned(Number(value), 2), t("Exposure")];
+                        return [String(value), item?.payload?.label || key || t("Value")];
                       }}
                     />
                     <ReferenceLine x={0} stroke="#5c6677" />
@@ -561,7 +564,7 @@ export function RiskDashboardPage() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="STYLE BOX" subtitle="Size vs value positioning">
+            <TerminalPanel title={t("STYLE BOX")} subtitle={t("Size vs value positioning")}>
               <div className="space-y-3">
                 <div className="grid grid-cols-3 gap-2 text-center text-[10px]" data-testid="factor-style-box">
                   {["Small", "Mid", "Large"].map((row) =>
@@ -572,18 +575,18 @@ export function RiskDashboardPage() {
                           key={`${row}-${column}`}
                           className={`rounded border p-4 ${active ? "border-terminal-accent bg-terminal-accent/15 text-terminal-accent" : "border-terminal-border bg-terminal-bg text-terminal-muted"}`}
                         >
-                          <div className="font-bold uppercase">{row}</div>
-                          <div className="mt-1 uppercase">{column}</div>
+                          <div className="font-bold uppercase">{t(row)}</div>
+                          <div className="mt-1 uppercase">{t(column)}</div>
                         </div>
                       );
                     }),
                   )}
                 </div>
                 <div className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs">
-                  <div className="text-terminal-muted">Current positioning</div>
-                  <div className="mt-1 text-terminal-accent">{styleBox.row} / {styleBox.column}</div>
+                  <div className="text-terminal-muted">{t("Current positioning")}</div>
+                  <div className="mt-1 text-terminal-accent">{t(styleBox.row)} / {t(styleBox.column)}</div>
                   <div className="mt-2 text-[11px] text-terminal-muted">
-                    Size {fmtSigned(factorExposures?.exposures?.size?.exposure || 0, 2)} | Value {fmtSigned(factorExposures?.exposures?.value?.exposure || 0, 2)}
+                    {t("Size")} {fmtSigned(factorExposures?.exposures?.size?.exposure || 0, 2)} | {t("Value")} {fmtSigned(factorExposures?.exposures?.value?.exposure || 0, 2)}
                   </div>
                 </div>
               </div>
@@ -591,7 +594,7 @@ export function RiskDashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-5">
-            <TerminalPanel title="RETURN ATTRIBUTION" subtitle="Waterfall decomposition of realized return" className="xl:col-span-3">
+            <TerminalPanel title={t("RETURN ATTRIBUTION")} subtitle={t("Waterfall decomposition of realized return")} className="xl:col-span-3">
               <div className="h-80 w-full" data-testid="factor-waterfall-chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={waterfallData} margin={{ top: 12, right: 24, left: 8, bottom: 12 }}>
@@ -601,9 +604,9 @@ export function RiskDashboardPage() {
                     <Tooltip
                       contentStyle={{ backgroundColor: "#0a0a0a", border: "1px solid #333", fontSize: "10px", borderRadius: "2px" }}
                       formatter={(_value, key, item) => {
-                        if (key === "signedContribution") return [fmtPct(item?.payload?.signedContribution || 0), item?.payload?.label || "Contribution"];
-                        if (key === "runningTotal") return [fmtPct(item?.payload?.runningTotal || 0), "Running Total"];
-                        return [String(_value), key || "Value"];
+                        if (key === "signedContribution") return [fmtPct(item?.payload?.signedContribution || 0), item?.payload?.label || t("Contribution")];
+                        if (key === "runningTotal") return [fmtPct(item?.payload?.runningTotal || 0), t("Running Total")];
+                        return [String(_value), key || t("Value")];
                       }}
                     />
                     <ReferenceLine y={0} stroke="#5c6677" />
@@ -619,26 +622,26 @@ export function RiskDashboardPage() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="FACTOR SNAPSHOT" subtitle="Contribution and model fit" className="xl:col-span-2">
+            <TerminalPanel title={t("FACTOR SNAPSHOT")} subtitle={t("Contribution and model fit")} className="xl:col-span-2">
               <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-1">
                 <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                  <div className="text-[10px] uppercase text-terminal-muted">Total Return</div>
+                  <div className="text-[10px] uppercase text-terminal-muted">{t("Total Return")}</div>
                   <div className={`mt-1 text-lg font-bold ${Number(factorAttribution?.total_return || 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
                     {fmtPct(factorAttribution?.total_return || 0)}
                   </div>
                 </div>
                 <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                  <div className="text-[10px] uppercase text-terminal-muted">Alpha</div>
+                  <div className="text-[10px] uppercase text-terminal-muted">{t("Alpha")}</div>
                   <div className={`mt-1 text-lg font-bold ${Number(factorAttribution?.alpha || 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
                     {fmtPct(factorAttribution?.alpha || 0)}
                   </div>
                 </div>
                 <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                  <div className="text-[10px] uppercase text-terminal-muted">R-Squared</div>
+                  <div className="text-[10px] uppercase text-terminal-muted">{t("R-Squared")}</div>
                   <div className="mt-1 text-lg font-bold text-terminal-accent">{(Number(factorAttribution?.r_squared || 0) * 100).toFixed(1)}%</div>
                 </div>
                 <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                  <div className="text-[10px] uppercase text-terminal-muted">Market Factor Return</div>
+                  <div className="text-[10px] uppercase text-terminal-muted">{t("Market Factor Return")}</div>
                   <div className="mt-1 text-lg font-bold text-terminal-text">
                     {fmtPct((factorReturns?.factors?.market || []).reduce((sum: number, row: { return: number }) => sum + Number(row.return || 0), 0), 2)}
                   </div>
@@ -647,7 +650,7 @@ export function RiskDashboardPage() {
             </TerminalPanel>
           </div>
 
-          <TerminalPanel title="ROLLING FACTOR EXPOSURES" subtitle="60-day rolling portfolio betas">
+          <TerminalPanel title={t("ROLLING FACTOR EXPOSURES")} subtitle={t("60-day rolling portfolio betas")}>
             <div className="h-96 w-full" data-testid="factor-history-chart">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={factorHistoryData} margin={{ top: 12, right: 24, left: 8, bottom: 12 }}>
@@ -658,7 +661,7 @@ export function RiskDashboardPage() {
                       contentStyle={{ backgroundColor: "#0a0a0a", border: "1px solid #333", fontSize: "10px", borderRadius: "2px" }}
                       formatter={(value, name) => [
                         fmtSigned(Number(value), 2),
-                        FACTOR_LABELS[(name || "") as keyof typeof FACTOR_LABELS] || name || "Factor",
+                        FACTOR_LABELS[(name || "") as keyof typeof FACTOR_LABELS] || name || t("Factor"),
                       ]}
                     />
                   <Legend onClick={(entry) => toggleFactor(String(entry.dataKey || ""))} />
@@ -669,7 +672,7 @@ export function RiskDashboardPage() {
                         key={factor}
                         type="monotone"
                         dataKey={factor}
-                        name={FACTOR_LABELS[factor]}
+                        name={t(FACTOR_LABELS[factor])}
                         stroke={FACTOR_LINE_COLORS[factor]}
                         strokeWidth={2}
                         dot={false}

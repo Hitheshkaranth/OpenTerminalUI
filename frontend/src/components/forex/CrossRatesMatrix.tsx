@@ -1,3 +1,5 @@
+import { useT } from "../../i18n";
+
 type Props = {
   currencies: string[];
   matrix: number[][];
@@ -26,12 +28,13 @@ function formatRate(rate: number): string {
 }
 
 export function CrossRatesMatrix({ currencies, matrix, selectedPair, onSelectPair }: Props) {
+  const t = useT();
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full border-separate border-spacing-1 text-xs">
         <thead>
           <tr>
-            <th className="px-2 py-1 text-left text-[10px] uppercase tracking-[0.16em] text-terminal-muted">Base</th>
+            <th className="px-2 py-1 text-left text-[10px] uppercase tracking-[0.16em] text-terminal-muted">{t("Base")}</th>
             {currencies.map((currency) => (
               <th key={currency} className="px-2 py-1 text-center text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
                 {currency}

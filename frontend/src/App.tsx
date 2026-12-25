@@ -14,6 +14,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { ForgotAccessPage } from "./pages/Auth/ForgotAccessPage";
 import { RegisterPage } from "./pages/Auth/RegisterPage";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
+import { useT } from "./i18n";
 
 const EquityLayout = lazyWithRetry(() => import("./equity/EquityLayout").then((m) => ({ default: m.EquityLayout })));
 const BacktestingLayout = lazyWithRetry(() => import("./pages/BacktestingLayout").then((m) => ({ default: m.BacktestingLayout })));
@@ -110,13 +111,18 @@ const PortfolioLabBlendsPage = lazyWithRetry(() => import("./pages/PortfolioLabB
 const AccountPage = lazyWithRetry(() => import("./pages/Account").then((m) => ({ default: m.AccountPage })));
 const CockpitDashboard = lazyWithRetry(() => import("./pages/Cockpit"));
 
-const RouteLoadingFallback = (
-  <div className="flex min-h-[50vh] items-center justify-center p-4">
-    <div className="rounded-sm border border-terminal-border bg-terminal-panel px-4 py-3 text-xs text-terminal-muted">
-      Loading workspace...
+function RouteLoadingFallbackView() {
+  const t = useT();
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center p-4">
+      <div className="rounded-sm border border-terminal-border bg-terminal-panel px-4 py-3 text-xs text-terminal-muted">
+        {t("Loading workspace...")}
+      </div>
     </div>
-  </div>
-);
+  );
+}
+
+const RouteLoadingFallback = <RouteLoadingFallbackView />;
 
 function App() {
   const { showInstallPrompt, installPrompt, dismissInstallPrompt } = usePWA();

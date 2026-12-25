@@ -5,6 +5,7 @@ import { deleteMutualFundHolding, fetchMutualFundPortfolio } from "../../api/cli
 import type { PortfolioMutualFund } from "../../types";
 import { formatInr } from "../../utils/formatters";
 import { TerminalPanel } from "../terminal/TerminalPanel";
+import { useT } from "../../i18n";
 
 const COLORS = ["#ff9f1a", "#00c176", "#4f91ff", "#ff4d4f", "#ffb74d", "#8e98a8"];
 
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function MutualFundPortfolioSection({ refreshToken = 0 }: Props) {
+  const t = useT();
   const [items, setItems] = useState<PortfolioMutualFund[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -44,8 +46,8 @@ export function MutualFundPortfolioSection({ refreshToken = 0 }: Props) {
       const key = (row.category || "Other").trim() || "Other";
       map[key] = (map[key] || 0) + Number(row.current_value || 0);
     }
-    return Object.entries(map).map(([name, value]) => ({ name, value }));
-  }, [items]);
+    return Object.entries(map).map(([name, value]) => ({ name: t(name), value }));
+  }, [items, t]);
 
   const summary = useMemo(() => {
     const totalInvested = items.reduce((acc, row) => acc + Number(row.invested_amount || 0), 0);
@@ -62,24 +64,24 @@ export function MutualFundPortfolioSection({ refreshToken = 0 }: Props) {
 
   return (
     <div className="space-y-3">
-      <TerminalPanel title="Mutual Fund Summary" subtitle="Value, returns, and current exposure">
+      <TerminalPanel title={t("Mutual Fund Summary")} subtitle={t("Value, returns, and current exposure")}>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-            <div className="text-[11px] uppercase tracking-wide text-terminal-muted">Total Invested</div>
+            <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Total Invested")}</div>
             <div className="mt-1 text-lg font-semibold text-terminal-text">{formatInr(summary.total_invested)}</div>
           </div>
           <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-            <div className="text-[11px] uppercase tracking-wide text-terminal-muted">Current Value</div>
+            <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Current Value")}</div>
             <div className="mt-1 text-lg font-semibold text-terminal-text">{formatInr(summary.total_current_value)}</div>
           </div>
           <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-            <div className="text-[11px] uppercase tracking-wide text-terminal-muted">Unrealized P&L</div>
+            <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Unrealized P&L")}</div>
             <div className={`mt-1 text-lg font-semibold ${summary.total_pnl >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
               {formatInr(summary.total_pnl)}
             </div>
           </div>
           <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-            <div className="text-[11px] uppercase tracking-wide text-terminal-muted">Total Return</div>
+            <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Total Return")}</div>
             <div className={`mt-1 text-lg font-semibold ${summary.total_pnl_pct >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
               {summary.total_pnl_pct.toFixed(2)}%
             </div>
@@ -87,25 +89,25 @@ export function MutualFundPortfolioSection({ refreshToken = 0 }: Props) {
         </div>
       </TerminalPanel>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
-        <TerminalPanel title="Mutual Fund Holdings" subtitle={`${items.length} positions`} className="xl:col-span-8">
+        <TerminalPanel title={t("Mutual Fund Holdings")} subtitle={t("{count} positions", { count: items.length })} className="xl:col-span-8">
           <div className="overflow-auto">
             {loading ? (
-              <div className="text-xs text-terminal-muted">Loading mutual fund holdings...</div>
+              <div className="text-xs text-terminal-muted">{t("Loading mutual fund holdings...")}</div>
             ) : items.length === 0 ? (
-              <div className="text-xs text-terminal-muted">No mutual fund holdings yet.</div>
+              <div className="text-xs text-terminal-muted">{t("No mutual fund holdings yet.")}</div>
             ) : (
               <table className="min-w-full text-xs">
                 <thead>
                   <tr className="border-b border-terminal-border text-terminal-muted">
-                    <th className="px-2 py-1 text-left">Scheme</th>
-                    <th className="px-2 py-1 text-right">Units</th>
-                    <th className="px-2 py-1 text-right">Avg NAV</th>
-                    <th className="px-2 py-1 text-right">Current NAV</th>
-                    <th className="px-2 py-1 text-right">Invested</th>
-                    <th className="px-2 py-1 text-right">Current</th>
-                    <th className="px-2 py-1 text-right">P&L</th>
-                    <th className="px-2 py-1 text-right">P&L%</th>
-                    <th className="px-2 py-1 text-right">Action</th>
+                    <th className="px-2 py-1 text-left">{t("Scheme")}</th>
+                    <th className="px-2 py-1 text-right">{t("Units")}</th>
+                    <th className="px-2 py-1 text-right">{t("Avg NAV")}</th>
+                    <th className="px-2 py-1 text-right">{t("Current NAV")}</th>
+                    <th className="px-2 py-1 text-right">{t("Invested")}</th>
+                    <th className="px-2 py-1 text-right">{t("Current")}</th>
+                    <th className="px-2 py-1 text-right">{t("P&L")}</th>
+                    <th className="px-2 py-1 text-right">{t("P&L%")}</th>
+                    <th className="px-2 py-1 text-right">{t("Action")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -127,7 +129,7 @@ export function MutualFundPortfolioSection({ refreshToken = 0 }: Props) {
                             setItems((prev) => prev.filter((x) => x.id !== row.id));
                           }}
                         >
-                          Delete
+                          {t("Delete")}
                         </button>
                       </td>
                     </tr>
@@ -137,7 +139,7 @@ export function MutualFundPortfolioSection({ refreshToken = 0 }: Props) {
             )}
           </div>
         </TerminalPanel>
-        <TerminalPanel title="Allocation by Category" subtitle="Current value distribution" className="xl:col-span-4">
+        <TerminalPanel title={t("Allocation by Category")} subtitle={t("Current value distribution")} className="xl:col-span-4">
           <div className="h-72 rounded-md border border-terminal-border bg-terminal-bg/70 p-2">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>

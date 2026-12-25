@@ -13,6 +13,7 @@ import { extractApiErrorMessage } from "../api/base";
 import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
 
 const FORMAT_LABELS: Record<StrategyExportFormat, string> = {
   pine: "Pine Script v6",
@@ -33,6 +34,7 @@ function downloadCode(result: StrategyGenerateResponse) {
 }
 
 export function StrategyExportPage() {
+  const t = useT();
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
   const [format, setFormat] = useState<StrategyExportFormat>("pine");
   const [result, setResult] = useState<StrategyGenerateResponse | null>(null);
@@ -86,7 +88,7 @@ export function StrategyExportPage() {
   };
 
   const error = presetsQuery.error || generateMutation.error;
-  const errorMessage = error ? extractApiErrorMessage(error, "Strategy export request failed.") : "";
+  const errorMessage = error ? extractApiErrorMessage(error, t("Strategy export request failed.")) : "";
 
   return (
     <div className="min-h-full bg-[radial-gradient(circle_at_top_left,rgba(255,107,0,0.08),transparent_34rem)] p-3 md:p-5">
@@ -95,15 +97,15 @@ export function StrategyExportPage() {
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
             <div>
               <div className="mb-2 flex flex-wrap gap-2">
-                <TerminalBadge variant="accent">Strategy Export</TerminalBadge>
-                <TerminalBadge variant="neutral">{presets.length} presets</TerminalBadge>
+                <TerminalBadge variant="accent">{t("Strategy Export")}</TerminalBadge>
+                <TerminalBadge variant="neutral">{t("{count} presets", { count: presets.length })}</TerminalBadge>
                 {result ? <TerminalBadge variant="info">{result.language}</TerminalBadge> : null}
               </div>
               <h1 className="font-sans text-2xl font-semibold tracking-normal text-terminal-text md:text-3xl">
-                Generate deployable strategy code.
+                {t("Generate deployable strategy code.")}
               </h1>
               <p className="mt-2 max-w-3xl font-sans text-sm leading-6 text-terminal-muted">
-                Pick a vetted strategy spec, choose Pine Script or MQL5, then copy or download the generated source.
+                {t("Pick a vetted strategy spec, choose Pine Script or MQL5, then copy or download the generated source.")}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -133,10 +135,10 @@ export function StrategyExportPage() {
         ) : null}
 
         <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
-          <TerminalPanel title="Preset Library" subtitle="Select a strategy spec">
+          <TerminalPanel title={t("Preset Library")} subtitle={t("Select a strategy spec")}>
             <div className="max-h-[68vh] space-y-2 overflow-auto pr-1">
-              {presetsQuery.isLoading ? <div className="text-xs text-terminal-muted">Loading presets...</div> : null}
-              {!presetsQuery.isLoading && !presets.length ? <div className="text-xs text-terminal-muted">No strategy presets returned.</div> : null}
+              {presetsQuery.isLoading ? <div className="text-xs text-terminal-muted">{t("Loading presets...")}</div> : null}
+              {!presetsQuery.isLoading && !presets.length ? <div className="text-xs text-terminal-muted">{t("No strategy presets returned.")}</div> : null}
               {presets.map((preset) => {
                 const active = selectedPreset?.id === preset.id;
                 return (
@@ -152,10 +154,10 @@ export function StrategyExportPage() {
                     onClick={() => selectPreset(preset)}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 font-semibold text-terminal-text">{preset.name}</div>
-                      {active ? <TerminalBadge variant="accent">Active</TerminalBadge> : null}
+                      <div className="min-w-0 font-semibold text-terminal-text">{t(preset.name)}</div>
+                      {active ? <TerminalBadge variant="accent">{t("Active")}</TerminalBadge> : null}
                     </div>
-                    <div className="mt-1 text-xs leading-5 text-terminal-muted">{preset.description}</div>
+                    <div className="mt-1 text-xs leading-5 text-terminal-muted">{t(preset.description)}</div>
                   </button>
                 );
               })}
@@ -163,8 +165,8 @@ export function StrategyExportPage() {
           </TerminalPanel>
 
           <TerminalPanel
-            title="Generated Code"
-            subtitle={result?.filename ?? "Generate a preset to preview source"}
+            title={t("Generated Code")}
+            subtitle={result?.filename ?? t("Generate a preset to preview source")}
             actions={
               <div className="flex flex-wrap gap-2">
                 <TerminalButton
@@ -176,10 +178,10 @@ export function StrategyExportPage() {
                   leftIcon={<Play className="h-3 w-3" />}
                   onClick={() => runGenerate()}
                 >
-                  Generate
+                  {t("Generate")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="default" disabled={!result?.code} leftIcon={<Copy className="h-3 w-3" />} onClick={copyCode}>
-                  {copied ? "Copied" : "Copy"}
+                  {copied ? t("Copied") : t("Copy")}
                 </TerminalButton>
                 <TerminalButton
                   type="button"
@@ -189,7 +191,7 @@ export function StrategyExportPage() {
                   leftIcon={<Download className="h-3 w-3" />}
                   onClick={() => result && downloadCode(result)}
                 >
-                  Download
+                  {t("Download")}
                 </TerminalButton>
               </div>
             }
@@ -205,7 +207,7 @@ export function StrategyExportPage() {
             {generateMutation.isPending ? (
               <div className="flex min-h-[52vh] items-center justify-center gap-2 text-xs text-terminal-muted">
                 <FileCode2 className="h-4 w-4" />
-                Generating {FORMAT_LABELS[format]}...
+                {t("Generating {format}...", { format: FORMAT_LABELS[format] })}
               </div>
             ) : result?.code ? (
               <pre className="max-h-[68vh] overflow-auto rounded-sm border border-terminal-border bg-terminal-bg p-3 text-[11px] leading-5 text-terminal-text">
@@ -213,7 +215,7 @@ export function StrategyExportPage() {
               </pre>
             ) : (
               <div className="flex min-h-[52vh] items-center justify-center rounded-sm border border-dashed border-terminal-border/80 p-6 text-center text-xs text-terminal-muted">
-                Select a preset and generate code for the chosen export target.
+                {t("Select a preset and generate code for the chosen export target.")}
               </div>
             )}
           </TerminalPanel>

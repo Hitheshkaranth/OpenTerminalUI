@@ -10,6 +10,7 @@ import { useSettingsStore } from "../store/settingsStore";
 import { fetchExpiries } from "./api/fnoApi";
 import type { FnoContextValue } from "./types/fno";
 import { DEFAULT_FNO_SYMBOLS } from "./types/fno";
+import { useT } from "../i18n";
 
 const LINKS = [
   { to: "/fno", label: "Option Chain", key: "F1" },
@@ -28,53 +29,54 @@ const FNO_SYMBOL_KEY = "fno:selectedSymbol";
 
 function FnoRightRail({ symbol, expiry, expiries, market }: { symbol: string; expiry: string; expiries: string[]; market: "NSE" | "US" }) {
   const location = useLocation();
+  const t = useT();
 
   return (
     <aside className="hidden xl:flex h-full w-72 shrink-0 flex-col border-l border-terminal-border bg-terminal-panel">
       <div className="border-b border-terminal-border px-3 py-2">
-        <div className="ot-type-panel-title text-terminal-accent">F&O Context</div>
-        <div className="ot-type-panel-subtitle text-terminal-muted">Derivatives workspace navigation</div>
+        <div className="ot-type-panel-title text-terminal-accent">{t("F&O Context")}</div>
+        <div className="ot-type-panel-subtitle text-terminal-muted">{t("Derivatives workspace navigation")}</div>
       </div>
       <div className="flex-1 space-y-2 overflow-auto p-2">
         <TerminalPanel
-          title="Active Contract"
-          subtitle="Current routing context"
+          title={t("Active Contract")}
+          subtitle={t("Current routing context")}
           actions={<TerminalBadge variant="accent">{market}</TerminalBadge>}
           bodyClassName="space-y-2"
         >
           <div className="grid grid-cols-2 gap-2 text-[11px]">
             <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-              <div className="text-terminal-muted">Symbol</div>
+              <div className="text-terminal-muted">{t("Symbol")}</div>
               <div className="text-terminal-text">{symbol}</div>
             </div>
             <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-              <div className="text-terminal-muted">Expiry</div>
-              <div className="text-terminal-text">{expiry || "No expiry"}</div>
+              <div className="text-terminal-muted">{t("Expiry")}</div>
+              <div className="text-terminal-text">{expiry || t("No expiry")}</div>
             </div>
           </div>
           <div className="text-[11px] text-terminal-muted">
-            {expiries.length} expiry option{expiries.length === 1 ? "" : "s"} loaded for the current symbol.
+            {expiries.length === 1 ? t("{count} expiry option loaded for the current symbol.", { count: expiries.length }) : t("{count} expiry options loaded for the current symbol.", { count: expiries.length })}
           </div>
         </TerminalPanel>
 
-        <TerminalPanel title="Navigation" subtitle="Match the main app shell" bodyClassName="space-y-1">
+        <TerminalPanel title={t("Navigation")} subtitle={t("Match the main app shell")} bodyClassName="space-y-1">
           <div className="space-y-1">
             <NavLink
               to="/"
               className="block rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text"
             >
-              Home
+              {t("Home")}
             </NavLink>
             <NavLink
               to={`/equity/stocks?ticker=${encodeURIComponent(symbol)}`}
               className="block rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text"
             >
-              Switch to Equity
+              {t("Switch to Equity")}
             </NavLink>
           </div>
         </TerminalPanel>
 
-        <TerminalPanel title="F&O Modules" subtitle="Workspace sections" bodyClassName="space-y-1">
+        <TerminalPanel title={t("F&O Modules")} subtitle={t("Workspace sections")} bodyClassName="space-y-1">
           {LINKS.map((link) => (
             <NavLink
               key={link.to}
@@ -88,13 +90,13 @@ function FnoRightRail({ symbol, expiry, expiries, market }: { symbol: string; ex
                 }`
               }
             >
-              <span>{link.label}</span>
+              <span>{t(link.label)}</span>
               <span>{link.key}</span>
             </NavLink>
           ))}
         </TerminalPanel>
 
-        <TerminalPanel title="Route" subtitle="Current page" bodyClassName="text-[11px] text-terminal-muted">
+        <TerminalPanel title={t("Route")} subtitle={t("Current page")} bodyClassName="text-[11px] text-terminal-muted">
           {location.pathname}
         </TerminalPanel>
       </div>
@@ -107,6 +109,7 @@ export function useFnoContext(): FnoContextValue {
 }
 
 export function FnoLayout() {
+  const t = useT();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [symbol, setSymbol] = useState<string>(() => {
@@ -189,10 +192,10 @@ export function FnoLayout() {
         <div className="sticky top-0 z-20 border-b border-terminal-border bg-terminal-panel px-3 py-2">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             <label className="text-[11px]">
-              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Symbol</span>
+              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">{t("Symbol")}</span>
               <select
                 className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
-                aria-label="Symbol"
+                aria-label={t("Symbol")}
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value.toUpperCase())}
               >
@@ -205,10 +208,10 @@ export function FnoLayout() {
             </label>
 
             <label className="text-[11px]">
-              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Expiry</span>
+              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">{t("Expiry")}</span>
               <select
                 className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
-                aria-label="Expiry"
+                aria-label={t("Expiry")}
                 value={expiry}
                 onChange={(e) => setExpiry(e.target.value)}
               >
@@ -217,19 +220,19 @@ export function FnoLayout() {
                     {item}
                   </option>
                 ))}
-                {!expiries.length ? <option value="">No expiry</option> : null}
+                {!expiries.length ? <option value="">{t("No expiry")}</option> : null}
               </select>
             </label>
 
             <div className="text-[11px]">
-              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Data</span>
+              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">{t("Data")}</span>
               <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs">
-                {expiryQuery.isFetching ? "Refreshing..." : expiryQuery.isError ? "Provider unavailable" : !expiries.length ? "No expiry data" : "Refresh every 60s"}
+                {expiryQuery.isFetching ? t("Refreshing...") : expiryQuery.isError ? t("Provider unavailable") : !expiries.length ? t("No expiry data") : t("Refresh every 60s")}
               </div>
             </div>
 
             <div className="text-[11px]">
-              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Universe</span>
+              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">{t("Universe")}</span>
               <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs">
                 {/* Heatmap & Expiry dashboards always cover the tracked NSE list, whatever symbol is selected. */}
                 {/\/(heatmap|expiry)\/?$/.test(location.pathname) ? "NSE" : market} F&O
@@ -237,7 +240,7 @@ export function FnoLayout() {
             </div>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1">
-            <span className="mr-1 text-[10px] uppercase tracking-wide text-terminal-muted">Popular Indices</span>
+            <span className="mr-1 text-[10px] uppercase tracking-wide text-terminal-muted">{t("Popular Indices")}</span>
             {POPULAR_FNO_INDICES.map((idx) => (
               <button
                 key={idx}

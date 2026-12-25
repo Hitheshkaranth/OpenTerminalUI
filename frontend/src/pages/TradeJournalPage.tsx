@@ -19,6 +19,8 @@ import { TerminalInput } from "../components/terminal/TerminalInput";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { TerminalTabs } from "../components/terminal/TerminalTabs";
 import type { JournalEntry } from "../types";
+import { t as translateNow, useT } from "../i18n";
+import { dateTimeFormat } from "../i18n/format";
 
 const tabs = [
   { id: "journal", label: "Journal" },
@@ -33,8 +35,14 @@ const emotionMeta: Record<string, string> = {
   neutral: "😐",
 };
 
+// "OPEN" alone means market-open in the shared dictionary; use a position-specific key.
+function openPositionLabel(translateFn: (text: string) => string): string {
+  const value = translateFn("OPEN (position)");
+  return value === "OPEN (position)" ? "OPEN" : value;
+}
+
 function formatMoney(value: number | null | undefined): string {
-  if (value == null) return "OPEN";
+  if (value == null) return openPositionLabel(translateNow);
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(value);
 }
 
@@ -45,7 +53,7 @@ function formatPct(value: number | null | undefined): string {
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return "--";
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return dateTimeFormat({ dateStyle: "medium", timeStyle: "short" }, "en-US").format(new Date(value));
 }
 
 function truncate(value: string | null | undefined, max = 120): string {
@@ -76,6 +84,7 @@ function summarizeGroups(entries: JournalEntry[], key: "strategy" | "setup") {
 }
 
 export function TradeJournalPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("journal");
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -234,16 +243,16 @@ export function TradeJournalPage() {
   return (
     <div className="space-y-4 p-4" data-testid="trade-journal-page">
       <TerminalPanel
-        title="Trade Journal"
-        subtitle="Execution review, PnL diagnostics, and behavioral pattern tracking."
-        actions={<TerminalTabs items={tabs} value={activeTab} onChange={setActiveTab} variant="accent" />}
+        title={t("Trade Journal")}
+        subtitle={t("Execution review, PnL diagnostics, and behavioral pattern tracking.")}
+        actions={<TerminalTabs items={tabs.map((tab) => ({ ...tab, label: t(tab.label) }))} value={activeTab} onChange={setActiveTab} variant="accent" />}
       >
         {activeTab === "journal" ? (
           <div className="space-y-4">
             <div className="grid gap-3 md:grid-cols-4">
-              <TerminalInput value={symbolFilter} onChange={(event) => setSymbolFilter(event.target.value)} placeholder="Filter symbol" />
+              <TerminalInput value={symbolFilter} onChange={(event) => setSymbolFilter(event.target.value)} placeholder={t("Filter symbol")} />
               <TerminalInput as="select" value={strategyFilter} onChange={(event) => setStrategyFilter(event.target.value)}>
-                <option value="">All strategies</option>
+                <option value="">{t("All strategies")}</option>
                 {strategies.map((strategy) => (
                   <option key={strategy} value={strategy}>
                     {strategy}
@@ -251,10 +260,10 @@ export function TradeJournalPage() {
                 ))}
               </TerminalInput>
               <TerminalInput as="select" value={emotionFilter} onChange={(event) => setEmotionFilter(event.target.value)}>
-                <option value="">All emotions</option>
+                <option value="">{t("All emotions")}</option>
                 {Object.keys(emotionMeta).map((emotion) => (
                   <option key={emotion} value={emotion}>
-                    {emotion}
+                    {t(emotion)}
                   </option>
                 ))}
               </TerminalInput>
@@ -308,31 +317,31 @@ export function TradeJournalPage() {
 
                       <div className="space-y-2 text-sm text-terminal-muted">
                         <div>
-                          {formatMoney(entry.entry_price)} <span className="text-terminal-text">→</span> {entry.exit_price != null ? formatMoney(entry.exit_price) : "Open"}
+                          {formatMoney(entry.entry_price)} <span className="text-terminal-text">→</span> {entry.exit_price != null ? formatMoney(entry.exit_price) : (t("Open (position)") === "Open (position)" ? "Open" : t("Open (position)"))}
                         </div>
-                        <div>Qty {entry.quantity}</div>
+                        <div>{t("Qty {qty}", { qty: entry.quantity })}</div>
                         <div>
-                          {emotionMeta[entry.emotion || ""] ?? "•"} {entry.emotion || "untracked"}
+                          {emotionMeta[entry.emotion || ""] ?? "•"} {entry.emotion ? t(entry.emotion) : t("untracked")}
                         </div>
-                        <div>{Array.from({ length: entry.rating ?? 0 }).map((_, index) => "★").join("") || "No rating"}</div>
+                        <div>{Array.from({ length: entry.rating ?? 0 }).map((_, index) => "★").join("") || t("No rating")}</div>
                       </div>
 
                       <div className="space-y-1 text-right">
                         <div className={`text-2xl font-semibold ${positive ? "text-terminal-pos" : "text-terminal-neg"}`} data-testid="journal-pnl">
-                          {entry.pnl != null ? `${entry.pnl >= 0 ? "+" : ""}${formatMoney(entry.pnl)}` : "OPEN"}
+                          {entry.pnl != null ? `${entry.pnl >= 0 ? "+" : ""}${formatMoney(entry.pnl)}` : openPositionLabel(t)}
                         </div>
                         <div className={positive ? "text-terminal-pos" : "text-terminal-neg"}>{formatPct(entry.pnl_pct)}</div>
-                        <div className="text-xs text-terminal-muted">{truncate(entry.notes, 68) || "No notes"}</div>
+                        <div className="text-xs text-terminal-muted">{truncate(entry.notes, 68) || t("No notes")}</div>
                       </div>
                     </div>
 
                     {expanded ? (
                       <div className="mt-4 grid gap-3 border-t border-terminal-border pt-4 text-sm text-terminal-muted md:grid-cols-2">
                         <div className="space-y-2">
-                          <div>Setup: <span className="text-terminal-text">{entry.setup || "--"}</span></div>
-                          <div>Fees: <span className="text-terminal-text">{formatMoney(entry.fees)}</span></div>
-                          <div>Exit: <span className="text-terminal-text">{formatDate(entry.exit_date)}</span></div>
-                          <div className="leading-relaxed text-terminal-text">{entry.notes || "No journal notes recorded."}</div>
+                          <div>{t("Setup:")} <span className="text-terminal-text">{entry.setup || "--"}</span></div>
+                          <div>{t("Fees:")} <span className="text-terminal-text">{formatMoney(entry.fees)}</span></div>
+                          <div>{t("Exit:")} <span className="text-terminal-text">{formatDate(entry.exit_date)}</span></div>
+                          <div className="leading-relaxed text-terminal-text">{entry.notes || t("No journal notes recorded.")}</div>
                         </div>
                         <div className="flex items-start justify-end gap-2">
                           <TerminalButton
@@ -345,7 +354,7 @@ export function TradeJournalPage() {
                               setEditingEntry(entry);
                             }}
                           >
-                            Edit
+                            {t("Edit")}
                           </TerminalButton>
                           <TerminalButton
                             type="button"
@@ -357,7 +366,7 @@ export function TradeJournalPage() {
                               void deleteMutation.mutateAsync(entry.id);
                             }}
                           >
-                            Delete
+                            {t("Delete")}
                           </TerminalButton>
                         </div>
                       </div>
@@ -365,7 +374,7 @@ export function TradeJournalPage() {
                   </div>
                 );
               })}
-              {!entries.length ? <div className="rounded-sm border border-dashed border-terminal-border p-6 text-sm text-terminal-muted">No trades match the current filters.</div> : null}
+              {!entries.length ? <div className="rounded-sm border border-dashed border-terminal-border p-6 text-sm text-terminal-muted">{t("No trades match the current filters.")}</div> : null}
             </div>
           </div>
         ) : null}
@@ -384,14 +393,14 @@ export function TradeJournalPage() {
                 { label: "Avg PnL", value: formatMoney(stats?.avg_pnl ?? 0), tone: (stats?.avg_pnl ?? 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg" },
               ].map((card) => (
                 <div key={card.label} className="rounded-sm border border-terminal-border bg-terminal-bg/60 p-3">
-                  <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{card.label}</div>
+                  <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t(card.label)}</div>
                   <div className={`mt-2 text-2xl font-semibold ${card.tone}`}>{card.value}</div>
                 </div>
               ))}
             </div>
 
             <div className="grid gap-4 xl:grid-cols-2">
-              <TerminalPanel title="Equity Curve" bodyClassName="h-[320px]" className="bg-terminal-bg/30">
+              <TerminalPanel title={t("Equity Curve")} bodyClassName="h-[320px]" className="bg-terminal-bg/30">
                 <div className="h-full" data-testid="journal-equity-curve">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={equityCurveQuery.data ?? []}>
@@ -400,7 +409,7 @@ export function TradeJournalPage() {
                       <YAxis stroke="#7f8ea3" tick={{ fontSize: 11 }} />
                       <Tooltip
                         contentStyle={{ background: "#0b1220", border: "1px solid rgba(148,163,184,0.2)" }}
-                        formatter={(value: number | string | undefined) => [formatMoney(value == null ? null : Number(value)), "Cumulative PnL"]}
+                        formatter={(value: number | string | undefined) => [formatMoney(value == null ? null : Number(value)), t("Cumulative PnL")]}
                       />
                       <Line type="monotone" dataKey="cumulative_pnl" stroke={(stats?.total_pnl ?? 0) >= 0 ? "#22c55e" : "#ef4444"} strokeWidth={2.5} dot={false} />
                     </LineChart>
@@ -408,7 +417,7 @@ export function TradeJournalPage() {
                 </div>
               </TerminalPanel>
 
-              <TerminalPanel title="Calendar Heatmap" bodyClassName="space-y-3" className="bg-terminal-bg/30">
+              <TerminalPanel title={t("Calendar Heatmap")} bodyClassName="space-y-3" className="bg-terminal-bg/30">
                 <div className="grid grid-cols-7 gap-2">
                   {calendarHeatmap.map((day) => {
                     const intensity = Math.min(1, Math.abs(day.pnl) / 1000);
@@ -430,7 +439,7 @@ export function TradeJournalPage() {
             </div>
 
             <div className="grid gap-4 xl:grid-cols-2">
-              <TerminalPanel title="Performance by Strategy" bodyClassName="h-[300px]" className="bg-terminal-bg/30">
+              <TerminalPanel title={t("Performance by Strategy")} bodyClassName="h-[300px]" className="bg-terminal-bg/30">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats?.by_strategy ?? []} layout="vertical" margin={{ top: 8, right: 12, left: 12, bottom: 8 }}>
                     <CartesianGrid stroke="rgba(148,163,184,0.15)" horizontal={false} />
@@ -442,7 +451,7 @@ export function TradeJournalPage() {
                 </ResponsiveContainer>
               </TerminalPanel>
 
-              <TerminalPanel title="Performance by Day" bodyClassName="h-[300px]" className="bg-terminal-bg/30">
+              <TerminalPanel title={t("Performance by Day")} bodyClassName="h-[300px]" className="bg-terminal-bg/30">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats?.by_day_of_week ?? []}>
                     <CartesianGrid stroke="rgba(148,163,184,0.15)" vertical={false} />
@@ -459,48 +468,48 @@ export function TradeJournalPage() {
 
         {activeTab === "tags" ? (
           <div className="grid gap-4 xl:grid-cols-[1fr_1fr_1.2fr]">
-            <TerminalPanel title="Strategies" className="bg-terminal-bg/30">
+            <TerminalPanel title={t("Strategies")} className="bg-terminal-bg/30">
               <div className="space-y-2">
                 {strategyRows.map((row) => (
                   <div key={row.name} className="rounded-sm border border-terminal-border bg-terminal-bg/40 p-3">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-medium text-terminal-text">{row.name}</div>
-                      <div className="text-xs text-terminal-muted">{row.count} trades</div>
+                      <div className="text-xs text-terminal-muted">{t("{count} trades", { count: row.count })}</div>
                     </div>
-                    <div className="mt-1 text-xs text-terminal-muted">Win rate {row.winRate.toFixed(1)}%</div>
+                    <div className="mt-1 text-xs text-terminal-muted">{t("Win rate {rate}%", { rate: row.winRate.toFixed(1) })}</div>
                   </div>
                 ))}
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Setups" className="bg-terminal-bg/30">
+            <TerminalPanel title={t("Setups")} className="bg-terminal-bg/30">
               <div className="space-y-2">
                 {setupRows.map((row) => (
                   <div key={row.name} className="rounded-sm border border-terminal-border bg-terminal-bg/40 p-3">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-medium text-terminal-text">{row.name}</div>
-                      <div className="text-xs text-terminal-muted">{row.count} trades</div>
+                      <div className="text-xs text-terminal-muted">{t("{count} trades", { count: row.count })}</div>
                     </div>
-                    <div className="mt-1 text-xs text-terminal-muted">Win rate {row.winRate.toFixed(1)}%</div>
+                    <div className="mt-1 text-xs text-terminal-muted">{t("Win rate {rate}%", { rate: row.winRate.toFixed(1) })}</div>
                   </div>
                 ))}
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Free-Form Tags" className="bg-terminal-bg/30">
+            <TerminalPanel title={t("Free-Form Tags")} className="bg-terminal-bg/30">
               <div className="space-y-4">
                 <div className="grid gap-2 md:grid-cols-[1fr_1fr_auto]">
                   <TerminalInput as="select" value={tagTargetId} onChange={(event) => setTagTargetId(event.target.value)}>
-                    <option value="">Select trade</option>
+                    <option value="">{t("Select trade")}</option>
                     {entries.map((entry) => (
                       <option key={entry.id} value={entry.id}>
                         {entry.symbol} · {formatDate(entry.entry_date)}
                       </option>
                     ))}
                   </TerminalInput>
-                  <TerminalInput value={newTag} onChange={(event) => setNewTag(event.target.value)} placeholder="Add tag to selected trade" />
+                  <TerminalInput value={newTag} onChange={(event) => setNewTag(event.target.value)} placeholder={t("Add tag to selected trade")} />
                   <TerminalButton type="button" variant="accent" onClick={() => void handleAddTag()}>
-                    Add
+                    {t("Add")}
                   </TerminalButton>
                 </div>
 
@@ -510,26 +519,26 @@ export function TradeJournalPage() {
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <div className="text-sm font-medium text-terminal-text">#{row.tag}</div>
-                          <div className="text-xs text-terminal-muted">{row.count} tagged trades</div>
+                          <div className="text-xs text-terminal-muted">{t("{count} tagged trades", { count: row.count })}</div>
                         </div>
                         <div className="flex items-center gap-2">
                           <TerminalInput
                             size="sm"
                             value={tagRenameDraft[row.tag] ?? ""}
                             onChange={(event) => setTagRenameDraft((current) => ({ ...current, [row.tag]: event.target.value }))}
-                            placeholder="Rename"
+                            placeholder={t("Rename")}
                           />
                           <TerminalButton type="button" size="sm" variant="ghost" onClick={() => void handleRenameTag(row.tag)}>
-                            Save
+                            {t("Save")}
                           </TerminalButton>
                           <TerminalButton type="button" size="sm" variant="danger" onClick={() => void handleDeleteTag(row.tag)}>
-                            Delete
+                            {t("Delete")}
                           </TerminalButton>
                         </div>
                       </div>
                     </div>
                   ))}
-                  {!tagSummary.length ? <div className="text-sm text-terminal-muted">No tags available yet.</div> : null}
+                  {!tagSummary.length ? <div className="text-sm text-terminal-muted">{t("No tags available yet.")}</div> : null}
                 </div>
               </div>
             </TerminalPanel>
@@ -547,7 +556,7 @@ export function TradeJournalPage() {
           onClick={() => setIsCreateOpen(true)}
           data-testid="add-trade-button"
         >
-          Add Trade
+          {t("Add Trade")}
         </TerminalButton>
       </div>
 

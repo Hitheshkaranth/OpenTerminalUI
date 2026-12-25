@@ -157,3 +157,13 @@ label {
     font-size: 10px !important;
   }
 }
+
+/* Chinese UI: CJK text may break between any two characters, which squeezes short
+   button and tab labels into one character per line. Keep those labels whole. */
+html[lang="zh-CN"] button,
+html[lang="zh-CN"] [role="tab"],
+html[lang="zh-CN"] [role="button"],
+html[lang="zh-CN"] label,
+html[lang="zh-CN"] th {
+  word-break: keep-all;
+}

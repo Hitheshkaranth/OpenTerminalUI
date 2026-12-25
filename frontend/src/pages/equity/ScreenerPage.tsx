@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { useWorkspaceContextStore } from "../../agent/workspaceContextStore";
+import { useT } from "../../i18n";
 import { MobileSidebar } from "../../components/layout/MobileSidebar";
 import { TerminalBadge } from "../../components/terminal/TerminalBadge";
 import { TerminalButton } from "../../components/terminal/TerminalButton";
@@ -42,6 +43,7 @@ import { SavedScreens } from "./screener/SavedScreens";
 import { ScreenerProvider, useScreenerContext } from "./screener/ScreenerContext";
 import { StatusBar } from "./screener/StatusBar";
 import { MultiMarketScanPanel } from "./screener/MultiMarketScanPanel";
+import { translateClause } from "./screener/FilterChips";
 import { ScreenVizLoader } from "./screener/viz/ScreenVizLoader";
 import type { ScreenerTab, ScreenerView } from "./screener/ScreenerContext";
 
@@ -78,6 +80,7 @@ function splitFilters(query: string) {
 }
 
 function ScreenerWorkspace() {
+  const t = useT();
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -125,7 +128,7 @@ function ScreenerWorkspace() {
 
   const activePreset = presets.find((preset) => preset.id === selectedPresetId) ?? null;
   const activeSavedScreen = savedScreens.find((screen) => screen.id === activeSavedScreenId) ?? null;
-  const activeLabel = activeSavedScreen?.name ?? activePreset?.name ?? "Custom query";
+  const activeLabel = activeSavedScreen?.name ?? (activePreset?.name ? t(activePreset.name) : t("Custom query"));
   const filters = useMemo(() => splitFilters(query), [query]);
   const resultCount = result?.total_results ?? result?.results.length ?? 0;
   const executionMs = result?.execution_time_ms;
@@ -175,7 +178,7 @@ function ScreenerWorkspace() {
         type="button"
         className="fixed left-3 top-20 z-30 rounded-sm border border-terminal-border bg-terminal-panel p-2 text-terminal-muted shadow-lg transition-colors hover:text-terminal-text md:hidden"
         onClick={() => setSidebarOpen(true)}
-        aria-label="Open navigation menu"
+        aria-label={t("Open navigation menu")}
       >
         <Menu className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -183,14 +186,14 @@ function ScreenerWorkspace() {
       <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-4">
         <section className="rounded-md border border-terminal-border/70 bg-terminal-panel p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="font-sans text-xl font-semibold text-terminal-text">Equity screener</h1>
-            <p className="text-sm text-terminal-muted">{resultCount.toLocaleString("en-IN")} matches · {activeLabel} · {universe}{typeof executionMs === "number" ? ` · ${Math.round(executionMs)} ms` : ""}</p>
+            <h1 className="font-sans text-xl font-semibold text-terminal-text">{t("Equity screener")}</h1>
+            <p className="text-sm text-terminal-muted">{t("{count} matches", { count: resultCount.toLocaleString("en-IN") })} · {activeLabel} · {universe}{typeof executionMs === "number" ? ` · ${Math.round(executionMs)} ms` : ""}</p>
           </div>
 
           <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
             <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
               <label className="block">
-                <span className="mb-1 block font-sans text-xs text-terminal-muted">Search screens</span>
+                <span className="mb-1 block font-sans text-xs text-terminal-muted">{t("Search screens")}</span>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-terminal-muted" aria-hidden="true" />
                   <TerminalInput
@@ -198,12 +201,12 @@ function ScreenerWorkspace() {
                     onChange={(event) => setSearchTerm(event.target.value)}
                     className="pl-9"
                     tone="ui"
-                    placeholder="Quality, value, momentum, dividend..."
+                    placeholder={t("Quality, value, momentum, dividend...")}
                   />
                 </div>
               </label>
               <label className="block">
-                <span className="mb-1 block font-sans text-xs text-terminal-muted">Universe</span>
+                <span className="mb-1 block font-sans text-xs text-terminal-muted">{t("Universe")}</span>
                 <TerminalInput as="select" value={universe} onChange={(event) => setUniverse(event.target.value)} tone="ui">
                   {universes.length > 0 ? (
                     universes.map((item) => (
@@ -229,7 +232,7 @@ function ScreenerWorkspace() {
                 })}
               />
               <TerminalButton variant="accent" size="lg" loading={loading} onClick={runActive} leftIcon={<Play className="h-4 w-4" />}>
-                Run screen
+                {t("Run screen")}
               </TerminalButton>
             </div>
           </div>
@@ -246,10 +249,10 @@ function ScreenerWorkspace() {
                     : "border-terminal-border bg-terminal-bg/60 text-terminal-muted hover:border-terminal-border-hover hover:text-terminal-text",
                 ].join(" ")}
                 onClick={() => runPreset(preset.id)}
-                title={preset.description}
+                title={preset.description ? t(preset.description) : preset.description}
               >
-                <div className="font-sans text-sm font-semibold normal-case tracking-normal">{preset.name}</div>
-                <div className="mt-1 font-sans text-[11px] text-terminal-muted">{categoryLabels[preset.category] ?? preset.category ?? "Screen"}</div>
+                <div className="font-sans text-sm font-semibold normal-case tracking-normal">{t(preset.name)}</div>
+                <div className="mt-1 font-sans text-[11px] text-terminal-muted">{categoryLabels[preset.category] ? t(categoryLabels[preset.category]) : preset.category ?? t("Screen")}</div>
               </button>
             ))}
           </div>
@@ -258,7 +261,7 @@ function ScreenerWorkspace() {
         <section className={`grid gap-4 ${selectedRow ? "xl:grid-cols-[minmax(0,1fr)_360px]" : "xl:grid-cols-1"}`}>
           <div className="min-w-0 space-y-4">
             <TerminalPanel
-              title="Screen Setup"
+              title={t("Screen Setup")}
               subtitle={activeLabel}
               actions={
                 <div className="flex flex-wrap gap-1">
@@ -266,7 +269,7 @@ function ScreenerWorkspace() {
                     const Icon = item.icon;
                     return (
                       <TerminalButton key={item.id} size="sm" variant={tab === item.id ? "accent" : "ghost"} onClick={() => setTab(item.id)} leftIcon={<Icon className="h-3.5 w-3.5" />}>
-                        {item.label}
+                        {t(item.label)}
                       </TerminalButton>
                     );
                   })}
@@ -277,33 +280,33 @@ function ScreenerWorkspace() {
                 <div className="min-w-0">
                   <div className="mb-2 flex items-center gap-2 font-sans text-xs text-terminal-muted">
                     <Filter className="h-4 w-4" aria-hidden="true" />
-                    <span>{filters.length} active filters</span>
+                    <span>{t("{count} active filters", { count: filters.length })}</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {filters.slice(0, 6).map((chip, idx) => (
                       <span key={`${chip}-${idx}`} className="rounded-full border border-terminal-border bg-terminal-bg px-2.5 py-1 font-sans text-[11px] text-terminal-text">
-                        {chip}
+                        {translateClause(chip, t)}
                       </span>
                     ))}
-                    {filters.length > 6 ? <span className="rounded-full border border-terminal-border px-2.5 py-1 font-sans text-[11px] text-terminal-muted">+{filters.length - 6} more</span> : null}
+                    {filters.length > 6 ? <span className="rounded-full border border-terminal-border px-2.5 py-1 font-sans text-[11px] text-terminal-muted">{t("+{count} more", { count: filters.length - 6 })}</span> : null}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <TerminalButton size="sm" variant={queryOpen ? "accent" : "default"} onClick={() => setQueryOpen((open) => !open)} rightIcon={<ChevronDown className="h-3.5 w-3.5" />}>
-                    Edit rules
+                    {t("Edit rules")}
                   </TerminalButton>
                   <TerminalButton size="sm" variant={scanOpen ? "accent" : "default"} onClick={() => setScanOpen((open) => !open)} rightIcon={<ChevronDown className="h-3.5 w-3.5" />}>
-                    Multi-market
+                    {t("Multi-market")}
                   </TerminalButton>
                   <TerminalButton size="sm" variant={aiOpen ? "accent" : "default"} onClick={() => setAiOpen((open) => !open)} rightIcon={<ChevronDown className="h-3.5 w-3.5" />}>
-                    AI brief
+                    {t("AI brief")}
                   </TerminalButton>
                 </div>
               </div>
             </TerminalPanel>
 
-            {error ? <div className="rounded-md border border-terminal-neg bg-terminal-neg/10 p-3 font-sans text-sm text-terminal-neg">{error}</div> : null}
-            {loading ? <div className="rounded-md border border-terminal-border bg-terminal-bg/80 p-3 font-sans text-sm text-terminal-muted">Running screen and ranking results...</div> : null}
+            {error ? <div className="rounded-md border border-terminal-neg bg-terminal-neg/10 p-3 font-sans text-sm text-terminal-neg">{t(error)}</div> : null}
+            {loading ? <div className="rounded-md border border-terminal-border bg-terminal-bg/80 p-3 font-sans text-sm text-terminal-muted">{t("Running screen and ranking results...")}</div> : null}
 
             {queryOpen ? (
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -328,22 +331,22 @@ function ScreenerWorkspace() {
 
             {aiOpen && tab !== "saved" && tab !== "public" && result && result.results.length > 0 ? (
               <AiInsightCard
-                title="AI Screener Analysis"
-                description={`Assessment of the top ${Math.min(result.results.length, 10)} results in this screen`}
+                title={t("AI Screener Analysis")}
+                description={t("Assessment of the top {count} results in this screen", { count: Math.min(result.results.length, 10) })}
                 fetcher={() => fetchCollectionBriefing(result.results.slice(0, 10).map((i: any) => String(i.ticker || i.symbol || "")), "screen results")}
               />
             ) : null}
 
             <TerminalPanel
-              title="Results"
-              subtitle={result ? `${resultCount.toLocaleString("en-IN")} matches` : "Run a screen to populate ranked stocks"}
+              title={t("Results")}
+              subtitle={result ? t("{count} matches", { count: resultCount.toLocaleString("en-IN") }) : t("Run a screen to populate ranked stocks")}
               actions={
                 <div className="flex flex-wrap gap-1">
                   {viewItems.map((item) => {
                     const Icon = item.icon;
                     return (
                       <TerminalButton key={item.id} size="sm" variant={view === item.id ? "accent" : "ghost"} onClick={() => setView(item.id)} leftIcon={<Icon className="h-3.5 w-3.5" />}>
-                        {item.label}
+                        {t(item.label)}
                       </TerminalButton>
                     );
                   })}
@@ -374,9 +377,9 @@ function ScreenerWorkspace() {
         <div className="fixed bottom-16 left-0 right-0 z-20 border-t border-terminal-border bg-terminal-panel/95 px-3 py-2 backdrop-blur md:hidden">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 text-xs text-terminal-muted">
-              Selected:{" "}
+              {t("Selected:")}{" "}
               <span className="truncate text-terminal-text">
-                {String(selectedRow.company || selectedRow.ticker || "Company")}
+                {String(selectedRow.company || selectedRow.ticker || t("Company"))}
               </span>
             </div>
             <TerminalButton
@@ -384,7 +387,7 @@ function ScreenerWorkspace() {
               className="min-h-9 px-3 py-1 text-[10px]"
               onClick={() => setMobileDetailOpen((open) => !open)}
             >
-              {mobileDetailOpen ? "Hide Details" : "Open Details"}
+              {mobileDetailOpen ? t("Hide Details") : t("Open Details")}
             </TerminalButton>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, CircleDot } from "lucide-react";
+import { Bell, CircleDot, Languages } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { useMarketStatus } from "../../hooks/useStocks";
@@ -7,6 +7,7 @@ import { useAlertsStore } from "../../store/alertsStore";
 import { useQuotesStore } from "../../realtime/useQuotesStream";
 import { useProvidersStatus } from "../../api/providers";
 import { useAgentStore } from "../../agent/agentStore";
+import { LANGUAGE_OPTIONS, useLanguageStore, useT, type Language } from "../../i18n";
 
 function formatZone(now: Date, timeZone: string) {
   return now.toLocaleTimeString([], {
@@ -41,6 +42,9 @@ function Dot({ tone }: { tone: "green" | "yellow" | "red" | "gray" }) {
 }
 
 export function MarketStatusBar(_props: { tickerOverride?: string | null } = {}) {
+  const t = useT();
+  const language = useLanguageStore((state) => state.language);
+  const setLanguage = useLanguageStore((state) => state.setLanguage);
   const agentOpen = useAgentStore((st) => st.open);
   const toggleAgent = useAgentStore((st) => st.toggleOpen);
   const { data: marketStatus } = useMarketStatus();
@@ -90,7 +94,7 @@ export function MarketStatusBar(_props: { tickerOverride?: string | null } = {})
   const connectionTone =
     connectionState === "connected" ? "green" : connectionState === "connecting" ? "yellow" : "red";
   const connText =
-    connectionState === "connected" ? "WS: CONNECTED" : connectionState === "connecting" ? "WS: DEGRADED" : "WS: OFF";
+    t(connectionState === "connected" ? "WS: CONNECTED" : connectionState === "connecting" ? "WS: DEGRADED" : "WS: OFF");
 
   const visibleProviders = providersData?.providers
     .filter((p) => p.configured || ["yahoo", "nse"].includes(p.id))
@@ -108,38 +112,54 @@ export function MarketStatusBar(_props: { tickerOverride?: string | null } = {})
         <div className="inline-flex min-w-0 items-center justify-center gap-3 overflow-hidden whitespace-nowrap ot-type-status">
           <span className="inline-flex items-center gap-1">
             <Dot tone={nseOpen === "OPEN" ? "green" : "gray"} />
-            <span>NSE: {nseOpen}</span>
+            <span>NSE: {t(nseOpen)}</span>
           </span>
           <span className="inline-flex items-center gap-1">
             <Dot tone={nyseOpen === "OPEN" ? "green" : "gray"} />
-            <span>NYSE: {nyseOpen}</span>
+            <span>NYSE: {t(nyseOpen)}</span>
           </span>
-          {marketPayload.nextOpenTime ? <span className="text-terminal-muted">NEXT OPEN {String(marketPayload.nextOpenTime)}</span> : null}
+          {marketPayload.nextOpenTime ? <span className="text-terminal-muted">{t("NEXT OPEN")} {String(marketPayload.nextOpenTime)}</span> : null}
           {/* Desktop home of the agent launcher: as a floating button it covered page controls and this bar. */}
           {!agentOpen ? (
             <button
               type="button"
               onClick={toggleAgent}
-              aria-label="Open agent console (Ctrl+J)"
+              aria-label={t("Open agent console (Ctrl+J)")}
               className="hidden items-center gap-1 rounded-sm border border-terminal-accent/60 px-1.5 leading-4 text-terminal-accent transition-colors hover:bg-terminal-accent/15 md:inline-flex"
             >
-              AGENT <span className="opacity-60">⌃J</span>
+              {t("AGENT")} <span className="opacity-60">⌃J</span>
             </button>
           ) : null}
         </div>
 
         <div className="inline-flex items-center gap-3 ot-type-data whitespace-nowrap">
+          <label className="inline-flex items-center gap-1" title={t("Switch language")}>
+            <Languages className="h-3.5 w-3.5 text-terminal-text" aria-hidden="true" />
+            <select
+              aria-label="Language / 语言"
+              data-testid="footer-language"
+              className="cursor-pointer border-0 bg-transparent p-0 text-[11px] text-terminal-accent outline-none"
+              value={language}
+              onChange={(event) => setLanguage(event.target.value as Language)}
+            >
+              {LANGUAGE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value} className="bg-terminal-panel text-terminal-text">
+                  {option.value === "zh" ? "中文" : "EN"}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             onClick={() => navigate("/equity/settings?section=providers")}
-            title="Data providers — open Settings"
-            aria-label="Data providers — open Settings"
+            title={t("Data providers — open Settings")}
+            aria-label={t("Data providers — open Settings")}
             className="inline-flex items-center gap-1"
           >
             {providersLoading || providersError || !providersData ? (
               <>
                 <Dot tone="gray" />
-                <span>PROVIDERS</span>
+                <span>{t("PROVIDERS")}</span>
               </>
             ) : (
               <>
@@ -163,9 +183,9 @@ export function MarketStatusBar(_props: { tickerOverride?: string | null } = {})
             <Bell className="h-3.5 w-3.5" />
             <span>{unreadAlerts}</span>
           </span>
-          <span>CPU~{perfStats.cpuHint}%</span>
-          <span>
-            MEM {perfStats.heapMb == null ? "NA" : `${perfStats.heapMb}MB${perfStats.heapPct == null ? "" : ` (${perfStats.heapPct}%)`}`}
+          <span className="hidden min-[1400px]:inline">{t("CPU")}~{perfStats.cpuHint}%</span>
+          <span className="hidden min-[1400px]:inline">
+            {t("MEM")} {perfStats.heapMb == null ? "NA" : `${perfStats.heapMb}MB${perfStats.heapPct == null ? "" : ` (${perfStats.heapPct}%)`}`}
           </span>
         </div>
       </div>

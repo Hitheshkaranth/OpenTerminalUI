@@ -3,6 +3,7 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 
 import { addMutualFundHolding, fetchMutualFundDetails } from "../../api/client";
 import type { MutualFund } from "../../types";
+import { useT } from "../../i18n";
 
 type Props = {
   fund: MutualFund | null;
@@ -22,6 +23,7 @@ const PERIOD_DAYS: Record<Period, number | null> = {
 };
 
 export function MutualFundDetail({ fund, onAdded }: Props) {
+  const t = useT();
   const [period, setPeriod] = useState<Period>("1Y");
   const [loading, setLoading] = useState(false);
   const [details, setDetails] = useState<Awaited<ReturnType<typeof fetchMutualFundDetails>> | null>(null);
@@ -61,7 +63,7 @@ export function MutualFundDetail({ fund, onAdded }: Props) {
   }, [details?.nav_history?.nav_history, period]);
 
   if (!fund) {
-    return <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">Select a fund to view details.</div>;
+    return <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">{t("Select a fund to view details.")}</div>;
   }
 
   const perf = details?.performance;
@@ -97,7 +99,7 @@ export function MutualFundDetail({ fund, onAdded }: Props) {
           <div className="text-[11px] text-terminal-muted">{fund.fund_house} | {fund.scheme_sub_category || fund.scheme_category}</div>
         </div>
         <button className="rounded border border-terminal-accent px-2 py-1 text-xs text-terminal-accent" onClick={() => void addToPortfolio()}>
-          Add to Portfolio
+          {t("Add to Portfolio")}
         </button>
       </div>
       <div className="flex flex-wrap gap-1">
@@ -113,14 +115,14 @@ export function MutualFundDetail({ fund, onAdded }: Props) {
       </div>
       <div className="h-56">
         {loading ? (
-          <div className="text-xs text-terminal-muted">Loading NAV chart...</div>
+          <div className="text-xs text-terminal-muted">{t("Loading NAV chart...")}</div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData}>
               <XAxis dataKey="date" tick={{ fontSize: 10 }} />
               <YAxis domain={["auto", "auto"]} tick={{ fontSize: 10 }} />
               <Tooltip />
-              <Line type="monotone" dataKey="nav" stroke="#ff9f1a" dot={false} strokeWidth={1.8} />
+              <Line type="monotone" dataKey="nav" name={t("nav")} stroke="#ff9f1a" dot={false} strokeWidth={1.8} />
             </LineChart>
           </ResponsiveContainer>
         )}
@@ -149,11 +151,11 @@ export function MutualFundDetail({ fund, onAdded }: Props) {
       </table>
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div>
-          <label className="mb-1 block text-terminal-muted">Units</label>
+          <label className="mb-1 block text-terminal-muted">{t("Units")}</label>
           <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={units} onChange={(e) => setUnits(e.target.value)} />
         </div>
         <div>
-          <label className="mb-1 block text-terminal-muted">Amount (optional)</label>
+          <label className="mb-1 block text-terminal-muted">{t("Amount (optional)")}</label>
           <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
       </div>

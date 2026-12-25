@@ -13,6 +13,7 @@ import { useSettingsStore } from "../../store/settingsStore";
 import { TerminalBadge } from "../../components/terminal/TerminalBadge";
 import { useFnoContext } from "../FnoLayout";
 import { fetchChainSummary } from "../api/fnoApi";
+import { useT } from "../../i18n";
 
 const TF_TO_INTERVAL_RANGE: Record<ChartTimeframe, { interval: string; range: string }> = {
   "1m": { interval: "1m", range: "5d" },
@@ -28,6 +29,7 @@ const TF_TO_INTERVAL_RANGE: Record<ChartTimeframe, { interval: string; range: st
 };
 
 export function FuturesPage() {
+  const t = useT();
   const { symbol, expiry, market, setSymbol } = useFnoContext();
   const { formatDisplayMoney } = useDisplayCurrency();
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
@@ -65,7 +67,7 @@ export function FuturesPage() {
 
   return (
     <div className="space-y-3">
-      <div className="px-1"><h1 className="text-lg font-semibold text-terminal-text">Futures desk · {symbol}</h1><p className="mt-1 text-xs text-terminal-muted">The chart shows underlying price history, not a selected futures contract. Contract quotes are listed separately.</p></div>
+      <div className="px-1"><h1 className="text-lg font-semibold text-terminal-text">{t("Futures desk")} · {symbol}</h1><p className="mt-1 text-xs text-terminal-muted">{t("The chart shows underlying price history, not a selected futures contract. Contract quotes are listed separately.")}</p></div>
       <SharedChartToolbar
         symbol={symbol}
         ltp={latest?.ltp ?? null}
@@ -82,11 +84,11 @@ export function FuturesPage() {
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_240px]">
         <div className="h-[460px] rounded border border-terminal-border bg-terminal-panel p-1">
           {isLoading ? (
-            <div className="flex h-full items-center justify-center text-xs text-terminal-muted">Loading underlying chart...</div>
+            <div className="flex h-full items-center justify-center text-xs text-terminal-muted">{t("Loading underlying chart...")}</div>
           ) : isError ? (
-            <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 text-xs text-terminal-muted"><p>Underlying history is unavailable for {symbol}.</p><button type="button" onClick={() => void refetch()} className="rounded border border-terminal-border px-3 py-2">Retry underlying history</button></div>
+            <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 text-xs text-terminal-muted"><p>{t("Underlying history is unavailable for {symbol}.", { symbol })}</p><button type="button" onClick={() => void refetch()} className="rounded border border-terminal-border px-3 py-2">{t("Retry underlying history")}</button></div>
           ) : chartBars.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-xs text-terminal-neg">No valid chart bars for {symbol}</div>
+            <div className="flex h-full items-center justify-center text-xs text-terminal-neg">{t("No valid chart bars for {symbol}", { symbol })}</div>
           ) : (
             <ChartEngine
               symbol={historySymbol}
@@ -105,7 +107,7 @@ export function FuturesPage() {
         </div>
         <div className="space-y-3">
           <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs">
-            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Underlying price</div>
+            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Underlying price")}</div>
             <div className="mt-1 text-lg font-semibold text-terminal-accent">
               {latest ? formatDisplayMoney(latest.ltp) : "-"}
             </div>
@@ -113,12 +115,12 @@ export function FuturesPage() {
               {latest ? `${latest.change_pct >= 0 ? "+" : ""}${latest.change_pct.toFixed(2)}%` : "-"}
             </div>
             <div className="mt-2 flex items-center gap-2">
-              <TerminalBadge variant="neutral">{tick ? "Tick received" : "Historical close"}</TerminalBadge>
+              <TerminalBadge variant="neutral">{tick ? t("Tick received") : t("Historical close")}</TerminalBadge>
               <button
                 className={`rounded border px-2 py-0.5 text-[11px] ${showVolume ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
                 onClick={() => setShowVolume((v) => !v)}
               >
-                VOLUME
+                {t("VOLUME")}
               </button>
             </div>
           </div>
@@ -126,31 +128,31 @@ export function FuturesPage() {
         </div>
       </div>
 
-      {market === "US" ? <p className="p-3 text-xs text-terminal-muted">The NFO futures chain supports Indian underlyings. US equity price history above is not a US futures contract.</p> : <FuturesPanel underlying={symbol} onUnderlyingChange={setSymbol} showUnderlyingChart={false} />}
+      {market === "US" ? <p className="p-3 text-xs text-terminal-muted">{t("The NFO futures chain supports Indian underlyings. US equity price history above is not a US futures contract.")}</p> : <FuturesPanel underlying={symbol} onUnderlyingChange={setSymbol} showUnderlyingChart={false} />}
       {showIndicators && <IndicatorPanel symbol={symbol} activeIndicators={activeIndicators} onChange={setActiveIndicators} templateScope="fno" />}
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">F&O Markers</div>
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">{t("F&O Markers")}</div>
         <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-5">
           <div>
-            <div className="text-[10px] uppercase text-terminal-muted">ATM</div>
+            <div className="text-[10px] uppercase text-terminal-muted">{t("ATM")}</div>
             <div>{typeof summaryQuery.data?.atm_strike === "number" ? formatDisplayMoney(summaryQuery.data.atm_strike) : "-"}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase text-terminal-muted">PCR</div>
+            <div className="text-[10px] uppercase text-terminal-muted">{t("PCR")}</div>
             <div>{typeof summaryQuery.data?.pcr?.pcr_oi === "number" ? summaryQuery.data.pcr.pcr_oi.toFixed(2) : "-"}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase text-terminal-muted">Max Pain</div>
+            <div className="text-[10px] uppercase text-terminal-muted">{t("Max Pain")}</div>
             <div>{typeof summaryQuery.data?.max_pain === "number" ? formatDisplayMoney(summaryQuery.data.max_pain) : "-"}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase text-terminal-muted">Support</div>
+            <div className="text-[10px] uppercase text-terminal-muted">{t("Support")}</div>
             <div>
               {summaryQuery.data?.support_resistance?.support?.slice(0, 2).map((v) => formatDisplayMoney(v)).join(", ") || "-"}
             </div>
           </div>
           <div>
-            <div className="text-[10px] uppercase text-terminal-muted">Resistance</div>
+            <div className="text-[10px] uppercase text-terminal-muted">{t("Resistance")}</div>
             <div>
               {summaryQuery.data?.support_resistance?.resistance?.slice(0, 2).map((v) => formatDisplayMoney(v)).join(", ") || "-"}
             </div>

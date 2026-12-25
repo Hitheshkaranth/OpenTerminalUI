@@ -14,6 +14,7 @@ import {
   type Market,
 } from "../api/ideasThemes";
 import { fetchIntelligenceTimeline, type IntelligenceTimelineItem } from "../api/intelligence";
+import { useT } from "../i18n";
 
 const LIMIT = 40;
 
@@ -54,6 +55,7 @@ function sortItems(items: IntelligenceTimelineItem[]): IntelligenceTimelineItem[
 }
 
 export function IntelligenceTimelinePage() {
+  const t = useT();
   const navigate = useNavigate();
   const selectedMarket = useSettingsStore((state) => state.selectedMarket);
   const storeTicker = useStockStore((state) => state.ticker);
@@ -107,23 +109,22 @@ export function IntelligenceTimelinePage() {
       <div className="mb-3 rounded-sm border border-terminal-border bg-terminal-panel/80 p-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="ot-type-panel-title uppercase tracking-[0.16em] text-terminal-accent">Intelligence</p>
-            <h1 className="mt-1 text-xl font-semibold uppercase tracking-[0.12em] text-terminal-text">Unified Timeline</h1>
+            <p className="ot-type-panel-title uppercase tracking-[0.16em] text-terminal-accent">{t("Intelligence")}</p>
+            <h1 className="mt-1 text-xl font-semibold uppercase tracking-[0.12em] text-terminal-text">{t("Unified Timeline")}</h1>
             <p className="mt-1 max-w-3xl text-sm text-terminal-muted">
-              Market-aware US and India feed for news, alerts, corporate events, insider flow, earnings, model signals, ideas,
-              and validated runs.
+              {t("Market-aware US and India feed for news, alerts, corporate events, insider flow, earnings, model signals, ideas, and validated runs.")}
             </p>
           </div>
           <form className="grid gap-2 sm:grid-cols-[minmax(12rem,1fr)_auto_auto]" onSubmit={onSubmit}>
-            <TerminalInput value={draft} onChange={(event) => setDraft(event.target.value.toUpperCase())} placeholder="Ticker" />
-            <TerminalButton type="submit" variant="accent">Load</TerminalButton>
-            <TerminalButton type="button" onClick={() => navigate("/equity/alerts")}>Add Alert</TerminalButton>
+            <TerminalInput value={draft} onChange={(event) => setDraft(event.target.value.toUpperCase())} placeholder={t("Ticker")} />
+            <TerminalButton type="submit" variant="accent">{t("Load")}</TerminalButton>
+            <TerminalButton type="button" onClick={() => navigate("/equity/alerts")}>{t("Add Alert")}</TerminalButton>
           </form>
         </div>
       </div>
 
       <div className="mb-2 flex items-center gap-2 text-[11px] text-terminal-muted">
-        {loading ? <span>Freshening…</span> : <span>Live · {market} desk · {symbol || "—"}</span>}
+        {loading ? <span>{t("Freshening…")}</span> : <span>{t("Live · {market} desk · {symbol}", { market, symbol: symbol || "—" })}</span>}
       </div>
 
       <IntelligenceTimeline

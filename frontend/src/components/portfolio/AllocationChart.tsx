@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
+import { useT } from "../../i18n";
+
 type AllocationSlice = {
   sector: string;
   value: number;
@@ -63,13 +65,14 @@ function toneBySectorPnl(index: number, pnlPct: number | null | undefined) {
 }
 
 export function AllocationChart({ data }: Props) {
+  const t = useT();
   const [activeIdx, setActiveIdx] = useState(0);
 
   const tones = useMemo(() => data.map((row, idx) => toneBySectorPnl(idx, row.pnlPct)), [data]);
   const active = data[activeIdx] ?? null;
 
   if (!data.length) {
-    return <div className="text-xs text-terminal-muted">No sector allocation data available.</div>;
+    return <div className="text-xs text-terminal-muted">{t("No sector allocation data available.")}</div>;
   }
 
   return (
@@ -136,10 +139,10 @@ export function AllocationChart({ data }: Props) {
                 const payload = (item?.payload ?? {}) as AllocationSlice;
                 if (name === "value") {
                   const pnlText =
-                    payload.pnlPct == null ? "NA" : `${payload.pnlPct >= 0 ? "+" : ""}${payload.pnlPct.toFixed(2)}%`;
-                  return [`${fmtMoney(Number(value ?? 0))} | P&L ${pnlText}`, payload.sector || "Sector"];
+                    payload.pnlPct == null ? t("NA") : `${payload.pnlPct >= 0 ? "+" : ""}${payload.pnlPct.toFixed(2)}%`;
+                  return [`${fmtMoney(Number(value ?? 0))} | ${t("P&L")} ${pnlText}`, t(payload.sector || "Sector")];
                 }
-                return [`${fmtMoney(Number(value ?? 0))}`, name ?? "Sector"];
+                return [`${fmtMoney(Number(value ?? 0))}`, t(name ?? "Sector")];
               }}
             />
           </PieChart>
@@ -147,10 +150,10 @@ export function AllocationChart({ data }: Props) {
       </div>
       {active && (
         <div className="rounded border border-terminal-border/50 bg-terminal-bg px-2 py-1 text-[11px]">
-          <span className="text-terminal-muted">Focus:</span>{" "}
-          <span className="text-terminal-text">{active.sector}</span>{" "}
+          <span className="text-terminal-muted">{t("Focus:")}</span>{" "}
+          <span className="text-terminal-text">{t(active.sector)}</span>{" "}
           <span className={active.pnlPct != null && active.pnlPct >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
-            ({active.pnlPct == null ? "NA" : `${active.pnlPct >= 0 ? "+" : ""}${active.pnlPct.toFixed(2)}%`})
+            ({active.pnlPct == null ? t("NA") : `${active.pnlPct >= 0 ? "+" : ""}${active.pnlPct.toFixed(2)}%`})
           </span>
         </div>
       )}
@@ -168,13 +171,13 @@ export function AllocationChart({ data }: Props) {
                 }`}
                 style={{ color: idx === activeIdx ? tones[idx].top : undefined }}
               >
-                {row.sector}
+                {t(row.sector)}
               </span>
             </div>
             <div className={idx === activeIdx ? "font-semibold" : "text-terminal-muted"}>
               {row.pct.toFixed(1)}% | {fmtMoney(row.value)} |{" "}
               <span className={row.pnlPct != null && row.pnlPct >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
-                {row.pnlPct == null ? "NA" : `${row.pnlPct >= 0 ? "+" : ""}${row.pnlPct.toFixed(2)}%`}
+                {row.pnlPct == null ? t("NA") : `${row.pnlPct >= 0 ? "+" : ""}${row.pnlPct.toFixed(2)}%`}
               </span>
             </div>
           </div>

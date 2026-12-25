@@ -10,6 +10,7 @@ import { TerminalInput } from "../../components/terminal/TerminalInput";
 import type { PaperPortfolio, Watchlist } from "../../types";
 import type { AlertAction } from "../../api/alertActions";
 import { dryRunAlertActions, MAX_ALERT_ACTIONS, validateActions } from "../../api/alertActions";
+import { useT } from "../../i18n";
 
 type Props = {
   value: AlertAction[];
@@ -36,6 +37,7 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 export function AlertActionsEditor({ value, onChange, alertId }: Props) {
+  const t = useT();
   const [adding, setAdding] = useState(false);
   const validationError = validateActions(value);
 
@@ -87,7 +89,7 @@ export function AlertActionsEditor({ value, onChange, alertId }: Props) {
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between">
-        <div className="font-semibold text-terminal-accent">Actions on trigger</div>
+        <div className="font-semibold text-terminal-accent">{t("Actions on trigger")}</div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-terminal-muted">{value.length}/{MAX_ALERT_ACTIONS}</span>
           {value.length < MAX_ALERT_ACTIONS ? (
@@ -102,10 +104,10 @@ export function AlertActionsEditor({ value, onChange, alertId }: Props) {
                     }
                   }}
                 >
-                  <option value="">Add action…</option>
-                  <option value="paper_order">Paper order</option>
-                  <option value="add_to_watchlist">Add to watchlist</option>
-                  <option value="webhook">Webhook</option>
+                  <option value="">{t("Add action…")}</option>
+                  <option value="paper_order">{t("Paper order")}</option>
+                  <option value="add_to_watchlist">{t("Add to watchlist")}</option>
+                  <option value="webhook">{t("Webhook")}</option>
                 </TerminalSelect>
               ) : (
                 <TerminalButton
@@ -113,7 +115,7 @@ export function AlertActionsEditor({ value, onChange, alertId }: Props) {
                   size="sm"
                   onClick={() => setAdding(true)}
                 >
-                  Add action
+                  {t("Add action")}
                 </TerminalButton>
               )}
             </span>
@@ -128,7 +130,7 @@ export function AlertActionsEditor({ value, onChange, alertId }: Props) {
             className="flex flex-col gap-2 rounded border border-terminal-border bg-terminal-bg p-2 sm:flex-row sm:items-start"
           >
             <div className="flex items-center gap-2 sm:w-36 sm:flex-shrink-0">
-              <TerminalBadge variant="accent">{ACTION_LABELS[action.type] || action.type}</TerminalBadge>
+              <TerminalBadge variant="accent">{t(ACTION_LABELS[action.type] || action.type)}</TerminalBadge>
               <TerminalButton
                 variant="ghost"
                 size="sm"
@@ -143,14 +145,14 @@ export function AlertActionsEditor({ value, onChange, alertId }: Props) {
               {action.type === "paper_order" && (
                 <>
                   <div className="flex flex-1 flex-col gap-1 sm:w-32">
-                    <label className="text-[10px] text-terminal-muted">Portfolio</label>
+                    <label className="text-[10px] text-terminal-muted">{t("Portfolio")}</label>
                     <TerminalSelect
                       size="sm"
                       value={action.portfolio_id}
                       onChange={(e) => updateAction(index, { ...action, portfolio_id: e.target.value })}
                     >
                       {portfolios.length === 0 ? (
-                        <option value="" disabled>No paper portfolios — create one in Paper Trading</option>
+                        <option value="" disabled>{t("No paper portfolios — create one in Paper Trading")}</option>
                       ) : (
                         portfolios.map((p) => (
                           <option key={p.id} value={p.id}>{p.name}</option>
@@ -159,18 +161,18 @@ export function AlertActionsEditor({ value, onChange, alertId }: Props) {
                     </TerminalSelect>
                   </div>
                   <div className="flex flex-1 flex-col gap-1 sm:w-24">
-                    <label className="text-[10px] text-terminal-muted">Side</label>
+                    <label className="text-[10px] text-terminal-muted">{t("Side")}</label>
                     <TerminalSelect
                       size="sm"
                       value={action.side}
                       onChange={(e) => updateAction(index, { ...action, side: e.target.value as "buy" | "sell" })}
                     >
-                      <option value="buy">Buy</option>
-                      <option value="sell">Sell</option>
+                      <option value="buy">{t("Buy")}</option>
+                      <option value="sell">{t("Sell")}</option>
                     </TerminalSelect>
                   </div>
                   <div className="flex flex-1 flex-col gap-1 sm:w-24">
-                    <label className="text-[10px] text-terminal-muted">Quantity</label>
+                    <label className="text-[10px] text-terminal-muted">{t("Quantity")}</label>
                     <TerminalInput
                       size="sm"
                       type="number"
@@ -187,14 +189,14 @@ export function AlertActionsEditor({ value, onChange, alertId }: Props) {
 
               {action.type === "add_to_watchlist" && (
                 <div className="flex flex-1 flex-col gap-1 sm:w-48">
-                  <label className="text-[10px] text-terminal-muted">Watchlist</label>
+                  <label className="text-[10px] text-terminal-muted">{t("Watchlist")}</label>
                   <TerminalSelect
                     size="sm"
                     value={action.watchlist_id}
                     onChange={(e) => updateAction(index, { ...action, watchlist_id: e.target.value })}
                   >
                     {watchlists.length === 0 ? (
-                      <option value="" disabled>No watchlists</option>
+                      <option value="" disabled>{t("No watchlists")}</option>
                     ) : (
                       watchlists.map((w) => (
                         <option key={w.id} value={w.id}>{w.name}</option>
@@ -222,7 +224,7 @@ export function AlertActionsEditor({ value, onChange, alertId }: Props) {
       </div>
 
       {validationError ? (
-        <div className="text-[11px] text-terminal-neg">{validationError}</div>
+        <div className="text-[11px] text-terminal-neg">{t(validationError)}</div>
       ) : null}
 
       {alertId && (
@@ -233,12 +235,12 @@ export function AlertActionsEditor({ value, onChange, alertId }: Props) {
             loading={dryRunLoading}
             onClick={() => runDryRun(alertId)}
           >
-            Dry run
+            {t("Dry run")}
           </TerminalButton>
 
           {dryRunError && (
             <div className="text-[11px] text-terminal-neg">
-              Dry run failed: {dryRunError instanceof Error ? dryRunError.message : String(dryRunError)}
+              {t("Dry run failed:")} {dryRunError instanceof Error ? dryRunError.message : String(dryRunError)}
             </div>
           )}
         </div>

@@ -25,6 +25,8 @@ import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalInput } from "../components/terminal/TerminalInput";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
+import { formatDate as fmtDate } from "../i18n/format";
 
 const DEFAULT_UNIVERSE = "AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, JPM";
 const RANGE_OPTIONS = ["1y", "2y", "3y"] as const;
@@ -65,7 +67,7 @@ function compactDate(value: string): string {
   if (!value) return "--";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(undefined, { month: "short", day: "2-digit" });
+  return fmtDate(date, { month: "short", day: "2-digit" });
 }
 
 function verdictVariant(status: VerdictStatus | string | undefined): "success" | "danger" | "warn" | "neutral" {
@@ -91,23 +93,26 @@ function formatCriteriaValue(name: string, value: number | string): string {
 }
 
 function MetricTile({ label, value, tone = "text-terminal-text" }: { label: string; value: string; tone?: string }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-bg/60 p-3">
-      <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{label}</div>
+      <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t(label)}</div>
       <div className={`mt-1 text-xl font-semibold tabular-nums ${tone}`}>{value}</div>
     </div>
   );
 }
 
 function EmptyState({ children }: { children: string }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-dashed border-terminal-border/80 p-5 text-center text-xs leading-relaxed text-terminal-muted">
-      {children}
+      {t(children)}
     </div>
   );
 }
 
 function CriteriaTable({ rows }: { rows: CriteriaResult[] }) {
+  const t = useT();
   if (!rows.length) return <EmptyState>Run verdict criteria will appear after the first completed loop.</EmptyState>;
   return (
     <div className="overflow-auto">
@@ -116,7 +121,7 @@ function CriteriaTable({ rows }: { rows: CriteriaResult[] }) {
           <tr className="border-b border-terminal-border/70 text-terminal-muted">
             {["Criterion", "Target", "Actual", "Result"].map((header) => (
               <th key={header} className="px-2 py-2 text-left font-medium">
-                {header}
+                {t(header)}
               </th>
             ))}
           </tr>
@@ -129,7 +134,7 @@ function CriteriaTable({ rows }: { rows: CriteriaResult[] }) {
               <td className="px-2 py-2 tabular-nums text-terminal-text">{formatCriteriaValue(row.name, row.actual)}</td>
               <td className="px-2 py-2">
                 <TerminalBadge variant={row.pass ? "success" : "danger"} dot>
-                  {row.pass ? "pass" : "fail"}
+                  {row.pass ? t("pass") : t("fail")}
                 </TerminalBadge>
               </td>
             </tr>
@@ -141,6 +146,7 @@ function CriteriaTable({ rows }: { rows: CriteriaResult[] }) {
 }
 
 function LineChart({ equity, benchmark }: { equity: CurvePoint[]; benchmark: CurvePoint[] }) {
+  const t = useT();
   const series = useMemo(() => {
     const points = [...equity, ...benchmark].map((point) => Number(point.value)).filter(Number.isFinite);
     const min = Math.min(...points);
@@ -168,12 +174,12 @@ function LineChart({ equity, benchmark }: { equity: CurvePoint[]; benchmark: Cur
     <div className="rounded-sm border border-terminal-border bg-terminal-bg/50 p-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-terminal-muted">
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1"><span className="h-1.5 w-4 rounded-sm bg-terminal-accent" />Equity</span>
-          <span className="inline-flex items-center gap-1"><span className="h-1.5 w-4 rounded-sm bg-terminal-muted" />Benchmark</span>
+          <span className="inline-flex items-center gap-1"><span className="h-1.5 w-4 rounded-sm bg-terminal-accent" />{t("Equity@@curve")}</span>
+          <span className="inline-flex items-center gap-1"><span className="h-1.5 w-4 rounded-sm bg-terminal-muted" />{t("Benchmark")}</span>
         </div>
-        <span>{compactDate(series.firstDate)} to {compactDate(series.lastDate)}</span>
+        <span>{t("{from} to {to}", { from: compactDate(series.firstDate), to: compactDate(series.lastDate) })}</span>
       </div>
-      <svg viewBox="0 0 100 100" role="img" aria-label="Equity curve compared with benchmark" className="h-56 w-full overflow-visible">
+      <svg viewBox="0 0 100 100" role="img" aria-label={t("Equity curve compared with benchmark")} className="h-56 w-full overflow-visible">
         <defs>
           <linearGradient id="research-autopilot-equity-fill" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="var(--ot-color-accent-primary)" stopOpacity="0.18" />
@@ -198,6 +204,7 @@ function LineChart({ equity, benchmark }: { equity: CurvePoint[]; benchmark: Cur
 }
 
 function RegimeTable({ rows }: { rows: RegimeAttribution[] }) {
+  const t = useT();
   if (!rows.length) return <EmptyState>Regime attribution was not returned for this run.</EmptyState>;
   return (
     <div className="overflow-auto">
@@ -206,7 +213,7 @@ function RegimeTable({ rows }: { rows: RegimeAttribution[] }) {
           <tr className="border-b border-terminal-border/70 text-terminal-muted">
             {["Regime", "Days", "Avg Daily", "Total Return", "Contribution"].map((header) => (
               <th key={header} className="px-2 py-2 text-left font-medium">
-                {header}
+                {t(header)}
               </th>
             ))}
           </tr>
@@ -228,9 +235,10 @@ function RegimeTable({ rows }: { rows: RegimeAttribution[] }) {
 }
 
 function PeriodList({ title, rows, tone }: { title: string; rows: Array<{ date: string; return: number }>; tone: string }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-bg/50 p-3">
-      <div className="mb-2 text-[11px] font-semibold text-terminal-text">{title}</div>
+      <div className="mb-2 text-[11px] font-semibold text-terminal-text">{t(title)}</div>
       {rows.length ? (
         <div className="space-y-1">
           {rows.slice(0, 5).map((row) => (
@@ -241,7 +249,7 @@ function PeriodList({ title, rows, tone }: { title: string; rows: Array<{ date: 
           ))}
         </div>
       ) : (
-        <div className="text-[11px] text-terminal-muted">No periods returned.</div>
+        <div className="text-[11px] text-terminal-muted">{t("No periods returned.")}</div>
       )}
     </div>
   );
@@ -280,6 +288,7 @@ function applyLoadedHypothesis(detail: SavedHypothesisDetail, setters: {
 }
 
 export function ResearchAutopilotPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const [statement, setStatement] = useState("Large-cap AI infrastructure leaders should retain positive risk-adjusted momentum versus SPY.");
   const [universeText, setUniverseText] = useState(DEFAULT_UNIVERSE);
@@ -380,7 +389,7 @@ export function ResearchAutopilotPage() {
   });
 
   const pageError = factorsQuery.error || hypothesesQuery.error || runMutation.error || saveMutation.error || loadMutation.error || runSavedMutation.error;
-  const errorMessage = pageError ? extractApiErrorMessage(pageError, "Research Autopilot request failed.") : "";
+  const errorMessage = pageError ? extractApiErrorMessage(pageError, t("Research Autopilot request failed.")) : "";
   const canRun = statement.trim().length > 0 && universe.length > 0 && (signalKind === "momentum" || Boolean(activeFactorId));
   const result = runResult;
   const missing = result?.coverage.missing ?? [];
@@ -400,15 +409,15 @@ export function ResearchAutopilotPage() {
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
             <div>
               <div className="mb-2 flex flex-wrap gap-2">
-                <TerminalBadge variant="accent">Research Autopilot</TerminalBadge>
-                <TerminalBadge variant="neutral">{factors.length || "--"} factors</TerminalBadge>
-                {result ? <TerminalBadge variant="info">run {result.run_id}</TerminalBadge> : null}
+                <TerminalBadge variant="accent">{t("Research Autopilot")}</TerminalBadge>
+                <TerminalBadge variant="neutral">{t("{count} factors", { count: factors.length || "--" })}</TerminalBadge>
+                {result ? <TerminalBadge variant="info">{t("run {id}", { id: result.run_id })}</TerminalBadge> : null}
               </div>
               <h1 className="font-sans text-2xl font-semibold tracking-normal text-terminal-text md:text-3xl">
-                Define a hypothesis, run the loop, read the verdict.
+                {t("Define a hypothesis, run the loop, read the verdict.")}
               </h1>
               <p className="mt-2 max-w-3xl font-sans text-sm leading-6 text-terminal-muted">
-                Backtest, attribution, significance, robustness, and acceptance criteria stay attached to the same research question.
+                {t("Backtest, attribution, significance, robustness, and acceptance criteria stay attached to the same research question.")}
               </p>
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs md:min-w-[420px]">
@@ -427,30 +436,30 @@ export function ResearchAutopilotPage() {
 
         <div className="grid gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
           <div className="space-y-4">
-            <TerminalPanel title="Builder" subtitle="Signal, universe, and acceptance criteria">
+            <TerminalPanel title={t("Builder")} subtitle={t("Signal, universe, and acceptance criteria")}>
               <form onSubmit={onSubmit} className="space-y-3">
                 <label className="block">
-                  <span className="mb-1 block text-xs text-terminal-muted">Hypothesis statement</span>
+                  <span className="mb-1 block text-xs text-terminal-muted">{t("Hypothesis statement")}</span>
                   <TerminalInput as="textarea" rows={4} value={statement} onChange={(event) => setStatement(event.target.value)} tone="ui" />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-xs text-terminal-muted">Universe</span>
+                  <span className="mb-1 block text-xs text-terminal-muted">{t("Universe")}</span>
                   <TerminalInput as="textarea" rows={3} value={universeText} onChange={(event) => setUniverseText(event.target.value)} tone="ui" />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">
-                    <span className="mb-1 block text-xs text-terminal-muted">Benchmark</span>
+                    <span className="mb-1 block text-xs text-terminal-muted">{t("Benchmark")}</span>
                     <TerminalInput value={benchmark} onChange={(event) => setBenchmark(event.target.value.toUpperCase())} tone="ui" />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-xs text-terminal-muted">Range</span>
+                    <span className="mb-1 block text-xs text-terminal-muted">{t("Range")}</span>
                     <TerminalInput as="select" value={range} onChange={(event) => setRange(event.target.value)} tone="ui">
                       {RANGE_OPTIONS.map((item) => <option key={item} value={item}>{item}</option>)}
                     </TerminalInput>
                   </label>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Signal kind">
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("Signal kind")}>
                   {(["alpha_factor", "momentum"] as SignalKind[]).map((kind) => (
                     <button
                       key={kind}
@@ -460,14 +469,14 @@ export function ResearchAutopilotPage() {
                       }`}
                       onClick={() => setSignalKind(kind)}
                     >
-                      {kind === "alpha_factor" ? "Alpha Factor" : "Momentum"}
+                      {kind === "alpha_factor" ? t("Alpha Factor") : t("Momentum")}
                     </button>
                   ))}
                 </div>
 
                 {signalKind === "alpha_factor" ? (
                   <label className="block">
-                    <span className="mb-1 block text-xs text-terminal-muted">Factor</span>
+                    <span className="mb-1 block text-xs text-terminal-muted">{t("Factor")}</span>
                     <TerminalInput
                       as="select"
                       value={activeFactorId}
@@ -492,12 +501,12 @@ export function ResearchAutopilotPage() {
                   </label>
                 ) : (
                   <label className="block">
-                    <span className="mb-1 block text-xs text-terminal-muted">Lookback days</span>
+                    <span className="mb-1 block text-xs text-terminal-muted">{t("Lookback days")}</span>
                     <TerminalInput type="number" min={5} max={504} value={lookbackDays} onChange={(event) => setLookbackDays(Math.max(5, Number(event.target.value) || 5))} tone="ui" />
                   </label>
                 )}
 
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Direction">
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("Direction")}>
                   {(["long_only", "long_short"] as SignalDirection[]).map((item) => (
                     <button
                       key={item}
@@ -507,34 +516,34 @@ export function ResearchAutopilotPage() {
                       }`}
                       onClick={() => setDirection(item)}
                     >
-                      {item === "long_only" ? "Long only" : "Long/short"}
+                      {item === "long_only" ? t("Long only") : t("Long/short")}
                     </button>
                   ))}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">
-                    <span className="mb-1 block text-xs text-terminal-muted">Rebalance days</span>
+                    <span className="mb-1 block text-xs text-terminal-muted">{t("Rebalance days")}</span>
                     <TerminalInput type="number" min={1} max={126} value={rebalanceDays} onChange={(event) => setRebalanceDays(Math.max(1, Number(event.target.value) || 1))} tone="ui" />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-xs text-terminal-muted">Top quantile</span>
+                    <span className="mb-1 block text-xs text-terminal-muted">{t("Top quantile")}</span>
                     <TerminalInput type="number" min={0.05} max={1} step={0.05} value={topQuantile} onChange={(event) => setTopQuantile(Math.min(1, Math.max(0.05, Number(event.target.value) || 0.05)))} tone="ui" />
                   </label>
                 </div>
 
                 <div>
-                  <div className="mb-2 text-xs text-terminal-muted">Acceptance criteria</div>
+                  <div className="mb-2 text-xs text-terminal-muted">{t("Acceptance criteria")}</div>
                   <div className="grid grid-cols-2 gap-2">
                     {(Object.keys(criterionLabels) as CriterionKey[]).map((key) => (
                       <label key={key} className="block">
-                        <span className="mb-1 block text-[11px] text-terminal-muted">{criterionLabels[key]}</span>
+                        <span className="mb-1 block text-[11px] text-terminal-muted">{t(criterionLabels[key])}</span>
                         <TerminalInput
                           type="number"
                           step="0.01"
                           value={criteria[key]}
                           onChange={(event) => setCriteria((current) => ({ ...current, [key]: event.target.value }))}
-                          placeholder="optional"
+                          placeholder={t("optional")}
                           tone="ui"
                         />
                       </label>
@@ -544,17 +553,17 @@ export function ResearchAutopilotPage() {
 
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <TerminalButton type="submit" variant="accent" loading={runMutation.isPending} disabled={!canRun} leftIcon={<Play className="h-3.5 w-3.5" />}>
-                    Run loop
+                    {t("Run loop")}
                   </TerminalButton>
                   <TerminalButton type="button" variant="default" loading={saveMutation.isPending} disabled={!canRun} onClick={() => saveMutation.mutate()} leftIcon={<BookmarkPlus className="h-3.5 w-3.5" />}>
-                    Save
+                    {t("Save")}
                   </TerminalButton>
                 </div>
               </form>
             </TerminalPanel>
 
-            <TerminalPanel title="Saved Hypotheses" subtitle="Load prior research questions">
-              {hypothesesQuery.isLoading ? <div className="text-xs text-terminal-muted">Loading saved hypotheses...</div> : null}
+            <TerminalPanel title={t("Saved Hypotheses")} subtitle={t("Load prior research questions")}>
+              {hypothesesQuery.isLoading ? <div className="text-xs text-terminal-muted">{t("Loading saved hypotheses...")}</div> : null}
               {!hypothesesQuery.isLoading && !hypothesesQuery.data?.hypotheses.length ? (
                 <EmptyState>Saved hypotheses will appear here after you save a builder spec.</EmptyState>
               ) : null}
@@ -573,11 +582,11 @@ export function ResearchAutopilotPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="line-clamp-2 text-xs font-semibold text-terminal-text">{item.statement}</span>
-                      <TerminalBadge variant={verdictVariant(item.verdict_status || item.status)}>{item.verdict_status || item.status}</TerminalBadge>
+                      <TerminalBadge variant={verdictVariant(item.verdict_status || item.status)}>{t(item.verdict_status || item.status)}</TerminalBadge>
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-terminal-muted">
-                      <span>{item.created_at ? new Date(item.created_at).toLocaleDateString() : item.id}</span>
-                      <span>{selectedHypothesisId === item.id && loadMutation.isPending ? "loading..." : item.id}</span>
+                      <span>{item.created_at ? fmtDate(new Date(item.created_at)) : item.id}</span>
+                      <span>{selectedHypothesisId === item.id && loadMutation.isPending ? t("loading...") : item.id}</span>
                     </div>
                   </button>
                 ))}
@@ -592,7 +601,7 @@ export function ResearchAutopilotPage() {
                   onClick={() => runSavedMutation.mutate(selectedHypothesisId)}
                   leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
                 >
-                  Run selected
+                  {t("Run selected")}
                 </TerminalButton>
               ) : null}
             </TerminalPanel>
@@ -600,15 +609,15 @@ export function ResearchAutopilotPage() {
 
           <div className="space-y-4">
             {!result && !runMutation.isPending ? (
-              <TerminalPanel title="Result" subtitle="Verdict appears after the loop completes">
+              <TerminalPanel title={t("Result")} subtitle={t("Verdict appears after the loop completes")}>
                 <EmptyState>Configure a hypothesis, then run the loop to produce a verdict, backtest, attribution, and robustness scorecard.</EmptyState>
               </TerminalPanel>
             ) : null}
             {runMutation.isPending ? (
-              <TerminalPanel title="Running" subtitle="Closed research loop">
+              <TerminalPanel title={t("Running")} subtitle={t("Closed research loop")}>
                 <div className="flex items-center gap-2 text-xs text-terminal-muted">
                   <CircleDot className="h-4 w-4 animate-pulse text-terminal-accent" />
-                  Backtest, attribution, robustness, and verdict are being computed.
+                  {t("Backtest, attribution, robustness, and verdict are being computed.")}
                 </div>
               </TerminalPanel>
             ) : null}
@@ -620,28 +629,28 @@ export function ResearchAutopilotPage() {
                     <div>
                       <div className="flex items-center gap-2">
                         {result.verdict.status === "accepted" ? <CheckCircle2 className="h-5 w-5" /> : result.verdict.status === "rejected" ? <XCircle className="h-5 w-5" /> : <AlertTriangle className="h-5 w-5" />}
-                        <h2 className="font-sans text-xl font-semibold tracking-normal uppercase">{result.verdict.status}</h2>
+                        <h2 className="font-sans text-xl font-semibold tracking-normal uppercase">{t(result.verdict.status)}</h2>
                       </div>
                       <div className="mt-2 max-w-4xl text-xs leading-relaxed">
-                        {result.verdict.reasons.length ? result.verdict.reasons.join(" ") : "No verdict reasons returned."}
+                        {result.verdict.reasons.length ? result.verdict.reasons.join(" ") : t("No verdict reasons returned.")}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[10px] uppercase tracking-[0.14em] opacity-80">Score</div>
+                      <div className="text-[10px] uppercase tracking-[0.14em] opacity-80">{t("Score")}</div>
                       <div className="text-3xl font-semibold tabular-nums">{formatNum(result.verdict.score, 2)}</div>
                     </div>
                   </div>
                 </section>
 
-                <TerminalPanel title="Acceptance Criteria" subtitle="Target versus realized result">
+                <TerminalPanel title={t("Acceptance Criteria")} subtitle={t("Target versus realized result")}>
                   <CriteriaTable rows={result.verdict.criteria_results} />
                 </TerminalPanel>
 
-                <TerminalPanel title="Backtest" subtitle={`${result.backtest.bars} bars, rebalance every ${result.backtest.rebalance_days} days`}>
+                <TerminalPanel title={t("Backtest")} subtitle={t("{bars} bars, rebalance every {days} days", { bars: result.backtest.bars, days: result.backtest.rebalance_days })}>
                   <div className="space-y-3">
                     {missing.length ? (
                       <div className="rounded-sm border border-terminal-warn/60 bg-terminal-warn/10 px-3 py-2 text-xs text-terminal-warn">
-                        Coverage warning: missing {missing.join(", ")}
+                        {t("Coverage warning: missing {symbols}", { symbols: missing.join(", ") })}
                       </div>
                     ) : null}
                     <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
@@ -656,30 +665,30 @@ export function ResearchAutopilotPage() {
                   </div>
                 </TerminalPanel>
 
-                <TerminalPanel title="Attribution" subtitle="Regimes, significance, exposure, and best/worst periods">
+                <TerminalPanel title={t("Attribution")} subtitle={t("Regimes, significance, exposure, and best/worst periods")}>
                   <div className="space-y-3">
                     <RegimeTable rows={result.attribution.regime} />
                     <div className="grid gap-3 lg:grid-cols-3">
                       <div className="rounded-sm border border-terminal-border bg-terminal-bg/50 p-3">
                         <div className="mb-2 flex items-center justify-between gap-2">
-                          <div className="text-[11px] font-semibold text-terminal-text">Permutation</div>
+                          <div className="text-[11px] font-semibold text-terminal-text">{t("Permutation")}</div>
                           <TerminalBadge variant={permutation && permutation.p_value < 0.05 ? "success" : "warn"}>
-                            {permutation && permutation.p_value < 0.05 ? "significant" : "not significant"}
+                            {permutation && permutation.p_value < 0.05 ? t("significant") : t("not significant")}
                           </TerminalBadge>
                         </div>
                         <div className="space-y-1 text-[11px]">
-                          <div className="flex justify-between"><span className="text-terminal-muted">Observed Sharpe</span><span className="tabular-nums text-terminal-text">{formatNum(permutation?.observed_sharpe)}</span></div>
-                          <div className="flex justify-between"><span className="text-terminal-muted">p-value</span><span className="tabular-nums text-terminal-text">{formatNum(permutation?.p_value, 4)}</span></div>
-                          <div className="flex justify-between"><span className="text-terminal-muted">Trials</span><span className="tabular-nums text-terminal-text">{permutation?.trials ?? "--"}</span></div>
-                          <div className="flex justify-between"><span className="text-terminal-muted">Better count</span><span className="tabular-nums text-terminal-text">{permutation?.better_count ?? "--"}</span></div>
+                          <div className="flex justify-between"><span className="text-terminal-muted">{t("Observed Sharpe")}</span><span className="tabular-nums text-terminal-text">{formatNum(permutation?.observed_sharpe)}</span></div>
+                          <div className="flex justify-between"><span className="text-terminal-muted">{t("p-value")}</span><span className="tabular-nums text-terminal-text">{formatNum(permutation?.p_value, 4)}</span></div>
+                          <div className="flex justify-between"><span className="text-terminal-muted">{t("Trials")}</span><span className="tabular-nums text-terminal-text">{permutation?.trials ?? "--"}</span></div>
+                          <div className="flex justify-between"><span className="text-terminal-muted">{t("Better count")}</span><span className="tabular-nums text-terminal-text">{permutation?.better_count ?? "--"}</span></div>
                         </div>
                       </div>
                       <div className="rounded-sm border border-terminal-border bg-terminal-bg/50 p-3">
-                        <div className="mb-2 text-[11px] font-semibold text-terminal-text">Factor Exposure</div>
+                        <div className="mb-2 text-[11px] font-semibold text-terminal-text">{t("Factor Exposure")}</div>
                         <div className="space-y-1 text-[11px]">
-                          <div className="flex justify-between"><span className="text-terminal-muted">Annual alpha</span><span className="tabular-nums text-terminal-accent">{formatPct(exposure?.alpha_annual)}</span></div>
-                          <div className="flex justify-between"><span className="text-terminal-muted">Beta</span><span className="tabular-nums text-terminal-text">{formatNum(exposure?.beta)}</span></div>
-                          <div className="flex justify-between"><span className="text-terminal-muted">R squared</span><span className="tabular-nums text-terminal-text">{formatPct(exposure?.r_squared)}</span></div>
+                          <div className="flex justify-between"><span className="text-terminal-muted">{t("Annual alpha")}</span><span className="tabular-nums text-terminal-accent">{formatPct(exposure?.alpha_annual)}</span></div>
+                          <div className="flex justify-between"><span className="text-terminal-muted">{t("Beta")}</span><span className="tabular-nums text-terminal-text">{formatNum(exposure?.beta)}</span></div>
+                          <div className="flex justify-between"><span className="text-terminal-muted">{t("R squared")}</span><span className="tabular-nums text-terminal-text">{formatPct(exposure?.r_squared)}</span></div>
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
@@ -690,12 +699,12 @@ export function ResearchAutopilotPage() {
                   </div>
                 </TerminalPanel>
 
-                <TerminalPanel title="Robustness Scorecard" subtitle="Probabilistic and deflated Sharpe checks">
+                <TerminalPanel title={t("Robustness Scorecard")} subtitle={t("Probabilistic and deflated Sharpe checks")}>
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs text-terminal-muted">Annual Sharpe {formatNum(result.robustness.annual_sharpe)}</div>
+                      <div className="text-xs text-terminal-muted">{t("Annual Sharpe {value}", { value: formatNum(result.robustness.annual_sharpe) })}</div>
                       <TerminalBadge variant={result.robustness.verdict === "robust" ? "success" : result.robustness.verdict === "overfit" ? "danger" : "warn"} dot>
-                        {result.robustness.verdict || "unknown"}
+                        {t(result.robustness.verdict || "unknown")}
                       </TerminalBadge>
                     </div>
                     <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
@@ -704,13 +713,13 @@ export function ResearchAutopilotPage() {
                       <MetricTile label="Annual Sharpe" value={formatNum(result.robustness.annual_sharpe)} />
                     </div>
                     <div className="rounded-sm border border-terminal-border bg-terminal-bg/50 p-3">
-                      <div className="mb-2 text-[11px] font-semibold text-terminal-text">Verdict reasons</div>
+                      <div className="mb-2 text-[11px] font-semibold text-terminal-text">{t("Verdict reasons")}</div>
                       {result.robustness.verdict_reasons.length ? (
                         <ul className="space-y-1 text-xs leading-relaxed text-terminal-muted">
                           {result.robustness.verdict_reasons.map((reason) => <li key={reason}>{reason}</li>)}
                         </ul>
                       ) : (
-                        <div className="text-xs text-terminal-muted">No robustness reasons returned.</div>
+                        <div className="text-xs text-terminal-muted">{t("No robustness reasons returned.")}</div>
                       )}
                     </div>
                   </div>

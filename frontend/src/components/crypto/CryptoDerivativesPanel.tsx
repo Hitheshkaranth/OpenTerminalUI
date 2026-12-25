@@ -1,3 +1,5 @@
+import { useT } from "../../i18n";
+
 export type CryptoDerivativesRow = {
   symbol: string;
   funding_rate_8h: number;
@@ -23,23 +25,24 @@ export function CryptoDerivativesPanel({
   totals: CryptoDerivativesTotals;
   onSelect?: (symbol: string) => void;
 }) {
+  const t = useT();
   return (
     <div className="space-y-3" data-testid="crypto-derivatives-panel">
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <div className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs">
-          <div className="text-terminal-muted">Open Interest</div>
+          <div className="text-terminal-muted">{t("Open Interest")}</div>
           <div className="text-terminal-text">${Math.round(totals.open_interest_usd).toLocaleString()}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs">
-          <div className="text-terminal-muted">Liquidations</div>
+          <div className="text-terminal-muted">{t("Liquidations")}</div>
           <div className="text-terminal-text">${Math.round(totals.liquidations_24h).toLocaleString()}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs">
-          <div className="text-terminal-muted">Long Liq</div>
+          <div className="text-terminal-muted">{t("Long Liq")}</div>
           <div className="text-terminal-neg">${Math.round(totals.long_liquidations_24h).toLocaleString()}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs">
-          <div className="text-terminal-muted">Short Liq</div>
+          <div className="text-terminal-muted">{t("Short Liq")}</div>
           <div className="text-terminal-pos">${Math.round(totals.short_liquidations_24h).toLocaleString()}</div>
         </div>
       </div>
@@ -47,10 +50,10 @@ export function CryptoDerivativesPanel({
       <table className="w-full text-xs">
         <thead className="text-terminal-muted">
           <tr>
-            <th className="text-left">Symbol</th>
-            <th className="text-right">Funding (8h)</th>
-            <th className="text-right">Open Interest</th>
-            <th className="text-right">24h Liq</th>
+            <th className="text-left">{t("Symbol")}</th>
+            <th className="text-right">{t("Funding (8h)")}</th>
+            <th className="text-right">{t("Open Interest")}</th>
+            <th className="text-right">{t("24h Liq")}</th>
           </tr>
         </thead>
         <tbody>

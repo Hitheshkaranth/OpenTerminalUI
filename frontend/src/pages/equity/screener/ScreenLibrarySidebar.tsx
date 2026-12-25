@@ -2,11 +2,13 @@ import { useMemo, useState } from "react";
 import { TerminalButton } from "../../../components/terminal/TerminalButton";
 import { TerminalCombobox } from "../../../components/terminal/TerminalCombobox";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 import { useScreenerContext } from "./ScreenerContext";
 
 const CATEGORY_ORDER = ["guru", "ideas", "valuation", "quality", "technical", "shareholding", "thematic", "quant"];
 
 export function ScreenLibrarySidebar() {
+  const t = useT();
   const { presets, selectedPresetId, setSelectedPresetId, setTab, run } = useScreenerContext();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -32,7 +34,7 @@ export function ScreenLibrarySidebar() {
   };
 
   return (
-    <TerminalPanel title="Screener Library" subtitle="Preset Screens" className="h-full" bodyClassName="space-y-3 overflow-auto">
+    <TerminalPanel title={t("Screener Library")} subtitle={t("Preset Screens")} className="h-full" bodyClassName="space-y-3 overflow-auto">
       <TerminalCombobox
         value={query}
         onChange={(value) => {
@@ -57,7 +59,7 @@ export function ScreenLibrarySidebar() {
             setOpen(false);
           }
         }}
-        placeholder="Search presets"
+        placeholder={t("Search presets")}
         open={open}
         items={searchablePresets.slice(0, 8)}
         selectedIndex={selectedIdx}
@@ -71,8 +73,8 @@ export function ScreenLibrarySidebar() {
         itemClassName=""
         renderItem={(preset, meta) => (
           <div className={`rounded-sm px-2 py-1 ${meta.selected ? "bg-terminal-accent/15 text-terminal-accent" : "hover:bg-terminal-bg"}`}>
-            <div className="text-xs">{preset.name}</div>
-            <div className="text-[10px] text-terminal-muted">{preset.category}</div>
+            <div className="text-xs">{t(preset.name)}</div>
+            <div className="text-[10px] text-terminal-muted">{preset.category ? t(preset.category) : preset.category}</div>
           </div>
         )}
       />
@@ -81,19 +83,19 @@ export function ScreenLibrarySidebar() {
         if (!items.length) return null;
         return (
           <section key={category} className="space-y-1">
-            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{category}</div>
+            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t(category)}</div>
             <div className="space-y-1">
               {items.map((preset) => (
                 <TerminalButton
                   key={preset.id}
                   variant={selectedPresetId === preset.id ? "accent" : "default"}
                   className="w-full justify-start text-left normal-case tracking-normal"
-                  title={preset.description}
+                  title={preset.description ? t(preset.description) : preset.description}
                   onClick={() => {
                     runPreset(preset.id);
                   }}
                 >
-                  {preset.name}
+                  {t(preset.name)}
                 </TerminalButton>
               ))}
             </div>

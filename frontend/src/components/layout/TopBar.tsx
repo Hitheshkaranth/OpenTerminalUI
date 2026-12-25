@@ -10,6 +10,10 @@ import { useMarketStatus, useTopBarTickers } from "../../hooks/useStocks";
 import { useQuotesStore } from "../../realtime/useQuotesStream";
 import { useSettingsStore } from "../../store/settingsStore";
 import { useStockStore } from "../../store/stockStore";
+import { useLanguageStore, useT } from "../../i18n";
+import { NAV_SECTIONS } from "./navConfig";
+
+const NAV_LABEL_BY_PATH = new Map(NAV_SECTIONS.flatMap((section) => section.items.map((item) => [item.to, item.label] as const)));
 import { COUNTRY_MARKETS } from "../../types";
 import type { CountryCode, MarketCode } from "../../types";
 
@@ -33,6 +37,9 @@ type TopBarProps = {
 const BRAND_ICON_SRC = "/favicon.png";
 
 export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: TopBarProps) {
+  const t = useT();
+  const language = useLanguageStore((s) => s.language);
+  const setLanguage = useLanguageStore((s) => s.setLanguage);
   const navigate = useNavigate();
   const setTicker = useStockStore((s) => s.setTicker);
   const load = useStockStore((s) => s.load);
@@ -288,25 +295,25 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
           <Link
             to="/"
             className="inline-flex h-7 items-center rounded border border-terminal-border bg-terminal-panel px-1.5"
-            aria-label="OpenTerminalUI Home"
-            title="Home"
+            aria-label={t("OpenTerminalUI Home")}
+            title={t("Home")}
           >
             <img src={BRAND_ICON_SRC} alt="OpenTerminalUI" className="h-5 w-5 object-contain" />
           </Link>
-          <nav className="flex shrink-0 items-center gap-2" aria-label="Main navigation">
-            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to="/" title="Home">
-              HOME
+          <nav className="flex shrink-0 items-center gap-2" aria-label={t("Main navigation")}>
+            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to="/" title={t("Home")}>
+              {t("HOME")}
             </Link>
-            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to="/equity/screener" title="Equity Screener">
-              SCREENER
+            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to="/equity/screener" title={t("Equity Screener")}>
+              {t("SCREENER")}
             </Link>
-            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to="/equity/compare" title="Compare Stocks">
-              COMPARE
+            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to="/equity/compare" title={t("Compare Stocks")}>
+              {t("COMPARE")}
             </Link>
-            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to={`/fno/heatmap?symbol=${encodeURIComponent(safeTicker)}`} title="Greeks Heatmap">
-              HEATMAP
+            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to={`/fno/heatmap?symbol=${encodeURIComponent(safeTicker)}`} title={t("Greeks Heatmap")}>
+              {t("HEATMAP")}
             </Link>
-            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to={`/fno?symbol=${encodeURIComponent(safeTicker)}`} title="F&O Options Chain">
+            <Link className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text" to={`/fno?symbol=${encodeURIComponent(safeTicker)}`} title={t("F&O Options Chain")}>
               F&O <span aria-hidden="true">→</span>
             </Link>
           </nav>
@@ -315,7 +322,7 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
             <input
               ref={searchInputRef}
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
-              placeholder={`Search ${selectedMarket} symbol ( / )`}
+              placeholder={t("Search {market} symbol ( / )", { market: selectedMarket })}
               value={query}
               onChange={(e) => {
                 const next = e.target.value.toUpperCase();
@@ -344,7 +351,7 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
                   setIsSuggestionsOpen(false);
                 }
               }}
-              aria-label={`Search ${selectedMarket} symbol`}
+              aria-label={t("Search {market} symbol", { market: selectedMarket })}
               aria-autocomplete="list"
               aria-controls="symbol-search-results"
               aria-expanded={isSuggestionsOpen}
@@ -355,9 +362,9 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
               onClick={() => {
                 selectTicker(query);
               }}
-              aria-label={`Load ${query || "selected"} symbol`}
+              aria-label={t("Load {symbol} symbol", { symbol: query || t("selected") })}
             >
-              Load
+              {t("Load")}
             </button>
           </div>
         ) : null}
@@ -366,8 +373,8 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
             className="w-[88px] rounded border border-terminal-border bg-terminal-bg px-1 py-1 text-[11px] uppercase text-terminal-text outline-none"
             value={selectedCountry}
             onChange={(e) => setSelectedCountry(e.target.value as CountryCode)}
-            aria-label="Select country"
-            title="Select country"
+            aria-label={t("Select country")}
+            title={t("Select country")}
           >
             <option value="IN">{COUNTRY_FLAGS.IN} IN</option>
             <option value="US">{COUNTRY_FLAGS.US} US</option>
@@ -376,8 +383,8 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
             className="w-[86px] rounded border border-terminal-border bg-terminal-bg px-1 py-1 text-[11px] uppercase text-terminal-text outline-none"
             value={selectedMarket}
             onChange={(e) => setSelectedMarket(e.target.value as MarketCode)}
-            aria-label="Select market"
-            title="Select market"
+            aria-label={t("Select market")}
+            title={t("Select market")}
           >
             {marketsForCountry.map((market) => (
               <option key={market} value={market}>
@@ -391,8 +398,8 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
             className="w-[72px] rounded border border-terminal-border bg-terminal-bg px-1 py-1 text-[11px] uppercase text-terminal-text outline-none"
             value={displayCurrency}
             onChange={(e) => setDisplayCurrency(e.target.value as DisplayCurrency)}
-            title="Display currency"
-            aria-label="Display currency"
+            title={t("Display currency")}
+            aria-label={t("Display currency")}
           >
             <option value="INR">INR</option>
             <option value="USD">USD</option>
@@ -412,7 +419,7 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
           <img src={BRAND_ICON_SRC} alt="OpenTerminalUI" className="h-5 w-5 object-contain" />
         </Link>
         {!hideTickerLoader && isSuggestionsOpen && results.length > 0 && (
-          <div id="symbol-search-results" className="absolute left-3 right-3 top-10 z-10 max-h-72 overflow-auto rounded border border-terminal-border bg-terminal-panel" role="listbox" aria-label="Symbol search results">
+          <div id="symbol-search-results" className="absolute left-3 right-3 top-10 z-10 max-h-72 overflow-auto rounded border border-terminal-border bg-terminal-panel" role="listbox" aria-label={t("Symbol search results")}>
             {results.map((item) => (
               <button
                 key={`${item.ticker}:${item.name}`}
@@ -439,8 +446,8 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
         <div className="relative flex shrink-0 items-center border-l border-terminal-border pl-2">
           <button
             className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text"
-            aria-label={`Change theme. Current: ${themeVariant}`}
-            title="Toggle theme"
+            aria-label={t("Change theme. Current: {theme}", { theme: themeVariant })}
+            title={t("Toggle theme")}
             onClick={() => {
               if (themeVariant === "terminal-noir") {
                 setThemeVariant("classic-bloomberg");
@@ -453,6 +460,15 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
           >
             {themeVariant === "terminal-noir" ? "🌙" : themeVariant === "classic-bloomberg" ? "📊" : "☀️"}
           </button>
+          <button
+            type="button"
+            className="ml-1 rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text"
+            aria-label={t("Change language. Current: {language}", { language: language === "zh" ? "中文" : "English" })}
+            title={t("Switch language")}
+            onClick={() => setLanguage(language === "zh" ? "en" : "zh")}
+          >
+            {language === "zh" ? "EN" : "中文"}
+          </button>
         </div>
       </div>
       <div className="border-t border-terminal-border/60 px-3 py-1">
@@ -460,19 +476,20 @@ export function TopBar({ hideTickerLoader = false, hideMarketMarquee = false }: 
           {collapsedBreadcrumbs.map((crumb, index) => {
             const isCurrent = index === collapsedBreadcrumbs.length - 1;
             const isEllipsis = crumb.label === "...";
+            const crumbText = isEllipsis ? crumb.label : t(NAV_LABEL_BY_PATH.get(crumb.path.split("?")[0]) ?? crumb.label);
             return (
               <span key={`${crumb.path}:${index}`} className="inline-flex items-center gap-1">
                 {isEllipsis ? (
                   <span className="text-terminal-muted/80">{crumb.label}</span>
                 ) : isCurrent ? (
-                  <span className="text-terminal-text">{crumb.label}</span>
+                  <span className="text-terminal-text">{crumbText}</span>
                 ) : (
                   <button
                     type="button"
                     className="text-terminal-muted hover:text-terminal-text"
                     onClick={() => navigate(crumb.path)}
                   >
-                    {crumb.label}
+                    {crumbText}
                   </button>
                 )}
                 {!isCurrent ? <span className="text-terminal-muted/60">&gt;</span> : null}

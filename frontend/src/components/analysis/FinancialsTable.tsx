@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import type { FinancialSection } from "../../types";
 import { useDisplayCurrency } from "../../hooks/useDisplayCurrency";
+import { useT } from "../../i18n";
 
 type Props = {
   title: string;
@@ -39,6 +40,7 @@ function fiscalLabel(raw: string, period: "annual" | "quarterly"): string {
 }
 
 export function FinancialsTable({ title, rows, period = "annual" }: Props) {
+  const t = useT();
   const { financialUnit, formatFinancialCompact } = useDisplayCurrency();
 
   const columns = useMemo(() => {
@@ -50,14 +52,14 @@ export function FinancialsTable({ title, rows, period = "annual" }: Props) {
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-      <h3 className="mb-1 text-sm font-semibold">{title}</h3>
-      <div className="mb-2 text-[11px] text-terminal-muted">Values shown in {financialUnit}</div>
-      {rows.length === 0 && <div className="mb-2 text-xs text-terminal-muted">No financial data available for this period.</div>}
+      <h3 className="mb-1 text-sm font-semibold">{t(title)}</h3>
+      <div className="mb-2 text-[11px] text-terminal-muted">{t("Values shown in {unit}", { unit: financialUnit })}</div>
+      {rows.length === 0 && <div className="mb-2 text-xs text-terminal-muted">{t("No financial data available for this period.")}</div>}
       <div className="overflow-auto">
         <table className="min-w-full text-xs">
           <thead>
             <tr className="border-b border-terminal-border text-terminal-muted">
-              <th className="px-2 py-1 text-left">Metric</th>
+              <th className="px-2 py-1 text-left">{t("Metric")}</th>
               {columns.map((col) => (
                 <th key={col} className="px-2 py-1 text-right">
                   {fiscalLabel(col, period)}
@@ -68,7 +70,7 @@ export function FinancialsTable({ title, rows, period = "annual" }: Props) {
           <tbody>
             {rows.map((row) => (
               <tr key={String(row.metric)} className="border-b border-terminal-border/60">
-                <td className="px-2 py-1 text-left">{row.metric as string}</td>
+                <td className="px-2 py-1 text-left">{t(row.metric as string)}</td>
                 {columns.map((col) => {
                   const val = row[col];
                   const numeric = numericValue(val);

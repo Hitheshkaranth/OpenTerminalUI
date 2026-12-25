@@ -1,3 +1,5 @@
+import { useT } from "../../i18n";
+
 type Props = {
   score?: number | null;
   label?: string | null;
@@ -11,6 +13,7 @@ function labelFromScore(score: number) {
 }
 
 export function SentimentBadge({ score = 0, label, confidence }: Props) {
+  const t = useT();
   const resolvedScore = Number(score) || 0;
   const resolvedLabel = (label || labelFromScore(resolvedScore)).toString();
   const resolvedConfidence = Number(confidence);
@@ -23,7 +26,7 @@ export function SentimentBadge({ score = 0, label, confidence }: Props) {
 
   return (
     <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${color}`}>
-      {resolvedLabel} {Number.isFinite(resolvedConfidence) ? resolvedConfidence.toFixed(2) : Math.abs(resolvedScore).toFixed(2)}
+      {t(resolvedLabel)} {Number.isFinite(resolvedConfidence) ? resolvedConfidence.toFixed(2) : Math.abs(resolvedScore).toFixed(2)}
     </span>
   );
 }

@@ -5,6 +5,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, Line
 
 import { getPortfolioRunReport } from "../api/client";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
 
 function pct(value: number | undefined): string {
   if (!Number.isFinite(Number(value))) return "-";
@@ -12,6 +13,7 @@ function pct(value: number | undefined): string {
 }
 
 export function PortfolioLabRunReportPage() {
+  const t = useT();
   const { runId = "" } = useParams();
 
   const reportQuery = useQuery({
@@ -76,13 +78,13 @@ export function PortfolioLabRunReportPage() {
 
   return (
     <div className="space-y-3 p-3">
-      <TerminalPanel title="Portfolio Lab / Report" subtitle={runId}>
+      <TerminalPanel title={t("Portfolio Lab / Report")} subtitle={runId}>
         <div className="flex items-center justify-between text-xs">
-          <div>Status: <span className="text-terminal-accent">{reportQuery.data?.status || "loading"}</span></div>
+          <div>{t("Status")}: <span className="text-terminal-accent">{reportQuery.data?.status || t("loading")}</span></div>
           <div className="flex gap-2">
-            {reportQuery.data?.status === "succeeded" && <button type="button" className="rounded border border-terminal-border px-2 py-1" onClick={openTearSheet}>Tear-sheet</button>}
-            {reportQuery.data?.portfolio_id && <Link className="rounded border border-terminal-border px-2 py-1" to={`/equity/portfolio/lab/portfolios/${reportQuery.data.portfolio_id}`}>Portfolio</Link>}
-            <Link className="rounded border border-terminal-border px-2 py-1" to="/equity/portfolio/lab">All Portfolios</Link>
+            {reportQuery.data?.status === "succeeded" && <button type="button" className="rounded border border-terminal-border px-2 py-1" onClick={openTearSheet}>{t("Tear-sheet")}</button>}
+            {reportQuery.data?.portfolio_id && <Link className="rounded border border-terminal-border px-2 py-1" to={`/equity/portfolio/lab/portfolios/${reportQuery.data.portfolio_id}`}>{t("Portfolio")}</Link>}
+            <Link className="rounded border border-terminal-border px-2 py-1" to="/equity/portfolio/lab">{t("All Portfolios")}</Link>
           </div>
         </div>
       </TerminalPanel>
@@ -90,18 +92,18 @@ export function PortfolioLabRunReportPage() {
       {reportQuery.data && (
         <>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8 text-xs">
-            <div className="rounded border border-terminal-border p-2">CAGR<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.cagr)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Sharpe<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sharpe || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Sortino<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sortino || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">MaxDD<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.max_drawdown)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Vol<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.vol_annual)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Calmar<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.calmar || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Turnover<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.turnover || 0).toFixed(4)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Beta<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.beta || 0).toFixed(2)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("CAGR")}<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.cagr)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Sharpe")}<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sharpe || 0).toFixed(2)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Sortino")}<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sortino || 0).toFixed(2)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("MaxDD")}<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.max_drawdown)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Vol@@volatility")}<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.vol_annual)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Calmar")}<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.calmar || 0).toFixed(2)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Turnover")}<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.turnover || 0).toFixed(4)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Beta")}<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.beta || 0).toFixed(2)}</span></div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <TerminalPanel title="Equity vs Benchmark" subtitle="Portfolio performance">
+            <TerminalPanel title={t("Equity vs Benchmark")} subtitle={t("Portfolio performance")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={equityRows}>
@@ -110,14 +112,14 @@ export function PortfolioLabRunReportPage() {
                     <YAxis />
                     <Tooltip />
                     <Legend />
-                    <Line dataKey="portfolio" stroke="#34d399" dot={false} />
-                    <Line dataKey="benchmark" stroke="#60a5fa" dot={false} />
+                    <Line dataKey="portfolio" name={t("portfolio")} stroke="#34d399" dot={false} />
+                    <Line dataKey="benchmark" name={t("benchmark")} stroke="#60a5fa" dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Drawdown + Underwater" subtitle="Risk profile">
+            <TerminalPanel title={t("Drawdown + Underwater")} subtitle={t("Risk profile")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={reportQuery.data.series.drawdown || []}>
@@ -125,13 +127,13 @@ export function PortfolioLabRunReportPage() {
                     <XAxis dataKey="date" hide />
                     <YAxis />
                     <Tooltip />
-                    <Area dataKey="value" stroke="#f87171" fill="#f87171" fillOpacity={0.35} />
+                    <Area dataKey="value" name={t("value")} stroke="#f87171" fill="#f87171" fillOpacity={0.35} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Rolling Sharpe 30/90" subtitle="Stability over time">
+            <TerminalPanel title={t("Rolling Sharpe 30/90")} subtitle={t("Stability over time")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart>
@@ -140,14 +142,14 @@ export function PortfolioLabRunReportPage() {
                     <YAxis />
                     <Tooltip />
                     <Legend />
-                    <Line data={reportQuery.data.series.rolling_sharpe_30 || []} dataKey="value" name="Sharpe 30" stroke="#a78bfa" dot={false} />
-                    <Line data={reportQuery.data.series.rolling_sharpe_90 || []} dataKey="value" name="Sharpe 90" stroke="#38bdf8" dot={false} />
+                    <Line data={reportQuery.data.series.rolling_sharpe_30 || []} dataKey="value" name={t("Sharpe 30")} stroke="#a78bfa" dot={false} />
+                    <Line data={reportQuery.data.series.rolling_sharpe_90 || []} dataKey="value" name={t("Sharpe 90")} stroke="#38bdf8" dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Rolling Volatility" subtitle="Annualized">
+            <TerminalPanel title={t("Rolling Volatility")} subtitle={t("Annualized")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={reportQuery.data.series.rolling_volatility || []}>
@@ -155,13 +157,13 @@ export function PortfolioLabRunReportPage() {
                     <XAxis dataKey="date" hide />
                     <YAxis />
                     <Tooltip />
-                    <Line dataKey="value" stroke="#f59e0b" dot={false} />
+                    <Line dataKey="value" name={t("value")} stroke="#f59e0b" dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Contribution Over Time" subtitle="Top assets + other">
+            <TerminalPanel title={t("Contribution Over Time")} subtitle={t("Top assets + other")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={contribRows}>
@@ -177,7 +179,7 @@ export function PortfolioLabRunReportPage() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Holdings + Turnover" subtitle="Latest weights and churn">
+            <TerminalPanel title={t("Holdings + Turnover")} subtitle={t("Latest weights and churn")}>
               <div className="grid grid-cols-1 gap-2">
                 <div className="h-36">
                   <ResponsiveContainer width="100%" height="100%">
@@ -186,7 +188,7 @@ export function PortfolioLabRunReportPage() {
                       <XAxis dataKey="asset" />
                       <YAxis />
                       <Tooltip />
-                      <Bar dataKey="weight" fill="#22c55e" />
+                      <Bar dataKey="weight" name={t("weight")} fill="#22c55e" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -197,7 +199,7 @@ export function PortfolioLabRunReportPage() {
                       <XAxis dataKey="date" hide />
                       <YAxis />
                       <Tooltip />
-                      <Line dataKey="turnover" stroke="#facc15" dot={false} />
+                      <Line dataKey="turnover" name={t("turnover")} stroke="#facc15" dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -206,7 +208,7 @@ export function PortfolioLabRunReportPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <TerminalPanel title="Correlation Heatmap" subtitle="Asset return matrix">
+            <TerminalPanel title={t("Correlation Heatmap")} subtitle={t("Asset return matrix")}>
               <div className="h-72 overflow-auto rounded border border-terminal-border/30 p-2">
                 <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(1, reportQuery.data.matrices.labels?.length || 1)}, minmax(24px, 1fr))` }}>
                   {corrCells.map((cell, idx) => {
@@ -220,13 +222,13 @@ export function PortfolioLabRunReportPage() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Monthly Returns Heatmap" subtitle="Calendar view">
+            <TerminalPanel title={t("Monthly Returns Heatmap")} subtitle={t("Calendar view")}>
               <div className="overflow-auto">
                 <table className="min-w-full text-[11px]">
                   <thead>
                     <tr>
-                      <th className="px-1 py-1 text-left">Year</th>
-                      {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => <th key={m} className="px-1 py-1">{m}</th>)}
+                      <th className="px-1 py-1 text-left">{t("Year")}</th>
+                      {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => <th key={m} className="px-1 py-1">{t(m)}</th>)}
                     </tr>
                   </thead>
                   <tbody>
@@ -247,13 +249,13 @@ export function PortfolioLabRunReportPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-            <TerminalPanel title="Top Contributors" subtitle="Period contribution">
+            <TerminalPanel title={t("Top Contributors")} subtitle={t("Period contribution")}>
               <div className="space-y-1 text-xs">{(reportQuery.data.tables.top_contributors || []).map((row) => <div key={row.asset} className="flex justify-between"><span>{row.asset}</span><span>{pct(row.contribution)}</span></div>)}</div>
             </TerminalPanel>
-            <TerminalPanel title="Top Detractors" subtitle="Period contribution">
+            <TerminalPanel title={t("Top Detractors")} subtitle={t("Period contribution")}>
               <div className="space-y-1 text-xs">{(reportQuery.data.tables.top_detractors || []).map((row) => <div key={row.asset} className="flex justify-between"><span>{row.asset}</span><span>{pct(row.contribution)}</span></div>)}</div>
             </TerminalPanel>
-            <TerminalPanel title="Worst Drawdowns" subtitle="Top 10 events">
+            <TerminalPanel title={t("Worst Drawdowns")} subtitle={t("Top 10 events")}>
               <div className="space-y-1 text-xs">{(reportQuery.data.tables.worst_drawdowns || []).map((row) => <div key={row.date} className="flex justify-between"><span>{row.date}</span><span className="text-terminal-neg">{pct(row.drawdown)}</span></div>)}</div>
             </TerminalPanel>
           </div>

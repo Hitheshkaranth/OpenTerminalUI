@@ -5,6 +5,7 @@ import { TerminalPanel } from "../terminal/TerminalPanel";
 import { TerminalButton } from "../terminal/TerminalButton";
 import { TerminalBadge } from "../terminal/TerminalBadge";
 import { stanceLabel, stanceVariant, strengthPct } from "./presentation";
+import { useT } from "../../i18n";
 
 type Props = {
   symbol: string;
@@ -39,6 +40,7 @@ function TopDrivers({ drivers }: { drivers: DriverResult[] }) {
 }
 
 export function GrowthHeadwindsSummary({ symbol, onOpenFilings }: Props) {
+  const t = useT();
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,33 +74,32 @@ export function GrowthHeadwindsSummary({ symbol, onOpenFilings }: Props) {
 
   return (
     <TerminalPanel
-      title="Growth & Headwinds"
-      subtitle="Primary-document signals"
+      title={t("Growth & Headwinds")}
+      subtitle={t("Primary-document signals")}
       actions={
         onOpenFilings ? (
           <TerminalButton size="sm" variant="ghost" onClick={openFilings}>
-            Open Filings
+            {t("Open Filings")}
           </TerminalButton>
         ) : null
       }
     >
       {loading ? (
         <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-3 text-xs text-terminal-muted">
-          Reading filings analysis…
+          {t("Reading filings analysis…")}
         </div>
       ) : error ? (
         <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-3 text-xs text-terminal-muted">
-          Filings analysis unavailable.
+          {t("Filings analysis unavailable.")}
         </div>
       ) : !analysis ? (
         <div className="space-y-2">
           <p className="text-xs text-terminal-muted">
-            No growth / headwind read yet. Import documents into the Filings tab and run an analysis
-            to surface cited drivers of return.
+            {t("No growth / headwind read yet. Import documents into the Filings tab and run an analysis to surface cited drivers of return.")}
           </p>
           {onOpenFilings ? (
             <TerminalButton size="sm" onClick={openFilings}>
-              Go to Filings
+              {t("Go to Filings")}
             </TerminalButton>
           ) : null}
         </div>
@@ -106,24 +107,24 @@ export function GrowthHeadwindsSummary({ symbol, onOpenFilings }: Props) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="ot-type-label text-terminal-muted">Net stance</span>
+              <span className="ot-type-label text-terminal-muted">{t("Net stance")}</span>
               <TerminalBadge variant={stanceVariant(stance ?? "balanced")} dot>
-                {stanceLabel(stance ?? "balanced")}
+                {t(stanceLabel(stance ?? "balanced"))}
               </TerminalBadge>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-[11px]">
               <div className="flex items-end gap-1">
-                <span className="text-terminal-muted">Growth</span>
+                <span className="text-terminal-muted">{t("Growth")}</span>
                 <span className="ot-type-data text-sm text-terminal-pos">{scores?.growth ?? 0}</span>
               </div>
               <div className="text-terminal-border">/</div>
               <div className="flex items-end gap-1">
-                <span className="text-terminal-muted">Headwind</span>
+                <span className="text-terminal-muted">{t("Headwind")}</span>
                 <span className="ot-type-data text-sm text-terminal-neg">{scores?.headwind ?? 0}</span>
               </div>
               <div className="text-terminal-border">/</div>
               <div className="flex items-end gap-1">
-                <span className="text-terminal-muted">Net</span>
+                <span className="text-terminal-muted">{t("Net")}</span>
                 <span className="ot-type-data text-sm text-terminal-text">{scores?.net ?? 0}</span>
               </div>
             </div>
@@ -131,11 +132,11 @@ export function GrowthHeadwindsSummary({ symbol, onOpenFilings }: Props) {
 
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <div>
-              <div className="mb-1.5 ot-type-label text-terminal-accent">Growth engines</div>
+              <div className="mb-1.5 ot-type-label text-terminal-accent">{t("Growth engines")}</div>
               <TopDrivers drivers={analysis.growth} />
             </div>
             <div>
-              <div className="mb-1.5 ot-type-label text-terminal-neg">Headwinds</div>
+              <div className="mb-1.5 ot-type-label text-terminal-neg">{t("Headwinds")}</div>
               <TopDrivers drivers={analysis.headwinds} />
             </div>
           </div>

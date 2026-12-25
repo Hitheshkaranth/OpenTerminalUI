@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowLeft } from "lucide-react";
 
+import { useT } from "../../i18n";
 import { DenseTable, type DenseTableColumn } from "../terminal/DenseTable";
 import { fetchThemeDetail, fetchThemes, type Market, type ThemeDetail, type ThemeSummary } from "../../api/ideasThemes";
 
@@ -61,10 +62,11 @@ const summaryColumns = [
 ];
 
 function SummaryTable({ themes, onSelect }: { themes: ThemeSummary[]; onSelect: (theme: ThemeSummary) => void }) {
+  const t = useT();
   if (themes.length === 0) {
     return (
       <div className="px-3 py-8 text-center text-xs text-terminal-muted">
-        No themes surfaced for the current desk. Check back after the next rebalance.
+        {t("No themes surfaced for the current desk. Check back after the next rebalance.")}
       </div>
     );
   }
@@ -80,7 +82,7 @@ function SummaryTable({ themes, onSelect }: { themes: ThemeSummary[]; onSelect: 
                   column.align === "right" ? "text-right" : "text-left"
                 }`}
               >
-                {column.title}
+                {t(column.title)}
               </th>
             ))}
           </tr>
@@ -129,6 +131,7 @@ function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
 }
 
 function DetailChart({ detail }: { detail: ThemeDetail }) {
+  const t = useT();
   const chartData = useMemo(() => {
     const baseValue = detail.series
       .map((point) => point.index)
@@ -144,16 +147,16 @@ function DetailChart({ detail }: { detail: ThemeDetail }) {
   }, [detail.series]);
 
   if (chartData.length === 0) {
-    return <div className="flex h-48 items-center justify-center text-xs text-terminal-muted">No price series available.</div>;
+    return <div className="flex h-48 items-center justify-center text-xs text-terminal-muted">{t("No price series available.")}</div>;
   }
 
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-panel/60 p-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-terminal-muted">Rebased to 100 · {detail.market}</span>
+        <span className="text-xs text-terminal-muted">{t("Rebased to 100")} · {detail.market}</span>
         <span className="text-[10px] uppercase tracking-[0.12em] text-terminal-accent">{detail.benchmark}</span>
       </div>
-      <div aria-label={`${detail.name} index versus ${detail.benchmark}`}>
+      <div aria-label={t("{name} index versus {benchmark}", { name: detail.name, benchmark: detail.benchmark })}>
         <ResponsiveContainer width="100%" height={260}>
           <AreaChart data={chartData} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
             <defs>
@@ -194,14 +197,15 @@ function DetailChart({ detail }: { detail: ThemeDetail }) {
 }
 
 function MembersTable({ members }: { members: ThemeDetail["members"] }) {
+  const t = useT();
   if (members.length === 0) {
-    return <div className="p-3 text-center text-xs text-terminal-muted">No members for this theme.</div>;
+    return <div className="p-3 text-center text-xs text-terminal-muted">{t("No members for this theme.")}</div>;
   }
 
   const columns: DenseTableColumn<(typeof members)[number]>[] = [
     {
       key: "symbol",
-      title: "Symbol",
+      title: t("Symbol"),
       width: 110,
       sortable: true,
       getValue: (row) => row.symbol,
@@ -217,9 +221,9 @@ function MembersTable({ members }: { members: ThemeDetail["members"] }) {
           <span className="text-terminal-muted">—</span>
         ),
     },
-    { key: "name", title: "Name", width: 180, getValue: (row) => row.name },
-    { key: "weight", title: "Weight", width: 100, align: "right", type: "percent", getValue: (row) => row.weight },
-    { key: "last", title: "Last", width: 110, align: "right", type: "currency", getValue: (row) => row.last },
+    { key: "name", title: t("Name"), width: 180, getValue: (row) => row.name },
+    { key: "weight", title: t("Weight"), width: 100, align: "right", type: "percent", getValue: (row) => row.weight },
+    { key: "last", title: t("Last"), width: 110, align: "right", type: "currency", getValue: (row) => row.last },
     {
       key: "return_1y",
       title: "1Y",
@@ -247,6 +251,7 @@ function ThemeDetailPanel({
   error: Error | null;
   onRetry: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-terminal-border px-3 py-2">
@@ -255,7 +260,7 @@ function ThemeDetailPanel({
           className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:text-terminal-accent"
           onClick={onBack}
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back
+          <ArrowLeft className="h-3.5 w-3.5" /> {t("Back")}
         </button>
         <div className="flex items-center gap-2">
           <span className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{detail.name}</span>
@@ -264,18 +269,18 @@ function ThemeDetailPanel({
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3">
         {loading ? (
-          <div className="flex h-48 items-center justify-center text-xs text-terminal-muted animate-pulse">LOADING THEME…</div>
+          <div className="flex h-48 items-center justify-center text-xs text-terminal-muted animate-pulse">{t("LOADING THEME…")}</div>
         ) : error || !detail ? (
           <div className="p-3">
             <div className="rounded border border-terminal-neg/40 bg-terminal-neg/10 px-3 py-2 text-xs text-terminal-neg">
-              Unable to load this theme.
+              {t("Unable to load this theme.")}
             </div>
             <button
               type="button"
               className="rounded border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
               onClick={onRetry}
             >
-              Retry
+              {t("Retry")}
             </button>
           </div>
         ) : (
@@ -290,6 +295,7 @@ function ThemeDetailPanel({
 }
 
 export function ThemesBoard({ initialMarket = "IN" }: Props) {
+  const t = useT();
   const [market, setMarket] = useState<Market>(initialMarket);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -333,28 +339,28 @@ export function ThemesBoard({ initialMarket = "IN" }: Props) {
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-terminal-border px-3 py-2">
         <div>
-          <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">Thematic Indices</h2>
+          <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{t("Thematic Indices")}</h2>
           <p className="mt-0.5 text-xs text-terminal-muted">
-            {data ? `Benchmark ${data.benchmark}` : isLoading ? "Loading themes…" : `Desk themes · ${market}`}
+            {data ? `${t("Benchmark")} ${data.benchmark}` : isLoading ? t("Loading themes…") : `${t("Desk themes")} · ${market}`}
           </p>
         </div>
         <MarketSwitch market={market} onChange={applyMarket} />
       </div>
       {isLoading ? (
         <div className="flex h-48 items-center justify-center text-xs text-terminal-muted animate-pulse">
-          CALCULATING THEMES…
+          {t("CALCULATING THEMES…")}
         </div>
       ) : error ? (
         <div className="p-3">
           <div className="rounded border border-terminal-neg/40 bg-terminal-neg/10 px-3 py-2 text-xs text-terminal-neg">
-            Unable to load themes.
+            {t("Unable to load themes.")}
           </div>
           <button
             type="button"
             className="mt-2 rounded border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
             onClick={() => void refetch()}
           >
-            Retry
+            {t("Retry")}
           </button>
         </div>
       ) : (

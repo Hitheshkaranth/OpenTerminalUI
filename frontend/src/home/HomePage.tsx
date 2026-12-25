@@ -5,6 +5,7 @@ import { useMarketStatus } from "../hooks/useStocks";
 import { useQuotesStore, useQuotesStream } from "../realtime/useQuotesStream";
 import logo from "../assets/logo.png";
 import { AsciiHero } from "./AsciiHero";
+import { useT } from "../i18n";
 
 function fmt(value?: number | null): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "-";
@@ -12,6 +13,7 @@ function fmt(value?: number | null): string {
 }
 
 export function HomePage() {
+  const t = useT();
   const navigate = useNavigate();
   const { data: marketStatus } = useMarketStatus();
   const { subscribe, unsubscribe } = useQuotesStream("NSE");
@@ -60,7 +62,7 @@ export function HomePage() {
           <img src={logo} alt="OpenTerminalUI" className="h-12 w-auto object-contain" />
           <div className="text-right">
             <div className="text-lg font-semibold uppercase tracking-widest text-terminal-accent">OpenTerminal UI</div>
-            <div className="text-xs uppercase tracking-wide text-terminal-muted">Trading Analytics Workspace</div>
+            <div className="text-xs uppercase tracking-wide text-terminal-muted">{t("Trading Analytics Workspace")}</div>
           </div>
         </div>
       </div>
@@ -79,54 +81,54 @@ export function HomePage() {
               onClick={() => navigate("/equity/stocks")}
               className="group rounded border border-terminal-border bg-terminal-panel/80 p-5 text-left backdrop-blur-[1px] hover:border-terminal-accent"
             >
-              <div className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">Equity & Analysis</div>
+              <div className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">{t("Equity & Analysis")}</div>
               <ul className="mt-3 space-y-1 text-xs text-terminal-muted">
-                <li>Stock Charts</li>
-                <li>Screener</li>
-                <li>Fundamentals</li>
-                <li>Valuation (DCF)</li>
-                <li>Peer Comparison</li>
-                <li>Backtest</li>
-                <li>News & Sentiment</li>
-                <li>Alerts</li>
+                <li>{t("Stock Charts")}</li>
+                <li>{t("Screener")}</li>
+                <li>{t("Fundamentals")}</li>
+                <li>{t("Valuation (DCF)")}</li>
+                <li>{t("Peer Comparison")}</li>
+                <li>{t("Backtest")}</li>
+                <li>{t("News & Sentiment")}</li>
+                <li>{t("Alerts")}</li>
               </ul>
-              <div className="mt-4 inline-block rounded border border-terminal-border px-3 py-1 text-xs text-terminal-accent group-hover:border-terminal-accent">OPEN →</div>
+              <div className="mt-4 inline-block rounded border border-terminal-border px-3 py-1 text-xs text-terminal-accent group-hover:border-terminal-accent">{t("OPEN →")}</div>
             </button>
 
             <button
               onClick={() => navigate("/fno")}
               className="group rounded border border-terminal-border bg-terminal-panel/80 p-5 text-left backdrop-blur-[1px] hover:border-terminal-accent"
             >
-              <div className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">Futures & Options</div>
+              <div className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">{t("Futures & Options")}</div>
               <ul className="mt-3 space-y-1 text-xs text-terminal-muted">
-                <li>Option Chain</li>
-                <li>Greeks Dashboard</li>
-                <li>OI Analysis</li>
-                <li>Strategy Builder</li>
-                <li>PCR Tracker</li>
-                <li>IV Surface</li>
-                <li>F&O Heatmap</li>
-                <li>Expiry Dashboard</li>
+                <li>{t("Option Chain")}</li>
+                <li>{t("Greeks Dashboard")}</li>
+                <li>{t("OI Analysis")}</li>
+                <li>{t("Strategy Builder")}</li>
+                <li>{t("PCR Tracker")}</li>
+                <li>{t("IV Surface")}</li>
+                <li>{t("F&O Heatmap")}</li>
+                <li>{t("Expiry Dashboard")}</li>
               </ul>
-              <div className="mt-4 inline-block rounded border border-terminal-border px-3 py-1 text-xs text-terminal-accent group-hover:border-terminal-accent">OPEN →</div>
+              <div className="mt-4 inline-block rounded border border-terminal-border px-3 py-1 text-xs text-terminal-accent group-hover:border-terminal-accent">{t("OPEN →")}</div>
             </button>
 
             <button
               onClick={() => navigate("/backtesting")}
               className="group rounded border border-terminal-border bg-terminal-panel/80 p-5 text-left backdrop-blur-[1px] hover:border-terminal-accent"
             >
-              <div className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">Backtesting Lab</div>
+              <div className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">{t("Backtesting Lab")}</div>
               <ul className="mt-3 space-y-1 text-xs text-terminal-muted">
-                <li>Daily OHLCV fetch</li>
-                <li>Built-in SMA strategy</li>
-                <li>Python script strategy runner</li>
-                <li>Queued job execution</li>
-                <li>Status polling + result retrieval</li>
-                <li>Equity curve + metrics</li>
-                <li>Trade blotter + logs</li>
-                <li>Paper trading isolation</li>
+                <li>{t("Daily OHLCV fetch")}</li>
+                <li>{t("Built-in SMA strategy")}</li>
+                <li>{t("Python script strategy runner")}</li>
+                <li>{t("Queued job execution")}</li>
+                <li>{t("Status polling + result retrieval")}</li>
+                <li>{t("Equity curve + metrics")}</li>
+                <li>{t("Trade blotter + logs")}</li>
+                <li>{t("Paper trading isolation")}</li>
               </ul>
-              <div className="mt-4 inline-block rounded border border-terminal-border px-3 py-1 text-xs text-terminal-accent group-hover:border-terminal-accent">OPEN →</div>
+              <div className="mt-4 inline-block rounded border border-terminal-border px-3 py-1 text-xs text-terminal-accent group-hover:border-terminal-accent">{t("OPEN →")}</div>
             </button>
           </div>
         </div>
@@ -134,11 +136,11 @@ export function HomePage() {
 
       <div className="border-t border-terminal-border bg-terminal-panel px-4 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-3">
-          <span className={marketOpen ? "text-terminal-pos" : "text-terminal-neg"}>● {marketOpen ? "OPEN" : "CLOSED"}</span>
+          <span className={marketOpen ? "text-terminal-pos" : "text-terminal-neg"}>● {marketOpen ? t("OPEN") : t("CLOSED")}</span>
           <span>NIFTY: {fmt(nifty)} ({niftyPct === null || niftyPct === undefined ? "-" : `${niftyPct >= 0 ? "+" : ""}${niftyPct.toFixed(2)}%`})</span>
           <span>BANKNIFTY: {fmt(bank)} ({bankPct === null || bankPct === undefined ? "-" : `${bankPct >= 0 ? "+" : ""}${bankPct.toFixed(2)}%`})</span>
           <span>India VIX: {fmt(vix)}</span>
-          <span className="ml-auto text-terminal-muted">Press E for Equity | F for F&O | B for Backtesting</span>
+          <span className="ml-auto text-terminal-muted">{t("Press E for Equity | F for F&O | B for Backtesting")}</span>
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { BorderBeam } from "border-beam";
 import { BotAvatar } from "bot-avatars";
 import { ThinkingOrb } from "thinking-orbs";
 
+import { useT } from "../../i18n";
 import { useSettingsStore } from "../../store/settingsStore";
 
 /**
@@ -49,7 +50,8 @@ type AiThinkingProps = {
 /** Loading state for any wait on an LLM. Replaces spinners / pulse skeletons on AI calls. */
 export function AiThinking({ activity = "thinking", label, hint, variant = "inline", className = "" }: AiThinkingProps) {
   const theme = useLibTheme();
-  const ariaLabel = typeof label === "string" ? label : "AI is working";
+  const t = useT();
+  const ariaLabel = typeof label === "string" ? label : t("AI is working");
   if (variant === "block") {
     return (
       <div
@@ -109,6 +111,7 @@ type AgentAvatarProps = {
 /** The AI agent's identity in chat: idle between turns, hopping while a run is in flight. */
 export function AgentAvatar({ busy = false, still = false, size = 28, className }: AgentAvatarProps) {
   const theme = useLibTheme();
+  const t = useT();
   return (
     <BotAvatar
       type="mech"
@@ -119,7 +122,7 @@ export function AgentAvatar({ busy = false, still = false, size = 28, className 
       interactive={false}
       paused={still && !busy}
       className={className}
-      aria-label={busy ? "Agent, working" : "Agent"}
+      aria-label={busy ? t("Agent, working") : t("Agent")}
     />
   );
 }

@@ -3,9 +3,11 @@ import { useState } from "react";
 import { deleteSavedScreenV3, publishScreenV3, updateSavedScreenV3 } from "../../../api/client";
 import { TerminalButton } from "../../../components/terminal/TerminalButton";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 import { useScreenerContext } from "./ScreenerContext";
 
 export function SavedScreens() {
+  const t = useT();
   const {
     savedScreens,
     setQuery,
@@ -20,8 +22,8 @@ export function SavedScreens() {
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <TerminalPanel title="Saved Screens" subtitle={`Count: ${savedScreens.length}`}>
-      {error ? <div className="mb-2 rounded-sm border border-terminal-neg bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">{error}</div> : null}
+    <TerminalPanel title={t("Saved Screens")} subtitle={t("Count: {count}", { count: savedScreens.length })}>
+      {error ? <div className="mb-2 rounded-sm border border-terminal-neg bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">{t(error)}</div> : null}
       <div className="space-y-1 text-xs">
         {savedScreens.map((screen) => (
           <div key={screen.id} className={`rounded-sm border px-2 py-2 ${activeSavedScreenId === screen.id ? "border-terminal-accent bg-terminal-accent/10" : "border-terminal-border bg-terminal-bg"}`}>
@@ -36,7 +38,7 @@ export function SavedScreens() {
               >
                 {screen.name}
               </button>
-              {screen.is_public ? <span className="text-[10px] uppercase tracking-wide text-terminal-accent">Public</span> : null}
+              {screen.is_public ? <span className="text-[10px] uppercase tracking-wide text-terminal-accent">{t("Public")}</span> : null}
             </div>
             {screen.description ? <div className="mb-2 text-[11px] text-terminal-muted">{screen.description}</div> : null}
             <div className="flex flex-wrap gap-1">
@@ -48,7 +50,7 @@ export function SavedScreens() {
                   setQuery(screen.query);
                 }}
               >
-                Load
+                {t("Load")}
               </TerminalButton>
               <TerminalButton
                 size="sm"
@@ -75,7 +77,7 @@ export function SavedScreens() {
                   }
                 }}
               >
-                Save Current Query
+                {t("Save Current Query")}
               </TerminalButton>
               <TerminalButton
                 size="sm"
@@ -95,7 +97,7 @@ export function SavedScreens() {
                   }
                 }}
               >
-                Publish
+                {t("Publish")}
               </TerminalButton>
               <TerminalButton
                 size="sm"
@@ -117,7 +119,7 @@ export function SavedScreens() {
                   }
                 }}
               >
-                Delete
+                {t("Delete")}
               </TerminalButton>
             </div>
           </div>

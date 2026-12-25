@@ -6,6 +6,7 @@ import { AuthContextRef } from "../../contexts/AuthContext";
 import { NAV_SECTIONS, findNavItem, type NavItem, type NavSection } from "./navConfig";
 import { useNavigationStore } from "../../store/navigationStore";
 import { useQuickAccessStore } from "../../store/quickAccessStore";
+import { useT } from "../../i18n";
 
 const BRAND_ICON_SRC = "/favicon.png";
 
@@ -35,6 +36,7 @@ function safeJsonParse<T>(value: string | null, fallback: T): T {
 }
 
 export function IconRail() {
+  const t = useT();
   const navigate = useNavigate();
   const authCtx = useContext(AuthContextRef);
   const user = authCtx?.user ?? null;
@@ -173,7 +175,7 @@ export function IconRail() {
       <aside
         ref={railRef}
         className="hidden h-full w-16 shrink-0 border-r border-terminal-border bg-terminal-panel md:flex md:flex-col"
-        aria-label="Primary icon rail"
+        aria-label={t("Primary icon rail")}
         onKeyDown={onRailKeyDown}
       >
         <div className="flex items-center justify-center border-b border-terminal-border px-2 py-2">
@@ -187,7 +189,7 @@ export function IconRail() {
                 key={item.id}
                 data-nav-idx=""
                 to={item.to}
-                aria-label={item.label}
+                aria-label={t(item.label)}
                 className={({ isActive: active }) =>
                   [
                     "flex flex-col items-center gap-1 rounded-sm border px-1.5 py-2 text-center outline-none",
@@ -199,17 +201,17 @@ export function IconRail() {
                 }
               >
                 <span className="ot-type-label text-[9px] leading-none">{item.glyph}</span>
-                <span className="text-[9px] leading-tight">{item.label}</span>
+                <span className="text-[9px] leading-tight">{t(item.label)}</span>
               </NavLink>
             ))}
           <button
             type="button"
-            aria-label="Expand navigation"
+            aria-label={t("Expand navigation")}
             onClick={() => setExpanded(true)}
             className="flex w-full flex-col items-center gap-1 rounded-sm border border-transparent px-1.5 py-2 text-center outline-none transition-colors focus-visible:border-terminal-accent focus-visible:text-terminal-accent text-terminal-muted hover:border-terminal-border hover:text-terminal-text"
           >
             <span className="ot-type-label text-[9px] leading-none">…</span>
-            <span className="text-[9px] leading-tight">More</span>
+            <span className="text-[9px] leading-tight">{t("More")}</span>
           </button>
         </nav>
         <div className="border-t border-terminal-border p-2 space-y-2">
@@ -222,19 +224,19 @@ export function IconRail() {
               );
             }}
           >
-            Cmd
+            {t("Cmd")}
           </button>
           <button
             type="button"
             className="flex w-full flex-col items-center gap-1 rounded-sm border border-transparent px-1 py-1.5 text-terminal-muted hover:border-terminal-border hover:text-terminal-text"
             onClick={() => navigate("/account")}
-            title={user ? `${user.email} (${user.role})` : "Not signed in"}
+            title={user ? `${user.email} (${user.role})` : t("Not signed in")}
           >
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-terminal-border text-[9px] font-medium text-terminal-accent">
               {user ? initials : "?"}
             </span>
             <span className="text-[8px] leading-tight truncate w-full text-center uppercase">
-              {user ? user.role : "Sign in"}
+              {user ? user.role : t("Sign in")}
             </span>
           </button>
         </div>
@@ -247,7 +249,7 @@ export function IconRail() {
     <aside
       ref={railRef}
       className="hidden h-full w-[208px] shrink-0 border-r border-terminal-border bg-terminal-panel md:flex md:flex-col"
-      aria-label="Primary icon rail"
+      aria-label={t("Primary icon rail")}
       onKeyDown={onRailKeyDown}
     >
       {/* header */}
@@ -255,7 +257,7 @@ export function IconRail() {
         <img src={BRAND_ICON_SRC} alt="OpenTerminalUI" className="h-7 w-7 max-w-full object-contain" />
         <button
           type="button"
-          aria-label="Collapse navigation"
+          aria-label={t("Collapse navigation")}
           onClick={() => setExpanded(false)}
           className="rounded-sm p-1 text-terminal-muted hover:text-terminal-text"
         >
@@ -269,7 +271,7 @@ export function IconRail() {
         {expanded && recentNavItems.length > 0 && (
           <div className="mb-2">
             <div className="mb-1 px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-terminal-muted">
-              Recent
+              {t("Recent")}
             </div>
             <div className="space-y-0.5">
               {recentNavItems.map((ri, i) => (
@@ -277,7 +279,7 @@ export function IconRail() {
                   key={`recent-${ri.item.id}-${i}`}
                 data-nav-idx=""
                   to={ri.item.to}
-                  aria-label={ri.item.label}
+                  aria-label={t(ri.item.label)}
                   className={({ isActive: active }) =>
                     [
                       "flex items-center gap-2 rounded-sm px-1.5 py-1.5 text-left outline-none",
@@ -291,7 +293,7 @@ export function IconRail() {
                   <span className="inline-block w-8 shrink-0 text-center text-[10px] font-mono text-terminal-accent/70">
                     {ri.item.glyph}
                   </span>
-                  <span className="truncate text-[11px]">{ri.item.label}</span>
+                  <span className="truncate text-[11px]">{t(ri.item.label)}</span>
                 </NavLink>
               ))}
             </div>
@@ -301,7 +303,7 @@ export function IconRail() {
         {/* Pinned section */}
         <div className="mb-2">
           <div className="mb-1 px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-terminal-muted">
-            Pinned
+            {t("Pinned")}
           </div>
           <div className="space-y-0.5">
             {NAV_SECTIONS.flatMap((s) => s.items)
@@ -312,7 +314,7 @@ export function IconRail() {
                     <NavLink
                 data-nav-idx=""
                       to={item.to}
-                      aria-label={item.label}
+                      aria-label={t(item.label)}
                       className={({ isActive: active }) =>
                         [
                           "flex flex-1 items-center gap-2 rounded-sm px-1.5 py-1.5 text-left outline-none",
@@ -326,11 +328,11 @@ export function IconRail() {
                       <span className="inline-block w-8 shrink-0 text-center text-[10px] font-mono text-terminal-accent/70">
                         {item.glyph}
                       </span>
-                      <span className="truncate text-[11px]">{item.label}</span>
+                      <span className="truncate text-[11px]">{t(item.label)}</span>
                     </NavLink>
                     <button
                       type="button"
-                      aria-label={isPinned(item.id) ? "Unpin" : "Pin"}
+                      aria-label={t(isPinned(item.id) ? "Unpin" : "Pin")}
                       onClick={() => handlePinToggle(item.id)}
                       className="ml-auto p-1 text-terminal-muted hover:text-terminal-accent"
                     >
@@ -361,7 +363,7 @@ export function IconRail() {
                 ) : (
                   <ChevronRight className="h-3 w-3" />
                 )}
-                <span>{section.label}</span>
+                <span>{t(section.label)}</span>
               </button>
               {isOpen && (
                 <div className="mt-0.5 space-y-0.5 pl-1">
@@ -371,7 +373,7 @@ export function IconRail() {
                         <NavLink
                 data-nav-idx=""
                           to={item.to}
-                          aria-label={item.label}
+                          aria-label={t(item.label)}
                           className={({ isActive: active }) =>
                             [
                               "flex flex-1 items-center gap-2 rounded-sm px-1.5 py-1.5 text-left outline-none",
@@ -385,7 +387,7 @@ export function IconRail() {
                           <span className="inline-block w-8 shrink-0 text-center text-[10px] font-mono text-terminal-accent/70">
                             {item.glyph}
                           </span>
-                          <span className="truncate text-[11px]">{item.label}</span>
+                          <span className="truncate text-[11px]">{t(item.label)}</span>
                           {item.hotkey && (
                             <span className="ml-auto rounded border border-terminal-border px-1 py-px text-[9px] text-terminal-muted">
                               {item.hotkey}
@@ -394,7 +396,7 @@ export function IconRail() {
                         </NavLink>
                         <button
                           type="button"
-                          aria-label={isPinned(item.id) ? "Unpin" : "Pin"}
+                          aria-label={t(isPinned(item.id) ? "Unpin" : "Pin")}
                           onClick={() => handlePinToggle(item.id)}
                           className="ml-auto p-1 text-terminal-muted hover:text-terminal-accent"
                         >
@@ -425,19 +427,19 @@ export function IconRail() {
             );
           }}
         >
-          Cmd
+          {t("Cmd")}
         </button>
         <button
           type="button"
           className="flex w-full flex-col items-center gap-1 rounded-sm border border-transparent px-1 py-1.5 text-terminal-muted hover:border-terminal-border hover:text-terminal-text"
           onClick={() => navigate("/account")}
-          title={user ? `${user.email} (${user.role})` : "Not signed in"}
+          title={user ? `${user.email} (${user.role})` : t("Not signed in")}
         >
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-terminal-border text-[9px] font-medium text-terminal-accent">
             {user ? initials : "?"}
           </span>
           <span className="text-[8px] leading-tight truncate w-full text-center uppercase">
-            {user ? user.role : "Sign in"}
+            {user ? user.role : t("Sign in")}
           </span>
         </button>
       </div>

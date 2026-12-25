@@ -2,6 +2,7 @@ import type * as React from "react";
 import { formatMoney } from "../../lib/format";
 import type { AgentArtifact, SignalTableData } from "../types";
 import { SignalTable } from "./SignalTable";
+import { useT } from "../../i18n";
 
 const cell: React.CSSProperties = {
   padding: "var(--ot-space-1) var(--ot-space-2)",
@@ -14,7 +15,8 @@ const cell: React.CSSProperties = {
 };
 
 function RowsTable({ rows }: { rows: Record<string, unknown>[] }) {
-  if (!rows.length) return <div style={{ color: "var(--ot-color-text-muted)" }}>No rows.</div>;
+  const t = useT();
+  if (!rows.length) return <div style={{ color: "var(--ot-color-text-muted)" }}>{t("No rows.")}</div>;
   // provenance is per-row metadata, not a column (the answer's Ground truth panel cites it).
   const cols = Object.keys(rows[0]).filter((c) => c !== "provenance");
   return (
@@ -58,8 +60,9 @@ type ResearchRow = {
 };
 
 function ResearchList({ data }: { data: unknown }) {
+  const t = useT();
   const rows = ((data as { results?: ResearchRow[] })?.results ?? []) as ResearchRow[];
-  if (!rows.length) return <div style={{ color: "var(--ot-color-text-muted)" }}>No research found.</div>;
+  if (!rows.length) return <div style={{ color: "var(--ot-color-text-muted)" }}>{t("No research found.")}</div>;
   return (
     <div style={{ display: "grid", gap: "var(--ot-space-2)" }}>
       {rows.map((r, i) => (
@@ -78,7 +81,7 @@ function ResearchList({ data }: { data: unknown }) {
               rel="noreferrer"
               style={{ fontFamily: "var(--ot-font-ui)", fontSize: 12, fontWeight: 600, color: "var(--ot-color-text-primary)" }}
             >
-              {r.title || "Untitled"}
+              {r.title || t("Untitled")}
             </a>
             {typeof r.score === "number" ? (
               <span style={{ fontFamily: "var(--ot-font-data)", fontSize: 10, color: "var(--ot-color-accent)" }}>
@@ -87,7 +90,7 @@ function ResearchList({ data }: { data: unknown }) {
             ) : null}
           </div>
           <div style={{ fontFamily: "var(--ot-font-ui)", fontSize: 10, color: "var(--ot-color-text-muted)", marginTop: 2 }}>
-            {(r.authors || []).join(", ") || "Unknown authors"}
+            {(r.authors || []).join(", ") || t("Unknown authors")}
             {r.published_at ? ` · ${String(r.published_at).slice(0, 10)}` : ""}
           </div>
           {r.abstract ? (
@@ -160,9 +163,10 @@ const pct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 const toneClass = (v: number) => (v >= 0 ? "text-terminal-pos" : "text-terminal-neg");
 
 function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-bg/40 px-2 py-1.5">
-      <span className="block text-[9px] uppercase tracking-[0.12em] text-terminal-muted">{label}</span>
+      <span className="block text-[9px] uppercase tracking-[0.12em] text-terminal-muted">{t(label)}</span>
       <span className={`mt-0.5 block font-mono text-xs ${tone ?? "text-terminal-text"}`}>{value}</span>
     </div>
   );
@@ -185,8 +189,9 @@ function Logo({ ticker, flag }: { ticker: string; flag?: string }) {
 }
 
 function SnapshotCard({ data }: { data: Snapshot }) {
+  const t = useT();
   if (!data || data.error) {
-    return <div className="text-xs text-terminal-muted">{data?.error || "No snapshot available."}</div>;
+    return <div className="text-xs text-terminal-muted">{data?.error || t("No snapshot available.")}</div>;
   }
   const currency = data.currency || "USD";
   const price = num(data.current_price);
@@ -242,11 +247,11 @@ function SnapshotCard({ data }: { data: Snapshot }) {
       <div className="flex flex-wrap gap-1">
         {data.sector ? <Chip>{data.sector}</Chip> : null}
         {data.industry ? <Chip>{data.industry}</Chip> : null}
-        {mcap != null ? <Chip accent>MCap {compactMoney(mcap, currency)}</Chip> : null}
+        {mcap != null ? <Chip accent>{t("MCap")} {compactMoney(mcap, currency)}</Chip> : null}
         {ev != null ? <Chip>EV {compactMoney(ev, currency)}</Chip> : null}
         {data.market_status ? <Chip>{data.market_status}</Chip> : null}
-        {data.has_options ? <Chip>Options</Chip> : null}
-        {data.has_futures ? <Chip>Futures</Chip> : null}
+        {data.has_options ? <Chip>{t("Options")}</Chip> : null}
+        {data.has_futures ? <Chip>{t("Futures")}</Chip> : null}
       </div>
 
       {/* metric grids */}
@@ -304,17 +309,18 @@ const displayNum = (value: unknown, suffix = "") => {
 };
 
 function TechnicalsCard({ data }: { data: Technicals }) {
+  const t = useT();
   const setups = Array.isArray(data?.active_setups) ? data.active_setups : [];
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-sm font-semibold text-terminal-text">{data?.ticker || "Technical analysis"}</span>
+        <span className="font-mono text-sm font-semibold text-terminal-text">{data?.ticker || t("Technical analysis")}</span>
         {data?.note ? <span className="text-xs text-terminal-muted">{data.note}</span> : null}
       </div>
       <div className="grid grid-cols-3 gap-1.5">
         <Metric label="Price" value={displayNum(data?.price)} />
-        <Metric label="Above 50 DMA" value={data?.trend?.above_50dma == null ? "—" : data.trend.above_50dma ? "Yes" : "No"} tone={data?.trend?.above_50dma ? "text-terminal-pos" : "text-terminal-neg"} />
-        <Metric label="Above 200 DMA" value={data?.trend?.above_200dma == null ? "—" : data.trend.above_200dma ? "Yes" : "No"} tone={data?.trend?.above_200dma ? "text-terminal-pos" : "text-terminal-neg"} />
+        <Metric label="Above 50 DMA" value={data?.trend?.above_50dma == null ? "—" : data.trend.above_50dma ? t("Yes") : t("No")} tone={data?.trend?.above_50dma ? "text-terminal-pos" : "text-terminal-neg"} />
+        <Metric label="Above 200 DMA" value={data?.trend?.above_200dma == null ? "—" : data.trend.above_200dma ? t("Yes") : t("No")} tone={data?.trend?.above_200dma ? "text-terminal-pos" : "text-terminal-neg"} />
         <Metric label="RSI 14" value={displayNum(data?.momentum?.rsi_14)} />
         <Metric label="ATR %" value={displayNum(data?.volatility?.atr_pct, "%")} />
         <Metric label="RVOL 20" value={displayNum(data?.volume?.rvol_20)} />
@@ -322,9 +328,9 @@ function TechnicalsCard({ data }: { data: Technicals }) {
       </div>
       {setups.length ? (
         <div className="flex flex-wrap gap-1">
-          {setups.map((setup, index) => <Chip key={`${setup.setup_type}-${index}`} accent>{setup.setup_type || "Setup"} · {setup.event_type || "none"}</Chip>)}
+          {setups.map((setup, index) => <Chip key={`${setup.setup_type}-${index}`} accent>{setup.setup_type || t("Setup")} · {setup.event_type || t("none")}</Chip>)}
         </div>
-      ) : <div className="text-xs text-terminal-muted">No active technical setups.</div>}
+      ) : <div className="text-xs text-terminal-muted">{t("No active technical setups.")}</div>}
     </div>
   );
 }
@@ -380,17 +386,18 @@ function BacktestReportCard({ data }: { data: BacktestReport }) {
   const metrics = data?.metrics || {};
   const curve = Array.isArray(data?.equity_curve) ? data.equity_curve : [];
   const values = curve.map((point) => num(point.equity)).filter((value): value is number => value != null);
+  const t = useT();
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-sm font-semibold text-terminal-text">{data?.ticker || "Backtest"}</span>
-        {data?.note ? <span className="text-xs text-terminal-muted">{data.note}</span> : <Chip accent>SMA crossover</Chip>}
+        <span className="font-mono text-sm font-semibold text-terminal-text">{data?.ticker || t("Backtest")}</span>
+        {data?.note ? <span className="text-xs text-terminal-muted">{data.note}</span> : <Chip accent>{t("SMA crossover")}</Chip>}
       </div>
       {values.length >= 2 ? (
-        <svg viewBox="0 0 120 36" preserveAspectRatio="none" className="h-10 w-full" role="img" aria-label="Equity curve">
+        <svg viewBox="0 0 120 36" preserveAspectRatio="none" className="h-10 w-full" role="img" aria-label={t("Equity curve")}>
           <polyline fill="none" stroke="var(--ot-color-accent)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" points={linePoints(values)} />
         </svg>
-      ) : <div className="text-xs text-terminal-muted">Not enough data.</div>}
+      ) : <div className="text-xs text-terminal-muted">{t("Not enough data.")}</div>}
       <div className="grid grid-cols-3 gap-1.5">
         <Metric label="Total return" value={displayNum(metrics.total_return_pct, "%")} tone={num(metrics.total_return_pct) != null ? toneClass(num(metrics.total_return_pct) || 0) : undefined} />
         {metrics.cagr_pct != null ? <Metric label="CAGR" value={displayNum(metrics.cagr_pct, "%")} /> : null}
@@ -418,11 +425,12 @@ function BasketEquityCurve({ data }: { data: BasketBacktest }) {
   const low = allValues.length ? Math.min(...allValues) : 0;
   const high = allValues.length ? Math.max(...allValues) : 1;
   const points = (values: number[]) => values.map((value, index) => `${(index / (values.length - 1)) * 120},${36 - ((value - low) / (high - low || 1)) * 36}`).join(" ");
+  const t = useT();
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-sm font-semibold text-terminal-text">Momentum rotation</span>
-        {data?.note ? <span className="text-xs text-terminal-muted">{data.note}</span> : <Chip>{data?.top_n || "—"} holdings</Chip>}
+        <span className="font-mono text-sm font-semibold text-terminal-text">{t("Momentum rotation")}</span>
+        {data?.note ? <span className="text-xs text-terminal-muted">{data.note}</span> : <Chip>{t("{count} holdings", { count: data?.top_n || "—" })}</Chip>}
       </div>
       <div className="grid grid-cols-3 gap-1.5">
         <Metric label="Strategy" value={displayNum(strategyReturn, "%")} tone={strategyReturn != null ? toneClass(strategyReturn) : undefined} />
@@ -431,13 +439,13 @@ function BasketEquityCurve({ data }: { data: BasketBacktest }) {
       </div>
       {usable ? (
         <div>
-          <div className="mb-1 flex gap-3 text-[10px] text-terminal-muted"><span><i className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-terminal-accent" />Strategy</span><span><i className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-terminal-muted" />{data?.benchmark || "Benchmark"}</span></div>
-          <svg viewBox="0 0 120 36" preserveAspectRatio="none" className="h-12 w-full" role="img" aria-label="Strategy and benchmark equity curves">
+          <div className="mb-1 flex gap-3 text-[10px] text-terminal-muted"><span><i className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-terminal-accent" />{t("Strategy")}</span><span><i className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-terminal-muted" />{data?.benchmark || t("Benchmark")}</span></div>
+          <svg viewBox="0 0 120 36" preserveAspectRatio="none" className="h-12 w-full" role="img" aria-label={t("Strategy and benchmark equity curves")}>
             <polyline fill="none" stroke="var(--ot-color-accent)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" points={points(strategy as number[])} />
             <polyline fill="none" stroke="var(--ot-color-text-muted)" strokeWidth="1.25" vectorEffect="non-scaling-stroke" points={points(benchmark as number[])} />
           </svg>
         </div>
-      ) : <div className="text-xs text-terminal-muted">Not enough data.</div>}
+      ) : <div className="text-xs text-terminal-muted">{t("Not enough data.")}</div>}
     </div>
   );
 }
@@ -457,11 +465,12 @@ function RobustnessReportCard({ data }: { data: RobustnessCard }) {
     sharpe: displayNum(window.sharpe),
     max_drawdown: displayNum(window.max_drawdown, "%"),
   }));
+  const t = useT();
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-sm font-semibold text-terminal-text">Backtest robustness</span>
-        {data?.note ? <span className="text-xs text-terminal-muted">{data.note}</span> : <Chip accent>{data?.points ?? 0} points</Chip>}
+        <span className="font-mono text-sm font-semibold text-terminal-text">{t("Backtest robustness")}</span>
+        {data?.note ? <span className="text-xs text-terminal-muted">{data.note}</span> : <Chip accent>{t("{count} points", { count: data?.points ?? 0 })}</Chip>}
       </div>
       <div className="grid grid-cols-3 gap-1.5">
         <Metric label={data?.metric === "total_return" ? "Observed return" : "Observed Sharpe"} value={displayNum(data?.metric === "total_return" && num(permutation.observed) != null ? (num(permutation.observed) as number) * 100 : permutation.observed, data?.metric === "total_return" ? "%" : "")} tone={num(permutation.observed) != null ? toneClass(num(permutation.observed) || 0) : undefined} />
@@ -472,7 +481,7 @@ function RobustnessReportCard({ data }: { data: RobustnessCard }) {
         <Metric label="Positive-Sharpe" value={displayNum(coverage.positive_sharpe_pct, "%")} />
       </div>
       {data?.verdict ? <Chip accent={pValue != null && pValue < 0.05}>{data.verdict}</Chip> : null}
-      {rows.length ? <RowsTable rows={rows} /> : <div className="text-xs text-terminal-muted">No window results available.</div>}
+      {rows.length ? <RowsTable rows={rows} /> : <div className="text-xs text-terminal-muted">{t("No window results available.")}</div>}
     </div>
   );
 }

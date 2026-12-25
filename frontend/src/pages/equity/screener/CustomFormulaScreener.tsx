@@ -12,6 +12,7 @@ import { TerminalButton } from "../../../components/terminal/TerminalButton";
 import { TerminalInput } from "../../../components/terminal/TerminalInput";
 import { TerminalModal } from "../../../components/terminal/TerminalModal";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 import type { CustomFormulaResponse, SavedFormula } from "../../../types";
 
 const AVAILABLE_FIELDS = [
@@ -58,13 +59,15 @@ function formatNumber(value: unknown, maximumFractionDigits = 2): string {
   return n.toLocaleString("en-IN", { maximumFractionDigits, minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2 });
 }
 
-function validateFormulaInput(formula: string): string {
+type Tr = (text: string, vars?: Record<string, string | number>) => string;
+
+function validateFormulaInput(formula: string, t: Tr = (text) => text): string {
   const input = formula.trim();
-  if (!input) return "Formula is required";
-  if (/[{}\[\];]/.test(input)) return "Only arithmetic expressions are allowed";
-  if (/\b(import|open|exec|eval|lambda|class|def|for|while|with|return)\b/i.test(input)) return "Unsafe token in formula";
-  if (/__|=|>|</.test(input)) return "Only arithmetic formula syntax is allowed";
-  if (/[A-Za-z_][A-Za-z0-9_]*\s*\./.test(input)) return "Attribute access is not allowed";
+  if (!input) return t("Formula is required");
+  if (/[{}\[\];]/.test(input)) return t("Only arithmetic expressions are allowed");
+  if (/\b(import|open|exec|eval|lambda|class|def|for|while|with|return)\b/i.test(input)) return t("Unsafe token in formula");
+  if (/__|=|>|</.test(input)) return t("Only arithmetic formula syntax is allowed");
+  if (/[A-Za-z_][A-Za-z0-9_]*\s*\./.test(input)) return t("Attribute access is not allowed");
   const tokens = input.match(/[A-Za-z_][A-Za-z0-9_]*/g) || [];
   const allowed = new Set([
     ...AVAILABLE_FIELDS.map(([field]) => field),
@@ -75,12 +78,13 @@ function validateFormulaInput(formula: string): string {
     "sqrt",
   ]);
   for (const token of tokens) {
-    if (!allowed.has(token)) return `Unknown field '${token}'`;
+    if (!allowed.has(token)) return t("Unknown field '{token}'", { token });
   }
   return "";
 }
 
 export function CustomFormulaScreener() {
+  const t = useT();
   const navigate = useNavigate();
   const [formula, setFormula] = useState("pe * pb");
   const [universe, setUniverse] = useState<"nifty50" | "nifty100" | "nifty200" | "nifty500" | "all">("nifty200");
@@ -96,7 +100,7 @@ export function CustomFormulaScreener() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const validationError = useMemo(() => validateFormulaInput(formula), [formula]);
+  const validationError = useMemo(() => validateFormulaInput(formula, t), [formula, t]);
 
   const loadSaved = async () => {
     const items = await fetchSavedFormulas();
@@ -112,7 +116,7 @@ export function CustomFormulaScreener() {
   return (
     <section className="space-y-3">
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
-        <TerminalPanel title="Formula Editor" subtitle="Computed Ratio Builder" bodyClassName="space-y-3">
+        <TerminalPanel title={t("Formula Editor")} subtitle={t("Computed Ratio Builder")} bodyClassName="space-y-3">
           <TerminalInput
             as="textarea"
             rows={7}
@@ -123,7 +127,7 @@ export function CustomFormulaScreener() {
             invalid={Boolean(validationError)}
           />
           <div className={`rounded-sm border px-2 py-1 text-xs ${validationError ? "border-terminal-neg bg-terminal-neg/10 text-terminal-neg" : "border-terminal-pos bg-terminal-pos/10 text-terminal-pos"}`}>
-            {validationError || "Validation OK"}
+            {validationError || t("Validation OK")}
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <TerminalInput as="select" value={universe} onChange={(event) => setUniverse(event.target.value as typeof universe)}>
@@ -131,11 +135,11 @@ export function CustomFormulaScreener() {
               <option value="nifty100">Nifty 100</option>
               <option value="nifty200">Nifty 200</option>
               <option value="nifty500">Nifty 500</option>
-              <option value="all">All</option>
+              <option value="all">{t("All")}</option>
             </TerminalInput>
             <TerminalInput as="select" value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}>
-              <option value="desc">Computed Value Desc</option>
-              <option value="asc">Computed Value Asc</option>
+              <option value="desc">{t("Computed Value Desc")}</option>
+              <option value="asc">{t("Computed Value Asc")}</option>
             </TerminalInput>
             <TerminalButton
               variant="accent"
@@ -154,19 +158,19 @@ export function CustomFormulaScreener() {
                   });
                   setResult(data);
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : "Failed to run custom formula");
+                  setError(err instanceof Error ? err.message : t("Failed to run custom formula"));
                 } finally {
                   setLoading(false);
                 }
               }}
             >
-              Run
+              {t("Run")}
             </TerminalButton>
           </div>
           <TerminalInput
             value={filterExpr}
             onChange={(event) => setFilterExpr(event.target.value)}
-            placeholder="Optional filter, e.g. market_cap > 10000"
+            placeholder={t("Optional filter, e.g. market_cap > 10000")}
             className="font-mono"
           />
           <div className="flex flex-wrap gap-2">
@@ -177,17 +181,17 @@ export function CustomFormulaScreener() {
                 className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                 onClick={() => setFormula(example)}
               >
-                {label}: <span className="font-mono">{example}</span>
+                {t(label)}: <span className="font-mono">{example}</span>
               </button>
             ))}
           </div>
           <details className="rounded-sm border border-terminal-border bg-terminal-bg/40">
-            <summary className="cursor-pointer px-3 py-2 text-xs uppercase tracking-wide text-terminal-muted">Available Fields</summary>
+            <summary className="cursor-pointer px-3 py-2 text-xs uppercase tracking-wide text-terminal-muted">{t("Available Fields")}</summary>
             <div className="grid grid-cols-1 gap-2 px-3 py-2 md:grid-cols-2">
               {AVAILABLE_FIELDS.map(([field, description]) => (
                 <div key={field} className="rounded-sm border border-terminal-border/60 px-2 py-1">
                   <div className="font-mono text-xs text-terminal-accent">{field}</div>
-                  <div className="text-[11px] text-terminal-muted">{description}</div>
+                  <div className="text-[11px] text-terminal-muted">{t(description)}</div>
                 </div>
               ))}
             </div>
@@ -195,9 +199,9 @@ export function CustomFormulaScreener() {
           {error ? <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">{error}</div> : null}
         </TerminalPanel>
 
-        <TerminalPanel title="Saved Formulas" subtitle="Load Or Persist" bodyClassName="space-y-3">
+        <TerminalPanel title={t("Saved Formulas")} subtitle={t("Load Or Persist")} bodyClassName="space-y-3">
           <TerminalInput as="select" value={selectedSavedId} onChange={(event) => setSelectedSavedId(event.target.value)}>
-            <option value="">Load saved formula</option>
+            <option value="">{t("Load saved formula")}</option>
             {savedFormulas.map((item) => (
               <option key={item.id} value={String(item.id)}>
                 {item.name}
@@ -215,7 +219,7 @@ export function CustomFormulaScreener() {
                 setSaveName(selectedSaved.name);
               }}
             >
-              Load Saved
+              {t("Load Saved")}
             </TerminalButton>
             <TerminalButton
               variant="danger"
@@ -227,32 +231,32 @@ export function CustomFormulaScreener() {
                 await loadSaved();
               }}
             >
-              Delete
+              {t("Delete")}
             </TerminalButton>
             <TerminalButton
               variant="accent"
               disabled={Boolean(validationError)}
               onClick={() => {
-                setSaveName(saveName || "My Formula");
+                setSaveName(saveName || t("My Formula"));
                 setSaveOpen(true);
               }}
             >
-              Save Formula
+              {t("Save Formula")}
             </TerminalButton>
           </div>
           {selectedSaved ? (
             <div className="rounded-sm border border-terminal-border px-3 py-2 text-xs">
               <div className="text-terminal-text">{selectedSaved.name}</div>
               <div className="mt-1 font-mono text-terminal-accent">{selectedSaved.formula}</div>
-              <div className="mt-1 text-terminal-muted">{selectedSaved.description || "No description"}</div>
+              <div className="mt-1 text-terminal-muted">{selectedSaved.description || t("No description")}</div>
             </div>
           ) : (
-            <div className="rounded-sm border border-terminal-border px-3 py-2 text-xs text-terminal-muted">No saved formula selected.</div>
+            <div className="rounded-sm border border-terminal-border px-3 py-2 text-xs text-terminal-muted">{t("No saved formula selected.")}</div>
           )}
         </TerminalPanel>
       </div>
 
-      <TerminalPanel title="Custom Formula Results" subtitle={`Rows: ${result?.count ?? 0}`}>
+      <TerminalPanel title={t("Custom Formula Results")} subtitle={t("Rows: {count}", { count: result?.count ?? 0 })}>
         <DataGrid
           preset="screener"
           rows={result?.results || []}
@@ -262,7 +266,7 @@ export function CustomFormulaScreener() {
             if (!row?.symbol) return;
             navigate(`/equity/security/${encodeURIComponent(String(row.symbol))}`);
           }}
-          emptyText="Run a formula to see computed results"
+          emptyText={t("Run a formula to see computed results")}
           className="max-h-[52vh] xl:max-h-[56vh]"
           columns={[
             {
@@ -273,28 +277,28 @@ export function CustomFormulaScreener() {
             },
             {
               key: "symbol",
-              header: "Symbol",
+              header: t("Symbol"),
               sortable: true,
               sortValue: (row) => String(row.symbol || ""),
               renderCell: (row) => <span className="font-mono text-terminal-accent">{String(row.symbol || "-")}</span>,
             },
             {
               key: "name",
-              header: "Name",
+              header: t("Name"),
               sortable: true,
               sortValue: (row) => String(row.name || ""),
               renderCell: (row) => String(row.name || "-"),
             },
             {
               key: "sector",
-              header: "Sector",
+              header: t("Sector"),
               sortable: true,
               sortValue: (row) => String(row.sector || ""),
               renderCell: (row) => <span className="text-terminal-muted">{String(row.sector || "-")}</span>,
             },
             {
               key: "computed_value",
-              header: formula.trim() ? `Computed Value (${formula.trim()})` : "Computed Value",
+              header: formula.trim() ? t("Computed Value ({formula})", { formula: formula.trim() }) : t("Computed Value"),
               align: "right",
               sortable: true,
               headerClassName: "text-terminal-accent",
@@ -304,7 +308,7 @@ export function CustomFormulaScreener() {
             },
             {
               key: "pe",
-              header: "PE",
+              header: t("PE"),
               align: "right",
               sortable: true,
               sortValue: (row) => Number(row.pe || 0),
@@ -312,7 +316,7 @@ export function CustomFormulaScreener() {
             },
             {
               key: "pb",
-              header: "PB",
+              header: t("PB"),
               align: "right",
               sortable: true,
               sortValue: (row) => Number(row.pb || 0),
@@ -320,7 +324,7 @@ export function CustomFormulaScreener() {
             },
             {
               key: "roe",
-              header: "ROE",
+              header: t("ROE"),
               align: "right",
               sortable: true,
               sortValue: (row) => Number(row.roe || 0),
@@ -328,7 +332,7 @@ export function CustomFormulaScreener() {
             },
             {
               key: "market_cap",
-              header: "Market Cap",
+              header: t("Market Cap"),
               align: "right",
               sortable: true,
               sortValue: (row) => Number(row.market_cap || 0),
@@ -341,19 +345,19 @@ export function CustomFormulaScreener() {
       <TerminalModal
         open={saveOpen}
         onClose={() => setSaveOpen(false)}
-        title="Save Formula"
-        subtitle="Persist custom screener formula"
+        title={t("Save Formula")}
+        subtitle={t("Persist custom screener formula")}
         footer={
           <div className="flex justify-end gap-2">
             <TerminalButton variant="ghost" onClick={() => setSaveOpen(false)}>
-              Cancel
+              {t("Cancel")}
             </TerminalButton>
             <TerminalButton
               variant="accent"
               onClick={async () => {
                 const safeName = saveName.trim();
                 if (!safeName) {
-                  setSaveError("Name is required");
+                  setSaveError(t("Name is required"));
                   return;
                 }
                 setSaveError(null);
@@ -367,15 +371,15 @@ export function CustomFormulaScreener() {
                 await loadSaved();
               }}
             >
-              Save
+              {t("Save")}
             </TerminalButton>
           </div>
         }
       >
         <div className="space-y-3">
           {saveError ? <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">{saveError}</div> : null}
-          <TerminalInput value={saveName} onChange={(event) => setSaveName(event.target.value)} placeholder="Formula name" />
-          <TerminalInput value={saveDescription} onChange={(event) => setSaveDescription(event.target.value)} placeholder="Description" />
+          <TerminalInput value={saveName} onChange={(event) => setSaveName(event.target.value)} placeholder={t("Formula name")} />
+          <TerminalInput value={saveDescription} onChange={(event) => setSaveDescription(event.target.value)} placeholder={t("Description")} />
           <div className="rounded-sm border border-terminal-border px-3 py-2 font-mono text-xs text-terminal-accent">{formula}</div>
         </div>
       </TerminalModal>

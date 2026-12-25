@@ -6,6 +6,7 @@ import { StatusBar } from "../components/StatusBar";
 import { useAuth } from "../contexts/AuthContext";
 import logo from "../assets/logo.png";
 import { APP_VERSION } from "../utils/constants";
+import { useLanguageStore, useT } from "../i18n";
 
 const TRANSITION_FLAG_KEY = "ot-terminal-transition";
 
@@ -14,6 +15,9 @@ function delay(ms: number) {
 }
 
 export function LoginPage() {
+  const t = useT();
+  const language = useLanguageStore((state) => state.language);
+  const setLanguage = useLanguageStore((state) => state.setLanguage);
   const navigate = useNavigate();
   const location = useLocation();
   const { login, isLoading } = useAuth();
@@ -43,7 +47,7 @@ export function LoginPage() {
     return () => window.clearInterval(timer);
   }, [authenticating]);
 
-  const authText = useMemo(() => `AUTHENTICATING${".".repeat(dotIndex)}`, [dotIndex]);
+  const authText = useMemo(() => `${t("AUTHENTICATING")}${".".repeat(dotIndex)}`, [dotIndex, t]);
 
   const triggerInputFlash = () => {
     setInputErrorFlash(true);
@@ -55,13 +59,13 @@ export function LoginPage() {
     setError(null);
 
     if (!userId.trim() || !password) {
-      setError("CREDENTIALS REQUIRED");
+      setError(t("CREDENTIALS REQUIRED"));
       triggerInputFlash();
       return;
     }
 
     if (!userId.includes("@")) {
-      setError("USER ID MUST BE A REGISTERED EMAIL");
+      setError(t("USER ID MUST BE A REGISTERED EMAIL"));
       triggerInputFlash();
       return;
     }
@@ -92,11 +96,11 @@ export function LoginPage() {
     } catch (err) {
       const status = (err as { response?: { status?: number } } | null)?.response?.status;
       if (status === 423) {
-        setError("ACCOUNT LOCKED - TOO MANY FAILED ATTEMPTS. TRY AGAIN IN 15 MINUTES");
+        setError(t("ACCOUNT LOCKED - TOO MANY FAILED ATTEMPTS. TRY AGAIN IN 15 MINUTES"));
       } else if (status === 429) {
-        setError("TOO MANY ATTEMPTS - SLOW DOWN AND RETRY SHORTLY");
+        setError(t("TOO MANY ATTEMPTS - SLOW DOWN AND RETRY SHORTLY"));
       } else {
-        setError("AUTHENTICATION FAILED");
+        setError(t("AUTHENTICATION FAILED"));
       }
       triggerInputFlash();
     } finally {
@@ -124,12 +128,12 @@ export function LoginPage() {
         <div className="ot-brand-block">
           <div className="ot-brand-logo-row">
             <img src={logo} alt="OpenTerminalUI" className="ot-brand-logo" />
-            <span className="ot-brand-kicker">OPEN-SOURCE TRADING TERMINAL</span>
+            <span className="ot-brand-kicker">{t("OPEN-SOURCE TRADING TERMINAL")}</span>
           </div>
           <h1 className="ot-brand-title">
             <span className="ot-brand-title-open">OPENTERMINALUI</span>
           </h1>
-          <p className="ot-brand-subtitle">Analyze. Trade. Optimize.</p>
+          <p className="ot-brand-subtitle">{t("Analyze. Trade. Optimize.")}</p>
         </div>
       </section>
 
@@ -139,22 +143,22 @@ export function LoginPage() {
             <div className="ot-panel-logo-wrap">
               <img src={logo} alt="OpenTerminalUI logo" className="ot-panel-logo" />
             </div>
-            <p className="ot-panel-kicker">SECURE ACCESS</p>
-            <h2 className="ot-panel-title">AUTHENTICATE</h2>
-            <p className="ot-panel-subtitle">Enter credentials to access terminal</p>
+            <p className="ot-panel-kicker">{t("SECURE ACCESS")}</p>
+            <h2 className="ot-panel-title">{t("AUTHENTICATE")}</h2>
+            <p className="ot-panel-subtitle">{t("Enter credentials to access terminal")}</p>
             <span className="ot-panel-divider" />
           </header>
 
           <form className="ot-login-form" onSubmit={onSubmit}>
             <label className="ot-field-label ot-stagger" style={{ ["--stagger-index" as string]: 2 }} htmlFor="ot-user-id">
-              USER ID
+              {t("USER ID")}
             </label>
             <div className={`ot-input-wrap ot-stagger ${inputErrorFlash ? "ot-input-flash" : ""}`} style={{ ["--stagger-index" as string]: 3 }}>
               <span className="ot-input-prompt">&gt;</span>
               <input
                 id="ot-user-id"
                 className="ot-input"
-                placeholder="Enter user ID..."
+                placeholder={t("Enter user ID...")}
                 value={userId}
                 onChange={(event) => setUserId(event.target.value)}
                 autoComplete="username"
@@ -163,7 +167,7 @@ export function LoginPage() {
             </div>
 
             <label className="ot-field-label ot-stagger" style={{ ["--stagger-index" as string]: 4 }} htmlFor="ot-password">
-              PASSWORD
+              {t("PASSWORD")}
             </label>
             <div className={`ot-input-wrap ot-input-password-wrap ot-stagger ${inputErrorFlash ? "ot-input-flash" : ""}`} style={{ ["--stagger-index" as string]: 5 }}>
               <span className="ot-input-prompt">&gt;</span>
@@ -171,7 +175,7 @@ export function LoginPage() {
                 id="ot-password"
                 className="ot-input ot-password-input"
                 type={showPassword ? "text" : "password"}
-                placeholder="Enter password..."
+                placeholder={t("Enter password...")}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
@@ -181,7 +185,7 @@ export function LoginPage() {
                 type="button"
                 className="ot-password-toggle"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={t(showPassword ? "Hide password" : "Show password")}
               >
                 {showPassword ? "?" : "?"}
               </button>
@@ -191,20 +195,20 @@ export function LoginPage() {
               <label className="ot-checkbox">
                 <input type="checkbox" checked={rememberTerminal} onChange={(event) => setRememberTerminal(event.target.checked)} />
                 <span className="ot-checkbox-mark" />
-                <span>Remember terminal</span>
+                <span>{t("Remember terminal")}</span>
               </label>
-              <Link to="/forgot-access" className="ot-forgot-link">Forgot access?</Link>
+              <Link to="/forgot-access" className="ot-forgot-link">{t("Forgot access?")}</Link>
             </div>
 
             <button type="submit" className="ot-login-submit ot-stagger" style={{ ["--stagger-index" as string]: 7 }} disabled={authenticating || isLoading}>
-              {authenticating || isLoading ? authText : "ACCESS TERMINAL ?"}
+              {authenticating || isLoading ? authText : t("ACCESS TERMINAL ?")}
             </button>
 
             {error ? <p className="ot-auth-error">{error}</p> : null}
 
             <div className="ot-or-divider ot-stagger" style={{ ["--stagger-index" as string]: 8 }}>
               <span />
-              <p>OR</p>
+              <p>{t("OR")}</p>
               <span />
             </div>
 
@@ -218,13 +222,23 @@ export function LoginPage() {
                 setError(null);
               }}
             >
-              <span>&gt;</span> DEMO ACCESS
+              <span>&gt;</span> {t("DEMO ACCESS")}
             </button>
           </form>
 
           <footer className="ot-login-footer ot-stagger" style={{ ["--stagger-index" as string]: 10 }}>
             <p>
-              New to OpenTerminal? <Link to="/register">Request access</Link>
+              {t("New to OpenTerminal?")} <Link to="/register">{t("Request access")}</Link>
+            </p>
+            <p>
+              <button
+                type="button"
+                className="ot-forgot-link"
+                aria-label="Language / 语言"
+                onClick={() => setLanguage(language === "zh" ? "en" : "zh")}
+              >
+                {language === "zh" ? "English" : "中文"}
+              </button>
             </p>
             <p className="ot-login-meta">v{APP_VERSION} | MIT LICENSE | github.com/Hitheshkaranth/OpenTerminalUI</p>
           </footer>

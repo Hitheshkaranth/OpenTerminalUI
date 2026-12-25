@@ -26,6 +26,7 @@ import type { IndicatorConfig } from "../../shared/chart/types";
 import type { ReplayCommand } from "../../shared/chart/replay";
 import { ChartPanelHeader } from "./ChartPanelHeader";
 import { ChartPanelFooter } from "./ChartPanelFooter";
+import { useT } from "../../i18n";
 import type { QuoteTick } from "../../realtime/useQuotesStream";
 import { useMarketStatus } from "../../hooks/useStocks";
 
@@ -127,6 +128,7 @@ export function ChartPanel({
   viewRangeCommand,
   panelCommand,
 }: Props) {
+  const t = useT();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [showIndicators, setShowIndicators] = useState(false);
   const [showDrawingTools, setShowDrawingTools] = useState(false);
@@ -219,14 +221,14 @@ export function ChartPanel({
       if (!draft) {
         setAlertDraft(null);
         setAlertError(null);
-        setAlertNotice({ message: `No numeric snapshot is available for ${config.id.toUpperCase()}.`, tone: "warning" });
+        setAlertNotice({ message: t("No numeric snapshot is available for {indicator}.", { indicator: config.id.toUpperCase() }), tone: "warning" });
         return;
       }
       setAlertNotice(null);
       setAlertError(null);
       setAlertDraft(draft);
     },
-    [comparisonMode, currentPrice, lastBar, renderChartData, slot.id, slot.market, slot.ticker, slot.timeframe],
+    [comparisonMode, currentPrice, lastBar, renderChartData, slot.id, slot.market, slot.ticker, slot.timeframe, t],
   );
 
   const handleSubmitAlert = useCallback(
@@ -257,17 +259,17 @@ export function ChartPanel({
         });
         setAlertDraft(null);
         setAlertNotice({
-          message: `${alertDraft.chartContext.sourceLabel} alert created at ${payload.threshold}.`,
+          message: t("{source} alert created at {threshold}.", { source: alertDraft.chartContext.sourceLabel, threshold: payload.threshold }),
           tone: "success",
         });
         await loadActiveAlerts();
       } catch (submitError) {
-        setAlertError(submitError instanceof Error ? submitError.message : "Failed to create chart alert");
+        setAlertError(submitError instanceof Error ? submitError.message : t("Failed to create chart alert"));
       } finally {
         setAlertSubmitting(false);
       }
     },
-    [alertDraft, loadActiveAlerts],
+    [alertDraft, loadActiveAlerts, t],
   );
 
   useEffect(() => {
@@ -425,9 +427,9 @@ export function ChartPanel({
                 e.stopPropagation();
                 setShowVolumeProfile((v) => !v);
               }}
-              aria-label={showVolumeProfile ? "Hide volume profile" : "Show volume profile"}
+              aria-label={showVolumeProfile ? t("Hide volume profile") : t("Show volume profile")}
             >
-              VP
+              {t("VP")}
             </button>
             <button
               type="button"
@@ -447,9 +449,9 @@ export function ChartPanel({
                   return next;
                 });
               }}
-              aria-label={showDrawingTools ? "Hide drawing tools" : "Show drawing tools"}
+              aria-label={showDrawingTools ? t("Hide drawing tools") : t("Show drawing tools")}
             >
-              DRAW {drawMode !== "none" ? `(${drawMode})` : ""}
+              {t("DRAW")} {drawMode !== "none" ? `(${drawMode})` : ""}
             </button>
             <button
               type="button"
@@ -462,9 +464,9 @@ export function ChartPanel({
                 e.stopPropagation();
                 setShowIndicators((v) => !v);
               }}
-              aria-label={showIndicators ? "Hide indicators panel" : "Show indicators panel"}
+              aria-label={showIndicators ? t("Hide indicators panel") : t("Show indicators panel")}
             >
-              IND {indicatorConfigs.length ? `(${indicatorConfigs.length})` : ""}
+              {t("IND")} {indicatorConfigs.length ? `(${indicatorConfigs.length})` : ""}
             </button>
           </div>
         )}
@@ -474,7 +476,7 @@ export function ChartPanel({
             data-testid="chart-active-alerts"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold uppercase tracking-[0.18em] text-terminal-accent">Chart Alerts</span>
+              <span className="font-semibold uppercase tracking-[0.18em] text-terminal-accent">{t("Chart Alerts")}</span>
               <span className="text-terminal-muted">{activeAlertPreviews.length}</span>
             </div>
             <div className="mt-2 space-y-1">
@@ -491,7 +493,7 @@ export function ChartPanel({
                 </div>
               ))}
               {activeAlertPreviews.length > 4 ? (
-                <div className="text-terminal-muted">+{activeAlertPreviews.length - 4} more active alerts</div>
+                <div className="text-terminal-muted">{t("+{count} more active alerts", { count: activeAlertPreviews.length - 4 })}</div>
               ) : null}
             </div>
           </div>
@@ -510,12 +512,12 @@ export function ChartPanel({
         ) : null}
         {!slot.ticker && (
           <div className="flex h-full items-center justify-center text-xs text-terminal-muted">
-            Search for a ticker above
+            {t("Search for a ticker above")}
           </div>
         )}
         {slot.ticker && loading && (
           <div className="flex h-full items-center justify-center text-xs text-terminal-muted">
-            Loading {slot.ticker}...
+            {t("Loading {symbol}...", { symbol: slot.ticker })}
           </div>
         )}
         {slot.ticker && error && (
@@ -562,15 +564,15 @@ export function ChartPanel({
         )}
         {showVolumeProfile && slot.ticker ? (
           <div className="absolute right-2 top-10 z-10 flex items-center gap-1 rounded border border-terminal-border bg-terminal-panel/95 px-2 py-1 text-[10px] text-terminal-muted">
-            <span>VP</span>
+            <span>{t("VP")}</span>
             <select
               className="rounded border border-terminal-border bg-terminal-bg px-1 py-0.5 text-[10px]"
               value={vpMode}
               onChange={(e) => setVpMode(e.target.value as "fixed" | "session" | "visible")}
             >
-              <option value="fixed">Fixed</option>
-              <option value="session">Session</option>
-              <option value="visible">Visible</option>
+              <option value="fixed">{t("Fixed")}</option>
+              <option value="session">{t("Session")}</option>
+              <option value="visible">{t("Visible")}</option>
             </select>
             <select
               className="rounded border border-terminal-border bg-terminal-bg px-1 py-0.5 text-[10px]"
@@ -612,13 +614,13 @@ export function ChartPanel({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-terminal-border px-3 py-2 text-[11px]">
-              <span className="font-semibold text-terminal-accent">Indicators</span>
+              <span className="font-semibold text-terminal-accent">{t("Indicators")}</span>
               <button
                 type="button"
                 className="rounded border border-terminal-border px-2 py-0.5 text-terminal-muted"
                 onClick={() => setShowIndicators(false)}
               >
-                Close
+                {t("Close")}
               </button>
             </div>
             <div className="max-h-full overflow-auto p-2">
@@ -658,7 +660,7 @@ export function ChartPanel({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-terminal-border px-3 py-2 text-[11px]">
-              <span className="font-semibold text-terminal-accent">Drawings</span>
+              <span className="font-semibold text-terminal-accent">{t("Drawings")}</span>
               <button
                 type="button"
                 className="rounded border border-terminal-border px-2 py-0.5 text-terminal-muted"
@@ -668,7 +670,7 @@ export function ChartPanel({
                   setPendingTrendPoint(false);
                 }}
               >
-                Close
+                {t("Close")}
               </button>
             </div>
             <div className="p-2">

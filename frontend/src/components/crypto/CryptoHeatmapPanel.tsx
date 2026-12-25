@@ -1,3 +1,5 @@
+import { useT } from "../../i18n";
+
 export type CryptoHeatmapCell = {
   symbol: string;
   name: string;
@@ -34,6 +36,7 @@ export function CryptoHeatmapPanel({
   items: CryptoHeatmapCell[];
   onSelect: (symbol: string) => void;
 }) {
+  const t = useT();
   return (
     <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6" data-testid="crypto-heatmap-panel">
       {items.map((item) => (
@@ -48,7 +51,7 @@ export function CryptoHeatmapPanel({
             <span className={item.change_24h >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{item.change_24h.toFixed(2)}%</span>
           </div>
           <div className="mt-1 text-terminal-muted">{item.sector}</div>
-          <div className="mt-1 text-[11px] text-terminal-text">Depth {(item.depth_imbalance * 100).toFixed(1)}%</div>
+          <div className="mt-1 text-[11px] text-terminal-text">{t("Depth")} {(item.depth_imbalance * 100).toFixed(1)}%</div>
         </button>
       ))}
     </div>

@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchTapeRecent, fetchTapeSummary, type TapeSummaryResponse, type TapeTrade } from "../../api/client";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { useStockStore } from "../../store/stockStore";
+import { useT } from "../../i18n";
+import { formatTime as fmtTime } from "../../i18n/format";
 
 type TradeFilter = "all" | "buy" | "sell" | "large";
 
@@ -25,7 +27,7 @@ const STORAGE_LIMIT = 2_000;
 function formatTradeTime(timestamp: string): string {
   const parsed = new Date(timestamp);
   if (Number.isNaN(parsed.getTime())) return "--:--:--";
-  return parsed.toLocaleTimeString([], {
+  return fmtTime(parsed, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -75,6 +77,7 @@ function defaultSummary(): TapeSummaryResponse {
 }
 
 export function TimeAndSales({ ticker, limit = 500, className = "" }: TimeAndSalesProps) {
+  const t = useT();
   const storeTicker = useStockStore((state) => state.ticker);
   const activeTicker = (ticker || storeTicker || "RELIANCE").toUpperCase();
   const [tradeFilter, setTradeFilter] = useState<TradeFilter>("all");
@@ -150,24 +153,24 @@ export function TimeAndSales({ ticker, limit = 500, className = "" }: TimeAndSal
 
   return (
     <TerminalPanel
-      title="Time & Sales"
-      subtitle={`${activeTicker} tape`}
+      title={t("Time & Sales")}
+      subtitle={t("{symbol} tape", { symbol: activeTicker })}
       className={className}
       bodyClassName="flex h-full min-h-0 flex-col gap-3"
-      actions={paused ? <span className="rounded-sm border border-yellow-400/50 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-yellow-300">Paused</span> : null}
+      actions={paused ? <span className="rounded-sm border border-yellow-400/50 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-yellow-300">{t("Paused")}</span> : null}
     >
       {recentQuery.data?.source !== "provider_trades" ? (
         <p role="status" className="rounded-sm border border-yellow-500/40 px-3 py-2 text-xs text-yellow-300">
-          {recentQuery.data?.simulated ? "Simulated tape · not executed market trades. Prices and flow statistics are illustrative." : "Trade provenance is unavailable. Do not treat this tape as verified executions."}
+          {recentQuery.data?.simulated ? t("Simulated tape · not executed market trades. Prices and flow statistics are illustrative.") : t("Trade provenance is unavailable. Do not treat this tape as verified executions.")}
         </p>
       ) : null}
-      {recentQuery.isError || summaryQuery.isError ? <p role="alert" className="text-xs text-red-400">Tape data could not be loaded. Retry when the provider is available.</p> : null}
+      {recentQuery.isError || summaryQuery.isError ? <p role="alert" className="text-xs text-red-400">{t("Tape data could not be loaded. Retry when the provider is available.")}</p> : null}
       <div className="grid gap-3">
         <div className="rounded-sm border border-terminal-border bg-terminal-panel px-3 py-3">
           <div className="grid gap-3 lg:grid-cols-[1.2fr_repeat(5,minmax(0,1fr))]">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-terminal-muted">
-                <span>Buy / Sell Flow</span>
+                <span>{t("Buy / Sell Flow")}</span>
                 <span>{summary.buy_pct.toFixed(1)}% / {sellPct.toFixed(1)}%</span>
               </div>
               <div className="flex h-3 overflow-hidden rounded-full border border-terminal-border bg-terminal-bg">
@@ -176,23 +179,23 @@ export function TimeAndSales({ ticker, limit = 500, className = "" }: TimeAndSal
               </div>
             </div>
             <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Total Volume</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Total Volume")}</div>
               <div className="mt-1 font-mono text-sm text-terminal-text">{formatCompactNumber(summary.total_volume)}</div>
             </div>
             <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Buy Vol %</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Buy Vol %")}</div>
               <div className="mt-1 font-mono text-sm text-green-400">{summary.buy_pct.toFixed(1)}%</div>
             </div>
             <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Sell Vol %</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Sell Vol %")}</div>
               <div className="mt-1 font-mono text-sm text-red-400">{sellPct.toFixed(1)}%</div>
             </div>
             <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Large Trades</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Large Trades")}</div>
               <div className="mt-1 font-mono text-sm text-terminal-text">{formatCompactNumber(summary.large_trade_count)}</div>
             </div>
             <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Trades / Min</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Trades / Min")}</div>
               <div className="mt-1 font-mono text-sm text-terminal-text">{summary.trades_per_min.toFixed(2)}</div>
             </div>
           </div>
@@ -215,11 +218,11 @@ export function TimeAndSales({ ticker, limit = 500, className = "" }: TimeAndSal
                   : "border-terminal-border bg-terminal-bg text-terminal-muted hover:text-terminal-text"
               }`}
             >
-              {option.label}
+              {t(option.label)}
             </button>
           ))}
           <label className="ml-auto flex items-center gap-2 text-[11px] text-terminal-muted">
-            <span className="uppercase tracking-[0.14em]">Min Size</span>
+            <span className="uppercase tracking-[0.14em]">{t("Min Size")}</span>
             <input
               value={minSize}
               onChange={(event) => setMinSize(event.target.value.replace(/[^\d]/g, ""))}
@@ -231,10 +234,10 @@ export function TimeAndSales({ ticker, limit = 500, className = "" }: TimeAndSal
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-sm border border-terminal-border bg-terminal-bg">
           <div className="grid grid-cols-[96px_1fr_1fr_1fr] gap-2 border-b border-terminal-border bg-terminal-panel px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-terminal-muted">
-            <span>Time</span>
-            <span className="text-right">Price</span>
-            <span className="text-right">Size</span>
-            <span className="text-right">Value</span>
+            <span>{t("Time")}</span>
+            <span className="text-right">{t("Price")}</span>
+            <span className="text-right">{t("Size")}</span>
+            <span className="text-right">{t("Value")}</span>
           </div>
           <div
             ref={scrollRef}
@@ -244,10 +247,10 @@ export function TimeAndSales({ ticker, limit = 500, className = "" }: TimeAndSal
             onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
           >
             {recentQuery.isLoading && !trades.length ? (
-              <div className="flex h-full items-center justify-center px-3 py-10 text-xs text-terminal-muted">Loading tape...</div>
+              <div className="flex h-full items-center justify-center px-3 py-10 text-xs text-terminal-muted">{t("Loading tape...")}</div>
             ) : null}
             {tableEmpty ? (
-              <div className="flex h-full items-center justify-center px-3 py-10 text-xs text-terminal-muted">No trades match the current filter.</div>
+              <div className="flex h-full items-center justify-center px-3 py-10 text-xs text-terminal-muted">{t("No trades match the current filter.")}</div>
             ) : null}
             {!tableEmpty && !recentQuery.isLoading ? (
               <div style={{ height: filteredTrades.length * ROW_HEIGHT }}>

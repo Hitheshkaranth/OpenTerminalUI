@@ -7,6 +7,7 @@ import { TerminalModal } from "../../components/terminal/TerminalModal";
 
 import type { ShortcutDefinition, ShortcutCategory } from "../../lib/shortcuts";
 import { SHORTCUT_DEFINITIONS, getShortcutsByCategory } from "../../lib/shortcuts";
+import { useT } from "../../i18n";
 
 const CATEGORY_COLORS: Record<string, string> = {
   global: "text-terminal-accent",
@@ -57,6 +58,7 @@ function ShortcutKeyCombo({ keys }: { keys: string }) {
 }
 
 export function ShortcutsModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const t = useT();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<ShortcutCategory>("global");
 
@@ -77,19 +79,19 @@ export function ShortcutsModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="w-full max-w-3xl">
         <TerminalPanel
-          title="Keyboard Shortcuts"
-          subtitle={`Press Esc or click outside to close`}
+          title={t("Keyboard Shortcuts")}
+          subtitle={t("Press Esc or click outside to close")}
           bodyClassName="p-0"
         >
           <div className="flex items-center justify-between border-b border-terminal-border px-4 py-2">
             <TerminalInput
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search shortcuts..."
+              placeholder={t("Search shortcuts...")}
               className="max-w-xs"
             />
             <TerminalButton variant="ghost" size="sm" onClick={onClose}>
-              Close (Esc)
+              {t("Close (Esc)")}
             </TerminalButton>
           </div>
 
@@ -105,7 +107,7 @@ export function ShortcutsModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
                     : "text-terminal-muted hover:text-terminal-text"
                 }`}
               >
-                {cat}
+                {t(cat)}
               </button>
             ))}
           </div>
@@ -114,9 +116,9 @@ export function ShortcutsModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
             <table className="min-w-full border-collapse">
               <thead className="sticky top-0 bg-terminal-panel">
                 <tr className="border-b border-terminal-border text-left">
-                  <th className="px-4 py-1.5 text-[10px] uppercase tracking-wider text-terminal-muted font-normal">Shortcut</th>
-                  <th className="px-4 py-1.5 text-[10px] uppercase tracking-wider text-terminal-muted font-normal">Action</th>
-                  <th className="px-4 py-1.5 text-[10px] uppercase tracking-wider text-terminal-muted font-normal">Category</th>
+                  <th className="px-4 py-1.5 text-[10px] uppercase tracking-wider text-terminal-muted font-normal">{t("Shortcut")}</th>
+                  <th className="px-4 py-1.5 text-[10px] uppercase tracking-wider text-terminal-muted font-normal">{t("Action")}</th>
+                  <th className="px-4 py-1.5 text-[10px] uppercase tracking-wider text-terminal-muted font-normal">{t("Category")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -127,10 +129,10 @@ export function ShortcutsModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
                       <td className="px-4 py-2">
                         <ShortcutKeyCombo keys={s.keys} />
                       </td>
-                      <td className="px-4 py-2 text-xs text-terminal-text">{s.label}</td>
+                      <td className="px-4 py-2 text-xs text-terminal-text">{t(s.label)}</td>
                       <td className="px-4 py-2">
                         <span className={`text-[10px] uppercase tracking-wider ${CATEGORY_COLORS[s.category]}`}>
-                          {s.category}
+                          {t(s.category)}
                         </span>
                       </td>
                     </tr>
@@ -138,7 +140,7 @@ export function ShortcutsModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
                 {filteredDefs.filter((s) => activeCategory === "global" || s.category === activeCategory).length === 0 && (
                   <tr>
                     <td colSpan={3} className="px-4 py-6 text-center text-xs text-terminal-muted">
-                      No shortcuts found
+                      {t("No shortcuts found")}
                     </td>
                   </tr>
                 )}

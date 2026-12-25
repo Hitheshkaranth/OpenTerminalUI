@@ -1,7 +1,9 @@
 import { TerminalBadge } from "../terminal/TerminalBadge";
 import type { Provenance } from "../../types";
+import { useT } from "../../i18n";
 
 export function ProvenanceChip({ provenance, compact }: { provenance?: Provenance | null; compact?: boolean }) {
+  const t = useT();
   if (!provenance) return null;
 
   const { quality, source, note, as_of, latency_ms } = provenance;
@@ -11,19 +13,19 @@ export function ProvenanceChip({ provenance, compact }: { provenance?: Provenanc
 
   if (quality === "live") {
     variant = "live";
-    text = "LIVE";
+    text = t("LIVE");
   } else if (quality === "delayed") {
     variant = "info";
-    text = "DELAYED";
+    text = t("DELAYED");
   } else if (quality === "cached") {
     variant = "neutral";
-    text = "CACHED";
+    text = t("CACHED");
   } else if (quality === "synthetic") {
     variant = "mock";
-    text = "SYNTHETIC";
+    text = t("SYNTHETIC");
   } else if (quality === "unavailable") {
     variant = "warn";
-    text = "NO DATA";
+    text = t("NO DATA");
   } else {
     return null;
   }
@@ -33,7 +35,7 @@ export function ProvenanceChip({ provenance, compact }: { provenance?: Provenanc
 
   const tooltipParts: string[] = [];
   if (note) tooltipParts.push(note);
-  if (as_of) tooltipParts.push(`as of ${as_of}`);
+  if (as_of) tooltipParts.push(t("as of {time}", { time: as_of }));
   if (latency_ms != null) tooltipParts.push(`${latency_ms}ms`);
   const title = tooltipParts.join(" \u00B7 ").trim();
 

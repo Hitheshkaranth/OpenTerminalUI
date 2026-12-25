@@ -8,8 +8,18 @@ import { TerminalButton } from "../terminal/TerminalButton";
 import { TerminalTable } from "../terminal/TerminalTable";
 import { formatDistanceToNow } from "date-fns";
 import { ProviderKeyForm } from "./ProviderKeyForm";
+import { useT } from "../../i18n";
+import { dateFnsLocale } from "../../i18n/format";
+import { localizeProviderError, localizeUnlocks } from "../../lib/providerText";
+
+// English keeps the bare distance ("2 minutes"); Chinese adds the suffix ("2 分钟前").
+function relativeOptions() {
+  const locale = dateFnsLocale();
+  return locale ? { locale, addSuffix: true } : undefined;
+}
 
 export function DataProvidersPanel() {
+  const t = useT();
   const { data, isLoading, error, refetch } = useProvidersStatus();
   const authCtx = useContext(AuthContextRef);
   const isAdmin = String(authCtx?.user?.role ?? "").toLowerCase() === "admin";
@@ -18,11 +28,11 @@ export function DataProvidersPanel() {
   const [openProvider, setOpenProvider] = useState<string | null>(null);
 
   if (isLoading) {
-    return <div className="text-xs text-terminal-muted">Checking providers…</div>;
+    return <div className="text-xs text-terminal-muted">{t("Checking providers…")}</div>;
   }
 
   if (error) {
-    return <div className="text-xs text-terminal-neg">Could not reach /api/providers/status</div>;
+    return <div className="text-xs text-terminal-neg">{t("Could not reach /api/providers/status")}</div>;
   }
 
   if (!data) {
@@ -30,22 +40,22 @@ export function DataProvidersPanel() {
   }
 
   const overallBadge = data.overall === "ok" ? (
-    <TerminalBadge variant="live" dot>OK</TerminalBadge>
+    <TerminalBadge variant="live" dot>{t("OK")}</TerminalBadge>
   ) : data.overall === "degraded" ? (
-    <TerminalBadge variant="warn" dot>DEGRADED</TerminalBadge>
+    <TerminalBadge variant="warn" dot>{t("DEGRADED")}</TerminalBadge>
   ) : (
-    <TerminalBadge variant="danger" dot>DOWN</TerminalBadge>
+    <TerminalBadge variant="danger" dot>{t("DOWN")}</TerminalBadge>
   );
 
   const checkedAtDate = data.checked_at ? new Date(data.checked_at) : null;
   const checkedRelative = checkedAtDate && !isNaN(checkedAtDate.getTime())
-    ? formatDistanceToNow(checkedAtDate)
+    ? formatDistanceToNow(checkedAtDate, relativeOptions())
     : "";
 
   const columns: Array<import("../../components/terminal/TerminalTable").TerminalTableColumn<import("../../api/providers").ProviderStatus>> = [
     {
       key: "provider",
-      label: "Provider",
+      label: t("Provider"),
       render: (row) => (
         <div className="flex flex-col gap-0.5">
           <span className="text-terminal-text">{row.name}</span>
@@ -63,49 +73,50 @@ export function DataProvidersPanel() {
     },
     {
       key: "status",
-      label: "Status",
+      label: t("Status"),
       render: (row) => {
         const badge = row.status === "ok" ? (
-          <TerminalBadge variant="live" dot>OK</TerminalBadge>
+          <TerminalBadge variant="live" dot>{t("OK")}</TerminalBadge>
         ) : row.status === "degraded" ? (
-          <TerminalBadge variant="warn" dot>DEGRADED</TerminalBadge>
+          <TerminalBadge variant="warn" dot>{t("DEGRADED")}</TerminalBadge>
         ) : row.status === "down" ? (
-          <TerminalBadge variant="danger" dot>DOWN</TerminalBadge>
+          <TerminalBadge variant="danger" dot>{t("DOWN")}</TerminalBadge>
         ) : (
-          <TerminalBadge variant="neutral" dot>NOT CONFIGURED</TerminalBadge>
+          <TerminalBadge variant="neutral" dot>{t("NOT CONFIGURED")}</TerminalBadge>
         );
         return badge;
       },
     },
     {
       key: "last_success",
-      label: "Last success",
+      label: t("Last success"),
       align: "right",
       render: (row) => {
         if (!row.last_success_at) return <span className="text-terminal-muted">—</span>;
         const date = new Date(row.last_success_at);
         if (isNaN(date.getTime())) return <span className="text-terminal-muted">—</span>;
-        return <span className="text-terminal-text">{formatDistanceToNow(date)}</span>;
+        return <span className="text-terminal-text">{formatDistanceToNow(date, relativeOptions())}</span>;
       },
     },
     {
       key: "unlocks",
-      label: "Unlocks",
+      label: t("Unlocks"),
       render: (row) => {
         if (!row.unlocks.length) return <span className="text-terminal-muted">—</span>;
-        return <span className="text-terminal-text">{row.unlocks.join(", ")}</span>;
+        return <span className="text-terminal-text">{localizeUnlocks(row.unlocks, t, t(", @@list"))}</span>;
       },
     },
     {
       key: "setup",
-      label: "Setup",
+      label: t("Setup"),
       render: (row) => {
         if (row.configured && row.last_error) {
-          const truncated = row.last_error.length > 80
-            ? row.last_error.slice(0, 80)
-            : row.last_error;
+          const lastError = localizeProviderError(row.last_error, t);
+          const truncated = lastError.length > 80
+            ? lastError.slice(0, 80)
+            : lastError;
           return (
-            <span className="font-mono text-xs text-terminal-muted" title={row.last_error}>
+            <span className="font-mono text-xs text-terminal-muted" title={lastError}>
               {truncated}
             </span>
           );
@@ -113,7 +124,7 @@ export function DataProvidersPanel() {
         if (!row.configured && row.env_keys.length > 0) {
           return (
             <span className="font-mono text-[11px] text-terminal-muted">
-              Set {row.env_keys.join(", ")} in .env, then restart
+              {t("Set {keys} in .env, then restart", { keys: row.env_keys.join(", ") })}
             </span>
           );
         }
@@ -122,11 +133,11 @@ export function DataProvidersPanel() {
     },
     {
       key: "keys",
-      label: "Keys",
+      label: t("Keys"),
       align: "right",
       render: (row) => {
         if (!isAdmin) {
-          return <span className="text-[10px] text-terminal-muted">Sign in as admin to manage keys</span>;
+          return <span className="text-[10px] text-terminal-muted">{t("Sign in as admin to manage keys")}</span>;
         }
         if (row.env_keys.length === 0) {
           return <span className="text-terminal-muted">—</span>;
@@ -137,14 +148,14 @@ export function DataProvidersPanel() {
             variant="default"
             onClick={() => setOpenProvider(openProvider === row.id ? null : row.id)}
           >
-            Set keys
+            {t("Set keys")}
           </TerminalButton>
         );
       },
     },
     {
       key: "test",
-      label: "Test",
+      label: t("Test"),
       align: "right",
       render: (row) => {
         if (!isAdmin) {
@@ -167,20 +178,20 @@ export function DataProvidersPanel() {
           } catch {
             setTestResults((prev) => ({
               ...prev,
-              [row.id]: { status: "down", last_error: "Test failed", loading: false },
+              [row.id]: { status: "down", last_error: t("Test failed"), loading: false },
             }));
           }
         };
 
         const statusBadge = result ? (
           result.status === "ok" ? (
-            <TerminalBadge variant="live" dot>OK</TerminalBadge>
+            <TerminalBadge variant="live" dot>{t("OK")}</TerminalBadge>
           ) : result.status === "degraded" ? (
-            <TerminalBadge variant="warn" dot>DEGRADED</TerminalBadge>
+            <TerminalBadge variant="warn" dot>{t("DEGRADED")}</TerminalBadge>
           ) : result.status === "unconfigured" ? (
-            <TerminalBadge variant="neutral" dot>NOT CONFIGURED</TerminalBadge>
+            <TerminalBadge variant="neutral" dot>{t("NOT CONFIGURED")}</TerminalBadge>
           ) : (
-            <TerminalBadge variant="danger" dot>DOWN</TerminalBadge>
+            <TerminalBadge variant="danger" dot>{t("DOWN")}</TerminalBadge>
           )
         ) : null;
 
@@ -188,7 +199,7 @@ export function DataProvidersPanel() {
           <div className="flex items-center justify-end gap-1">
             {statusBadge}
             {result?.last_error && (
-              <span className="text-[10px] text-terminal-neg">{result.last_error}</span>
+              <span className="text-[10px] text-terminal-neg">{localizeProviderError(result.last_error, t)}</span>
             )}
             <TerminalButton
               size="sm"
@@ -196,7 +207,7 @@ export function DataProvidersPanel() {
               loading={isLoadingTest}
               onClick={handleTest}
             >
-              Test
+              {t("Test")}
             </TerminalButton>
           </div>
         );
@@ -206,33 +217,33 @@ export function DataProvidersPanel() {
 
   return (
     <div>
-      <section aria-label="Provider setup checklist" className="mb-4 border-b border-terminal-border pb-4">
-        <h3 className="mb-2 text-sm font-semibold">Set up your research desk</h3>
-        <p className="mb-3 text-sm text-terminal-muted">Choose the capabilities you need, configure a provider, then test the connection. A configured key does not guarantee coverage for every instrument.</p>
+      <section aria-label={t("Provider setup checklist")} className="mb-4 border-b border-terminal-border pb-4">
+        <h3 className="mb-2 text-sm font-semibold">{t("Set up your research desk")}</h3>
+        <p className="mb-3 text-sm text-terminal-muted">{t("Choose the capabilities you need, configure a provider, then test the connection. A configured key does not guarantee coverage for every instrument.")}</p>
         <ul className="space-y-2 text-sm">
           {data.providers.filter((provider) => provider.unlocks.length > 0).map((provider) => <li key={provider.id} className="flex flex-wrap items-center justify-between gap-2">
-            <span><strong>{provider.name}</strong>: {provider.unlocks.join(", ")}</span>
-            <span>{provider.status === "ok" ? "Connection healthy" : provider.status === "degraded" ? "Limited availability" : provider.configured ? "Connection needs attention" : "Setup required"}{isAdmin && provider.env_keys.length > 0 && <button type="button" className="ml-2 underline" onClick={() => setOpenProvider(provider.id)}>Configure {provider.name}</button>}</span>
+            <span><strong>{provider.name}</strong>: {localizeUnlocks(provider.unlocks, t, t(", @@list"))}</span>
+            <span>{provider.status === "ok" ? t("Connection healthy") : provider.status === "degraded" ? t("Limited availability") : provider.configured ? t("Connection needs attention") : t("Setup required")}{isAdmin && provider.env_keys.length > 0 && <button type="button" className="ml-2 underline" onClick={() => setOpenProvider(provider.id)}>{t("Configure {name}", { name: provider.name })}</button>}</span>
           </li>)}
         </ul>
       </section>
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-terminal-muted">Overall:</span>
+          <span className="text-[11px] text-terminal-muted">{t("Overall:")}</span>
           {overallBadge}
           {checkedRelative && (
-            <span className="text-[11px] text-terminal-muted">Checked {checkedRelative}</span>
+            <span className="text-[11px] text-terminal-muted">{t("Checked {time}@@relative", { time: checkedRelative })}</span>
           )}
         </div>
         <TerminalButton size="sm" variant="default" onClick={() => void refetch()}>
-          Refresh
+          {t("Refresh")}
         </TerminalButton>
       </div>
       <TerminalTable<import("../../api/providers").ProviderStatus>
         columns={columns}
         rows={data.providers}
         rowKey={(row) => row.id}
-        emptyText="No providers configured"
+        emptyText={t("No providers configured")}
         density="compact"
       />
       {isAdmin && openProvider && (
@@ -247,7 +258,7 @@ export function DataProvidersPanel() {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] text-terminal-muted">{providerData.name}</span>
                   <TerminalButton size="sm" variant="ghost" onClick={() => setOpenProvider(null)}>
-                    Close
+                    {t("Close")}
                   </TerminalButton>
                 </div>
                 <ProviderKeyForm
@@ -267,7 +278,7 @@ export function DataProvidersPanel() {
       )}
       {!isAdmin && (
         <div className="mt-2 text-[11px] text-terminal-muted">
-          Sign in as admin to manage keys
+          {t("Sign in as admin to manage keys")}
         </div>
       )}
     </div>

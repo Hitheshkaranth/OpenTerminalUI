@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useT } from "../../i18n";
 import { useMarketStatus } from "../../hooks/useStocks";
 import { useQuotesStore, useQuotesStream } from "../../realtime/useQuotesStream";
 import { useSettingsStore } from "../../store/settingsStore";
@@ -29,6 +30,7 @@ function pctClass(value: number | null | undefined): string {
 }
 
 export function MissionControlGrid() {
+  const t = useT();
   const navigate = useNavigate();
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
   const { data: marketStatus } = useMarketStatus();
@@ -61,11 +63,11 @@ export function MissionControlGrid() {
 
   return (
     <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
-      <MissionControlPanel title="Market Pulse" accent={marketOpen ? "pos" : "neg"}>
+      <MissionControlPanel title={t("Market Pulse")} accent={marketOpen ? "pos" : "neg"}>
         <div className="space-y-2">
           {marketRows.map((row) => (
             <div key={row.key} className="grid grid-cols-[1fr_auto_auto] items-center gap-2 rounded-sm border border-terminal-border/80 px-2 py-1.5">
-              <span className="ot-type-label text-terminal-text">{row.label}</span>
+              <span className="ot-type-label text-terminal-text">{t(row.label)}</span>
               <span className="ot-type-data text-terminal-text">{formatNum(row.ltp)}</span>
               <span className={`ot-type-data ${pctClass(row.changePct)}`}>
                 {row.changePct == null ? "--" : `${row.changePct >= 0 ? "+" : ""}${row.changePct.toFixed(2)}%`}
@@ -75,60 +77,60 @@ export function MissionControlGrid() {
         </div>
       </MissionControlPanel>
 
-      <MissionControlPanel title="Launch Matrix">
+      <MissionControlPanel title={t("Launch Matrix")}>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/stocks")}>
-            Equity Market
+            {t("Equity Market")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/screener")}>
-            Screener
+            {t("Screener")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/factors")}>
-            Factors
+            {t("Factors")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/alpha-zoo")}>
-            Alpha Zoo
+            {t("Alpha Zoo")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/research-autopilot")}>
-            Research Autopilot
+            {t("Research Autopilot")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/strategy-export")}>
-            Strategy Export
+            {t("Strategy Export")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/intelligence-timeline")}>
-            Intelligence
+            {t("Intelligence")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/saved-views")}>
-            Saved Views
+            {t("Saved Views")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/portfolio")}>
-            Portfolio
+            {t("Portfolio")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/shadow-account")}>
-            Shadow Account
+            {t("Shadow Account")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/backtesting")}>
-            Backtesting
+            {t("Backtesting")}
           </button>
           <button type="button" className="rounded-sm border border-terminal-border px-2 py-2 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/launchpad")}>
-            Launchpad
+            {t("Launchpad")}
           </button>
         </div>
       </MissionControlPanel>
 
-      <MissionControlPanel title="System Snapshot">
+      <MissionControlPanel title={t("System Snapshot")}>
         <div className="space-y-2 text-xs">
           <div className="rounded-sm border border-terminal-border/80 px-2 py-1.5">
-            <span className="text-terminal-muted">Data Mode</span>
-            <span className="ml-2 text-terminal-text">{selectedMarket.toUpperCase()} stream relay</span>
+            <span className="text-terminal-muted">{t("Data Mode")}</span>
+            <span className="ml-2 text-terminal-text">{t("{market} stream relay", { market: selectedMarket.toUpperCase() })}</span>
           </div>
           <div className="rounded-sm border border-terminal-border/80 px-2 py-1.5">
-            <span className="text-terminal-muted">Market State</span>
-            <span className={`ml-2 ${marketOpen ? "text-terminal-pos" : "text-terminal-neg"}`}>{marketState}</span>
+            <span className="text-terminal-muted">{t("Market State")}</span>
+            <span className={`ml-2 ${marketOpen ? "text-terminal-pos" : "text-terminal-neg"}`}>{t(marketState)}</span>
           </div>
           <div className="rounded-sm border border-terminal-border/80 px-2 py-1.5">
-            <span className="text-terminal-muted">Keyboard</span>
-            <span className="ml-2 text-terminal-text">Ctrl/Cmd+K palette, arrows + enter in rail</span>
+            <span className="text-terminal-muted">{t("Keyboard")}</span>
+            <span className="ml-2 text-terminal-text">{t("Ctrl/Cmd+K palette, arrows + enter in rail")}</span>
           </div>
         </div>
       </MissionControlPanel>

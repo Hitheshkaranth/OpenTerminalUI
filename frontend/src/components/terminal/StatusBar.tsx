@@ -5,6 +5,7 @@ import { useSettingsStore } from "../../store/settingsStore";
 import { useStockStore } from "../../store/stockStore";
 import { APP_VERSION } from "../../utils/constants";
 import { TerminalBadge } from "./TerminalBadge";
+import { useT } from "../../i18n";
 
 function nowLabel(now: Date): string {
   const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function StatusBar({ tickerOverride }: Props) {
+  const t = useT();
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
   const displayCurrency = useSettingsStore((s) => s.displayCurrency);
   const tickerFromStore = useStockStore((s) => s.ticker);
@@ -63,16 +65,16 @@ export function StatusBar({ tickerOverride }: Props) {
         <div className="flex items-center gap-3">
           <span>{selectedMarket}</span>
           <span>{displayCurrency}</span>
-          <span>{ticker || "NO-SYMBOL"}</span>
-          <TerminalBadge variant={isMock ? "mock" : "live"}>{isMock ? "MOCK" : "LIVE"}</TerminalBadge>
+          <span>{ticker || t("NO-SYMBOL")}</span>
+          <TerminalBadge variant={isMock ? "mock" : "live"}>{isMock ? t("MOCK") : t("LIVE")}</TerminalBadge>
           <span className="tabular-nums">{nowLabel(now)}</span>
         </div>
         <div className="flex items-center gap-2 border-l border-terminal-border pl-2">
           <span className="rounded border border-terminal-border px-1.5 py-0.5 text-[10px] text-terminal-accent">
             OpenTerminalUI V{APP_VERSION}
           </span>
-          <span>DATA</span>
-          <TerminalBadge variant={dataState.variant}>{dataState.label}</TerminalBadge>
+          <span>{t("DATA")}</span>
+          <TerminalBadge variant={dataState.variant}>{t(dataState.label)}</TerminalBadge>
         </div>
       </div>
     </div>

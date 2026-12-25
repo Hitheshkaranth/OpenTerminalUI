@@ -25,6 +25,8 @@ import {
 import { TerminalBadge } from "../terminal/TerminalBadge";
 import { TerminalButton } from "../terminal/TerminalButton";
 import { TerminalPanel } from "../terminal/TerminalPanel";
+import { useT } from "../../i18n";
+import { formatDateTime as fmtDateTime } from "../../i18n/format";
 
 type ScenarioDescriptor = {
   id: string;
@@ -218,6 +220,7 @@ function buildFanChart(paths: number[][]) {
 }
 
 export function StressTestPanel() {
+  const t = useT();
   const [portfolioId] = useState("current");
   const [scenarios, setScenarios] = useState<ScenarioDescriptor[]>([]);
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>("gfc_2008");
@@ -272,7 +275,7 @@ export function StressTestPanel() {
           setSelectedScenarioId(nextScenarios[0].id);
         }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Failed to load stress-test data");
+        setError(loadError instanceof Error ? loadError.message : t("Failed to load stress-test data"));
       }
     })();
   }, []);
@@ -295,7 +298,7 @@ export function StressTestPanel() {
       setMonteCarlo(monteCarloResult);
       await refreshHistory();
     } catch (runError) {
-      setError(runError instanceof Error ? runError.message : "Failed to run scenario analysis");
+      setError(runError instanceof Error ? runError.message : t("Failed to run scenario analysis"));
     } finally {
       setLoading(false);
       setMonteCarloLoading(false);
@@ -305,9 +308,9 @@ export function StressTestPanel() {
   return (
     <div className="space-y-3">
       <TerminalPanel
-        title="Scenario Library"
-        subtitle="Predefined crisis templates, custom factor shocks, and portfolio stress outcomes"
-        actions={<TerminalBadge variant={loading ? "warn" : "live"}>{loading ? "RUNNING" : "READY"}</TerminalBadge>}
+        title={t("Scenario Library")}
+        subtitle={t("Predefined crisis templates, custom factor shocks, and portfolio stress outcomes")}
+        actions={<TerminalBadge variant={loading ? "warn" : "live"}>{loading ? t("RUNNING") : t("READY")}</TerminalBadge>}
       >
         <div className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -330,10 +333,10 @@ export function StressTestPanel() {
                 }}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="text-sm text-terminal-text">{scenario.name}</div>
-                  <TerminalBadge variant={severityVariant(scenario.severity)}>{scenario.severity}</TerminalBadge>
+                  <div className="text-sm text-terminal-text">{t(scenario.name)}</div>
+                  <TerminalBadge variant={severityVariant(scenario.severity)}>{t(scenario.severity)}</TerminalBadge>
                 </div>
-                <p className="mt-2 text-xs text-terminal-muted">{scenario.description}</p>
+                <p className="mt-2 text-xs text-terminal-muted">{t(scenario.description)}</p>
                 <div className="mt-3">
                   <TerminalButton
                     size="sm"
@@ -344,7 +347,7 @@ export function StressTestPanel() {
                       void runSelectedScenario();
                     }}
                   >
-                    Run
+                    {t("Run")}
                   </TerminalButton>
                 </div>
               </div>
@@ -367,10 +370,10 @@ export function StressTestPanel() {
               }}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="text-sm text-terminal-text">Custom Scenario</div>
+                <div className="text-sm text-terminal-text">{t("Custom Scenario")}</div>
                 <div className="text-lg leading-none text-terminal-accent">+</div>
               </div>
-              <p className="mt-2 text-xs text-terminal-muted">Build your own factor shock mix across equity, rates, vol, FX, gold, and crude.</p>
+              <p className="mt-2 text-xs text-terminal-muted">{t("Build your own factor shock mix across equity, rates, vol, FX, gold, and crude.")}</p>
               <div className="mt-3">
                 <TerminalButton
                   size="sm"
@@ -380,7 +383,7 @@ export function StressTestPanel() {
                     setSelectedScenarioId("custom");
                   }}
                 >
-                  Configure
+                  {t("Configure")}
                 </TerminalButton>
               </div>
             </div>
@@ -390,11 +393,11 @@ export function StressTestPanel() {
             <div className="rounded border border-terminal-border bg-terminal-bg/30 p-3">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted">Custom Scenario Builder</div>
-                  <div className="text-xs text-terminal-text">Adjust factor shocks and run a portfolio stress projection.</div>
+                  <div className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted">{t("Custom Scenario Builder")}</div>
+                  <div className="text-xs text-terminal-text">{t("Adjust factor shocks and run a portfolio stress projection.")}</div>
                 </div>
                 <TerminalButton size="sm" variant="accent" onClick={() => void runSelectedScenario()} loading={loading}>
-                  Run Custom Scenario
+                  {t("Run Custom Scenario")}
                 </TerminalButton>
               </div>
 
@@ -404,11 +407,11 @@ export function StressTestPanel() {
                   return (
                     <label key={slider.key} className="rounded border border-terminal-border/60 bg-terminal-panel/40 p-3">
                       <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-terminal-muted">{slider.label}</span>
+                        <span className="text-terminal-muted">{t(slider.label)}</span>
                         <span className="text-terminal-text">{slider.format(sliderValue)}</span>
                       </div>
                       <input
-                        aria-label={`${slider.label} shock`}
+                        aria-label={t("{factor} shock", { factor: t(slider.label) })}
                         className="mt-3 w-full accent-terminal-accent"
                         type="range"
                         min={slider.min}
@@ -437,13 +440,13 @@ export function StressTestPanel() {
       {result ? (
         <div className="grid gap-3 xl:grid-cols-[1.2fr_0.8fr]">
           <TerminalPanel
-            title="Results Panel"
-            subtitle={result.scenario_name}
+            title={t("Results Panel")}
+            subtitle={t(result.scenario_name)}
             actions={<TerminalBadge variant={result.total_impact_pct <= 0 ? "danger" : "success"}>{formatPct(result.total_impact_pct)}</TerminalBadge>}
           >
             <div className="space-y-4">
               <div className="rounded border border-terminal-border bg-terminal-bg/40 p-4">
-                <div className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted">Total Portfolio Impact</div>
+                <div className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted">{t("Total Portfolio Impact")}</div>
                 <div className={`mt-2 text-3xl font-semibold ${result.total_impact_pct <= 0 ? "text-terminal-neg" : "text-terminal-pos"}`}>
                   {formatPct(result.total_impact_pct)}
                 </div>
@@ -455,7 +458,7 @@ export function StressTestPanel() {
 
               <div className="grid gap-3 lg:grid-cols-2">
                 <div className="rounded border border-terminal-border bg-terminal-bg/30 p-3">
-                  <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-terminal-muted">Impact By Holding</div>
+                  <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-terminal-muted">{t("Impact By Holding")}</div>
                   <div className="h-80" data-testid="impact-by-holding-chart">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={holdingChartData} layout="vertical" margin={{ top: 8, right: 12, left: 8, bottom: 8 }}>
@@ -477,7 +480,7 @@ export function StressTestPanel() {
                 </div>
 
                 <div className="rounded border border-terminal-border bg-terminal-bg/30 p-3">
-                  <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-terminal-muted">Impact By Sector</div>
+                  <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-terminal-muted">{t("Impact By Sector")}</div>
                   <div className="h-80">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
@@ -507,7 +510,7 @@ export function StressTestPanel() {
               </div>
 
               <div className="rounded border border-terminal-border bg-terminal-bg/30 p-3">
-                <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-terminal-muted">Monte Carlo Fan Chart</div>
+                <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-terminal-muted">{t("Monte Carlo Fan Chart")}</div>
                 <div className="h-80">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={fanChartData} margin={{ top: 8, right: 12, left: 8, bottom: 8 }}>
@@ -529,22 +532,22 @@ export function StressTestPanel() {
                 <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-terminal-muted">
                   <TerminalBadge variant="info">5-95: {monteCarloLoading ? "..." : formatPct(monteCarlo?.percentiles.p5 ?? 0)} / {monteCarloLoading ? "..." : formatPct(monteCarlo?.percentiles.p95 ?? 0)}</TerminalBadge>
                   <TerminalBadge variant="info">25-75: {monteCarloLoading ? "..." : formatPct(monteCarlo?.percentiles.p25 ?? 0)} / {monteCarloLoading ? "..." : formatPct(monteCarlo?.percentiles.p75 ?? 0)}</TerminalBadge>
-                  <TerminalBadge variant="accent">Median: {monteCarloLoading ? "..." : formatPct(monteCarlo?.percentiles.p50 ?? 0)}</TerminalBadge>
+                  <TerminalBadge variant="accent">{t("Median")}: {monteCarloLoading ? "..." : formatPct(monteCarlo?.percentiles.p50 ?? 0)}</TerminalBadge>
                 </div>
               </div>
             </div>
           </TerminalPanel>
 
           <div className="space-y-3">
-            <TerminalPanel title="Worst 5 Holdings" subtitle="Largest contributors to drawdown">
+            <TerminalPanel title={t("Worst 5 Holdings")} subtitle={t("Largest contributors to drawdown")}>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[11px]">
                   <thead className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">
                     <tr>
-                      <th className="border-b border-terminal-border px-2 py-2">Symbol</th>
-                      <th className="border-b border-terminal-border px-2 py-2 text-right">Current Value</th>
-                      <th className="border-b border-terminal-border px-2 py-2 text-right">Impact %</th>
-                      <th className="border-b border-terminal-border px-2 py-2 text-right">Impact Value</th>
+                      <th className="border-b border-terminal-border px-2 py-2">{t("Symbol")}</th>
+                      <th className="border-b border-terminal-border px-2 py-2 text-right">{t("Current Value")}</th>
+                      <th className="border-b border-terminal-border px-2 py-2 text-right">{t("Impact %")}</th>
+                      <th className="border-b border-terminal-border px-2 py-2 text-right">{t("Impact Value")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -561,28 +564,28 @@ export function StressTestPanel() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Run History" subtitle="Recent scenario runs">
+            <TerminalPanel title={t("Run History")} subtitle={t("Recent scenario runs")}>
               <div className="max-h-72 overflow-auto">
                 <table className="w-full text-left text-[11px]">
                   <thead className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">
                     <tr>
-                      <th className="border-b border-terminal-border px-2 py-2">Date</th>
-                      <th className="border-b border-terminal-border px-2 py-2">Scenario</th>
-                      <th className="border-b border-terminal-border px-2 py-2 text-right">Impact %</th>
+                      <th className="border-b border-terminal-border px-2 py-2">{t("Date")}</th>
+                      <th className="border-b border-terminal-border px-2 py-2">{t("Scenario")}</th>
+                      <th className="border-b border-terminal-border px-2 py-2 text-right">{t("Impact %")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {history.map((row) => (
                       <tr key={row.id}>
                         <td className="border-b border-terminal-border/40 px-2 py-2 text-terminal-muted">
-                          {new Date(row.run_date).toLocaleString("en-US", {
+                          {fmtDateTime(new Date(row.run_date), {
                             month: "short",
                             day: "2-digit",
                             hour: "2-digit",
                             minute: "2-digit",
-                          })}
+                          }, "en-US")}
                         </td>
-                        <td className="border-b border-terminal-border/40 px-2 py-2 text-terminal-text">{row.scenario_name}</td>
+                        <td className="border-b border-terminal-border/40 px-2 py-2 text-terminal-text">{t(row.scenario_name)}</td>
                         <td className={`border-b border-terminal-border/40 px-2 py-2 text-right ${row.total_impact_pct <= 0 ? "text-terminal-neg" : "text-terminal-pos"}`}>
                           {formatPct(row.total_impact_pct)}
                         </td>
@@ -595,8 +598,8 @@ export function StressTestPanel() {
           </div>
         </div>
       ) : (
-        <TerminalPanel title="Results Panel" subtitle="Run a scenario to populate holding, sector, and Monte Carlo analysis">
-          <div className="p-4 text-xs text-terminal-muted">Select a predefined scenario or build a custom shock profile, then run it to view portfolio impacts.</div>
+        <TerminalPanel title={t("Results Panel")} subtitle={t("Run a scenario to populate holding, sector, and Monte Carlo analysis")}>
+          <div className="p-4 text-xs text-terminal-muted">{t("Select a predefined scenario or build a custom shock profile, then run it to view portfolio impacts.")}</div>
         </TerminalPanel>
       )}
     </div>

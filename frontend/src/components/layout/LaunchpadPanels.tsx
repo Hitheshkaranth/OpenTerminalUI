@@ -32,26 +32,29 @@ import { Send, Sparkles, User } from "lucide-react";
 import { HotKeyPanel } from "../trading/HotKeyPanel";
 
 import { withinDateRange, type WorkspaceGroupContext } from "../../workspace/groupContext";
+import { useT } from "../../i18n";
 
 type PanelProps = { panel: LaunchpadPanelConfig };
 
 export function LaunchpadTemplatePlaceholderPanel({ panel }: PanelProps) {
+  const t = useT();
   return (
     <PanelBody className="flex h-full min-h-[160px] flex-col justify-between gap-3">
       <div>
-        <div className="ot-type-panel-title text-terminal-accent">{panel.title}</div>
+        <div className="ot-type-panel-title text-terminal-accent">{t(panel.title)}</div>
         <div className="mt-1 text-xs text-terminal-muted">
-          {panel.type} is available as a saved Launchpad template slot but does not have a dedicated embedded panel yet.
+          {t("{type} is available as a saved Launchpad template slot but does not have a dedicated embedded panel yet.", { type: panel.type })}
         </div>
       </div>
       <div className="rounded-sm border border-terminal-border bg-terminal-bg px-2 py-1 text-[10px] text-terminal-muted">
-        {panel.symbol ? `Symbol: ${panel.symbol}` : "Assign a symbol or replace this panel from the Launchpad toolbar."}
+        {panel.symbol ? t("Symbol: {symbol}", { symbol: panel.symbol }) : t("Assign a symbol or replace this panel from the Launchpad toolbar.")}
       </div>
     </PanelBody>
   );
 }
 
 export function LaunchpadAIResearchPanel({ panel }: PanelProps) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant', text: string }>>([
     { role: 'assistant', text: "Hello! I'm your AI Research Copilot. Ask me about market data, comparisons, or to find specific stocks." }
@@ -77,7 +80,7 @@ export function LaunchpadAIResearchPanel({ panel }: PanelProps) {
       });
       setMessages(prev => [...prev, { role: 'assistant', text: result.explanation }]);
     } catch (err) {
-      setMessages(prev => [...prev, { role: 'assistant', text: "Error: Failed to connect to AI service." }]);
+      setMessages(prev => [...prev, { role: 'assistant', text: t("Error: Failed to connect to AI service.") }]);
     } finally {
       setLoading(false);
     }
@@ -94,7 +97,7 @@ export function LaunchpadAIResearchPanel({ panel }: PanelProps) {
                 ? 'bg-terminal-accent text-terminal-bg font-bold'
                 : 'bg-terminal-panel border border-terminal-border text-terminal-text'
             }`}>
-              {m.text}
+              {m.role === 'assistant' ? t(m.text) : m.text}
             </div>
             {m.role === 'user' && (
               <div className="h-6 w-6 shrink-0 rounded-full bg-terminal-muted/20 flex items-center justify-center text-terminal-muted">
@@ -107,7 +110,7 @@ export function LaunchpadAIResearchPanel({ panel }: PanelProps) {
           <div className="flex gap-3">
             <AgentAvatar busy size={24} className="shrink-0" />
             <div className="rounded-sm border border-terminal-border bg-terminal-panel px-3 py-1.5">
-              <AiThinking activity="thinking" label="Thinking…" />
+              <AiThinking activity="thinking" label={t("Thinking…")} />
             </div>
           </div>
         )}
@@ -120,7 +123,7 @@ export function LaunchpadAIResearchPanel({ panel }: PanelProps) {
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleSend()}
-            placeholder="Ask research question..."
+            placeholder={t("Ask research question...")}
             className="h-9 min-w-0 flex-grow bg-transparent text-xs outline-none"
           />
           <button
@@ -138,6 +141,7 @@ export function LaunchpadAIResearchPanel({ panel }: PanelProps) {
 }
 
 export function LaunchpadOptionChainPanel({ panel }: PanelProps) {
+  const t = useT();
   const [expiry, setExpiry] = useState<string>("");
   const symbol = panel.symbol || "AAPL";
 
@@ -158,7 +162,7 @@ export function LaunchpadOptionChainPanel({ panel }: PanelProps) {
     enabled: !!expiry,
   });
 
-  if (isLoading) return <div className="p-4 text-[10px] text-terminal-muted animate-pulse">LOADING CHAIN...</div>;
+  if (isLoading) return <div className="p-4 text-[10px] text-terminal-muted animate-pulse">{t("LOADING CHAIN...")}</div>;
 
   return (
     <div className="flex h-full flex-col p-1 overflow-hidden">
@@ -180,6 +184,7 @@ export function LaunchpadOptionChainPanel({ panel }: PanelProps) {
 }
 
 export function LaunchpadWatchlistHeatmapPanel({ panel }: PanelProps) {
+  const t = useT();
   const [activeWlId, setActiveWlId] = useState<string>("");
   const selectedMarket = useSettingsStore(s => s.selectedMarket);
   const ticksByToken = useQuotesStore(s => s.ticksByToken);
@@ -210,7 +215,7 @@ export function LaunchpadWatchlistHeatmapPanel({ panel }: PanelProps) {
     }) || []
   , [activeWl, ticksByToken, selectedMarket]);
 
-  if (!activeWl) return <div className="p-4 text-[10px] text-terminal-muted animate-pulse">LOADING HEATMAP...</div>;
+  if (!activeWl) return <div className="p-4 text-[10px] text-terminal-muted animate-pulse">{t("LOADING HEATMAP...")}</div>;
 
   return (
     <div className="flex h-full flex-col p-1 overflow-hidden">
@@ -244,13 +249,14 @@ export function LaunchpadSectorRotationPanel({ panel }: PanelProps) {
 }
 
 export function LaunchpadYieldCurvePanel(_: PanelProps) {
+  const t = useT();
   const { data, isLoading } = useQuery({
     queryKey: ["launchpad", "yield-curve"],
     queryFn: () => fetchYieldCurve(),
     staleTime: 300_000
   });
 
-  if (isLoading) return <div className="flex h-full items-center justify-center text-[10px] text-terminal-muted animate-pulse">LOADING CURVE...</div>;
+  if (isLoading) return <div className="flex h-full items-center justify-center text-[10px] text-terminal-muted animate-pulse">{t("LOADING CURVE...")}</div>;
 
   return (
     <div className="h-full flex flex-col p-2">
@@ -262,7 +268,7 @@ export function LaunchpadYieldCurvePanel(_: PanelProps) {
             <Tooltip
               contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', fontSize: '10px' }}
             />
-            <Area type="monotone" dataKey="yield" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.1} strokeWidth={2} isAnimationActive={false} />
+            <Area type="monotone" dataKey="yield" name={t("yield")} stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.1} strokeWidth={2} isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -282,7 +288,7 @@ export function LaunchpadYieldCurvePanel(_: PanelProps) {
           </div>
         </div>
       </div>
-      {data?.mock ? <div className="mt-1 text-center text-[8px] uppercase text-terminal-warn">Sample data — configure FRED</div> : null}
+      {data?.mock ? <div className="mt-1 text-center text-[8px] uppercase text-terminal-warn">{t("Sample data — configure FRED")}</div> : null}
     </div>
   );
 }
@@ -305,6 +311,7 @@ function useJkListNavigation<T>(rows: T[]) {
 }
 
 export function LaunchpadChartPanel({ panel }: PanelProps) {
+  const t = useT();
   const symbol = (panel.symbol || "RELIANCE").toUpperCase();
   const range = ["1mo", "3mo", "6mo", "1y", "5y"].includes(String(panel.props?.range)) ? String(panel.props?.range) : "3mo";
   const dateRange = panel.props?.dateRange as WorkspaceGroupContext["dateRange"];
@@ -318,7 +325,7 @@ export function LaunchpadChartPanel({ panel }: PanelProps) {
         : "red";
   return (
     <div className="h-full p-1">
-      <p className="text-xs text-terminal-muted">Source currency: {history.data?.currency || "unavailable"}{panel.props?.reportingCurrency && panel.props.reportingCurrency !== history.data?.currency ? ` · Requested ${panel.props.reportingCurrency}; conversion unavailable` : ""}{dateRange?.from || dateRange?.to ? " · Filtered to group dates within available history" : ""}</p>
+      <p className="text-xs text-terminal-muted">{t("Source currency: {currency}", { currency: history.data?.currency || t("unavailable") })}{panel.props?.reportingCurrency && panel.props.reportingCurrency !== history.data?.currency ? t(" · Requested {currency}; conversion unavailable", { currency: String(panel.props.reportingCurrency) }) : ""}{dateRange?.from || dateRange?.to ? t(" · Filtered to group dates within available history") : ""}</p>
       <div className="h-[calc(100%-24px)] rounded border border-terminal-border bg-terminal-bg p-1">
         <TradingChart
           ticker={symbol}
@@ -335,6 +342,7 @@ export function LaunchpadChartPanel({ panel }: PanelProps) {
 }
 
 export function LaunchpadWatchlistPanel(_: PanelProps) {
+  const t = useT();
   const navigate = useNavigate();
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
   const { subscribe, unsubscribe, connectionState } = useQuotesStream(selectedMarket);
@@ -353,10 +361,10 @@ export function LaunchpadWatchlistPanel(_: PanelProps) {
   return (
     <div className="h-full overflow-auto p-2" tabIndex={0} onKeyDown={nav.onKeyDown}>
       <div className="mb-1 flex items-center justify-between text-[10px] uppercase text-terminal-muted">
-        <span>{selectedMarket} feed: {connectionState}</span>
-        <span>{rows.length} symbols</span>
+        <span>{t("{market} feed: {state}", { market: selectedMarket, state: t(connectionState) })}</span>
+        <span>{t("{count} symbols", { count: rows.length })}</span>
       </div>
-      {watchlist.isLoading ? <p role="status" className="p-3 text-sm">Loading watchlist…</p> : watchlist.isError ? <p role="alert" className="p-3 text-sm text-terminal-neg">Could not load watchlist. <button className="underline" onClick={() => void watchlist.refetch()}>Retry</button></p> : !rows.length ? <p className="p-3 text-sm text-terminal-muted">Your watchlist is empty. Add instruments from the Watchlist page.</p> : null}
+      {watchlist.isLoading ? <p role="status" className="p-3 text-sm">{t("Loading watchlist…")}</p> : watchlist.isError ? <p role="alert" className="p-3 text-sm text-terminal-neg">{t("Could not load watchlist.")} <button className="underline" onClick={() => void watchlist.refetch()}>{t("Retry")}</button></p> : !rows.length ? <p className="p-3 text-sm text-terminal-muted">{t("Your watchlist is empty. Add instruments from the Watchlist page.")}</p> : null}
       <div className="space-y-1">
         {rows.map((row, idx) => (
           <button
@@ -387,6 +395,7 @@ export function LaunchpadWatchlistPanel(_: PanelProps) {
 }
 
 export function LaunchpadNewsFeedPanel({ panel }: PanelProps) {
+  const t = useT();
   const symbol = (panel.symbol || "RELIANCE").toUpperCase();
   const news = useQuery({
     queryKey: ["launchpad", "news", symbol],
@@ -399,10 +408,10 @@ export function LaunchpadNewsFeedPanel({ panel }: PanelProps) {
 
   return (
     <div className="h-full overflow-auto p-2" tabIndex={0} onKeyDown={nav.onKeyDown}>
-      <div className="mb-1 text-[10px] uppercase text-terminal-muted">{symbol} news · j/k navigation</div>
-      {news.isLoading ? <div className="text-xs text-terminal-muted">Loading news…</div> : null}
-      {news.isError ? <div className="text-xs text-terminal-neg">News feed unavailable.</div> : null}
-      {!news.isLoading && !news.isError && !rows.length ? <div className="text-xs text-terminal-muted">No recent news for {symbol}.</div> : null}
+      <div className="mb-1 text-[10px] uppercase text-terminal-muted">{t("{symbol} news · j/k navigation", { symbol })}</div>
+      {news.isLoading ? <div className="text-xs text-terminal-muted">{t("Loading news…")}</div> : null}
+      {news.isError ? <div className="text-xs text-terminal-neg">{t("News feed unavailable.")}</div> : null}
+      {!news.isLoading && !news.isError && !rows.length ? <div className="text-xs text-terminal-muted">{t("No recent news for {symbol}.", { symbol })}</div> : null}
       <div className="space-y-1">
         {rows.map((row, idx) => (
           <a
@@ -432,30 +441,32 @@ export function LaunchpadOrderBookPanel({ panel }: PanelProps) {
 }
 
 export function LaunchpadTickerDetailPanel({ panel }: PanelProps) {
+  const t = useT();
   const symbol = (panel.symbol || "RELIANCE").toUpperCase();
   const stock = useStock(symbol);
   const row = stock.data;
   return (
     <div className="h-full p-2 text-xs">
       <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-        <div className="ot-type-label text-terminal-muted">Symbol</div>
+        <div className="ot-type-label text-terminal-muted">{t("Symbol")}</div>
         <div className="ot-type-data text-terminal-text">{symbol}</div>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">Price</div><div className="ot-type-data text-terminal-text">{Number(row?.current_price ?? 0).toLocaleString()}</div></div>
-        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">Chg%</div><div className={Number(row?.change_pct ?? 0) >= 0 ? "text-terminal-pos ot-type-data" : "text-terminal-neg ot-type-data"}>{Number(row?.change_pct ?? 0).toFixed(2)}%</div></div>
+        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">{t("Price")}</div><div className="ot-type-data text-terminal-text">{Number(row?.current_price ?? 0).toLocaleString()}</div></div>
+        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">{t("Chg%")}</div><div className={Number(row?.change_pct ?? 0) >= 0 ? "text-terminal-pos ot-type-data" : "text-terminal-neg ot-type-data"}>{Number(row?.change_pct ?? 0).toFixed(2)}%</div></div>
       </div>
     </div>
   );
 }
 
 export function LaunchpadScreenerResultsPanel(_: PanelProps) {
+  const t = useT();
   const tickers = useQuery({ queryKey: ["launchpad", "top-tickers"], queryFn: fetchTopBarTickers, staleTime: 60_000, refetchInterval: 60_000 });
   const rows = tickers.data?.items ?? [];
   const nav = useJkListNavigation(rows);
   return (
     <div className="h-full overflow-auto p-2" tabIndex={0} onKeyDown={nav.onKeyDown}>
-      <div className="mb-1 text-[10px] uppercase text-terminal-muted">Top movers proxy</div>
+      <div className="mb-1 text-[10px] uppercase text-terminal-muted">{t("Top movers proxy")}</div>
       <div className="space-y-1">
         {rows.map((row, idx) => (
           <div key={row.key} className={`grid grid-cols-3 rounded border px-2 py-1 text-xs ${idx === nav.selected ? "border-terminal-accent bg-terminal-accent/10" : "border-terminal-border bg-terminal-bg"}`}>
@@ -470,6 +481,7 @@ export function LaunchpadScreenerResultsPanel(_: PanelProps) {
 }
 
 export function LaunchpadAlertsPanel(_: PanelProps) {
+  const t = useT();
   const alerts = useQuery({ queryKey: ["launchpad", "alerts"], queryFn: fetchAlerts, staleTime: 30_000, refetchInterval: 60_000 });
   const rows = ((alerts.data ?? []) as AlertRule[]).filter((r) => (r.status || "active") !== "deleted");
   const nav = useJkListNavigation(rows);
@@ -485,38 +497,40 @@ export function LaunchpadAlertsPanel(_: PanelProps) {
             <div className="truncate text-terminal-muted">{row.condition}</div>
           </div>
         ))}
-        {alerts.isLoading ? <p role="status" className="p-3 text-sm">Loading alerts…</p> : alerts.isError ? <p role="alert" className="p-3 text-sm text-terminal-neg">Could not load alerts. <button className="underline" onClick={() => void alerts.refetch()}>Retry</button></p> : !rows.length ? <p className="p-3 text-sm text-terminal-muted">No active alerts. Create a rule from the Alerts page to monitor a change.</p> : null}
+        {alerts.isLoading ? <p role="status" className="p-3 text-sm">{t("Loading alerts…")}</p> : alerts.isError ? <p role="alert" className="p-3 text-sm text-terminal-neg">{t("Could not load alerts.")} <button className="underline" onClick={() => void alerts.refetch()}>{t("Retry")}</button></p> : !rows.length ? <p className="p-3 text-sm text-terminal-muted">{t("No active alerts. Create a rule from the Alerts page to monitor a change.")}</p> : null}
       </div>
     </div>
   );
 }
 
 export function LaunchpadPortfolioSummaryPanel(_: PanelProps) {
+  const t = useT();
   const portfolio = useQuery({ queryKey: ["launchpad", "portfolio"], queryFn: fetchPortfolio, staleTime: 30_000, refetchInterval: 60_000 });
   const summary = portfolio.data?.summary;
   return (
     <div className="h-full p-2 text-xs">
       <div className="grid grid-cols-1 gap-2">
-        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">Total Value</div><div className="ot-type-data text-terminal-text">{summary?.total_value == null ? "NA" : Number(summary.total_value).toLocaleString()}</div></div>
-        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">Total Cost</div><div className="ot-type-data text-terminal-text">{summary?.total_cost == null ? "NA" : Number(summary.total_cost).toLocaleString()}</div></div>
-        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">Overall PnL</div><div className={`${Number(summary?.overall_pnl ?? 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg"} ot-type-data`}>{summary?.overall_pnl == null ? "NA" : Number(summary.overall_pnl).toLocaleString()}</div></div>
+        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">{t("Total Value")}</div><div className="ot-type-data text-terminal-text">{summary?.total_value == null ? "NA" : Number(summary.total_value).toLocaleString()}</div></div>
+        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">{t("Total Cost")}</div><div className="ot-type-data text-terminal-text">{summary?.total_cost == null ? "NA" : Number(summary.total_cost).toLocaleString()}</div></div>
+        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">{t("Overall PnL")}</div><div className={`${Number(summary?.overall_pnl ?? 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg"} ot-type-data`}>{summary?.overall_pnl == null ? "NA" : Number(summary.overall_pnl).toLocaleString()}</div></div>
       </div>
     </div>
   );
 }
 
 export function LaunchpadHeatmapPanel(_: PanelProps) {
+  const t = useT();
   const sector = useQuery({ queryKey: ["launchpad", "sector-allocation"], queryFn: fetchSectorAllocation, staleTime: 60_000, refetchInterval: 120_000 });
   const rows = sector.data?.sectors ?? [];
   const max = Math.max(...rows.map((r) => r.weight_pct), 1);
   return (
     <div className="h-full overflow-auto p-2">
-      {!rows.length ? <div className="text-xs text-terminal-muted">No sector data.</div> : null}
+      {!rows.length ? <div className="text-xs text-terminal-muted">{t("No sector data.")}</div> : null}
       <div className="space-y-1">
         {rows.slice(0, 12).map((row) => (
           <div key={row.sector} className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs">
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-terminal-text">{row.sector}</span>
+              <span className="text-terminal-text">{t(row.sector)}</span>
               <span className="ot-type-data text-terminal-muted">{row.weight_pct.toFixed(2)}%</span>
             </div>
             <div className="h-2 rounded bg-[#1A2332]">
@@ -530,6 +544,7 @@ export function LaunchpadHeatmapPanel(_: PanelProps) {
 }
 
 export function LaunchpadMarketPulsePanel(_: PanelProps) {
+  const t = useT();
   const status = useQuery({ queryKey: ["launchpad", "market-status"], queryFn: fetchMarketStatus, staleTime: 10_000, refetchInterval: 15_000 });
   const payload = (status.data ?? {}) as Record<string, unknown>;
   const rows = [
@@ -543,7 +558,7 @@ export function LaunchpadMarketPulsePanel(_: PanelProps) {
       <div className="space-y-1">
         {rows.map((row) => (
           <div key={row.label} className="grid grid-cols-3 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs">
-            <div className="text-terminal-accent">{row.label}</div>
+            <div className="text-terminal-accent">{t(row.label)}</div>
             <div className="text-right ot-type-data text-terminal-text">{Number(row.value ?? 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}</div>
             <div className={`text-right ot-type-data ${Number(row.change ?? 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>{row.change == null ? "NA" : `${Number(row.change).toFixed(2)}%`}</div>
           </div>
@@ -554,17 +569,18 @@ export function LaunchpadMarketPulsePanel(_: PanelProps) {
 }
 
 export function LaunchpadFundamentalsPanel({ panel }: PanelProps) {
+  const t = useT();
   const symbol = (panel.symbol || "AAPL").toUpperCase();
   const stock = useStock(symbol);
   return (
     <div className="h-full p-2 text-xs">
       <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-        <div className="text-terminal-muted">Company</div>
+        <div className="text-terminal-muted">{t("Company")}</div>
         <div className="text-terminal-text">{stock.data?.company_name || symbol}</div>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">Mkt Cap</div><div className="ot-type-data text-terminal-text">{Number(stock.data?.market_cap ?? 0).toLocaleString()}</div></div>
-        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">P/E</div><div className="ot-type-data text-terminal-text">{Number(stock.data?.pe ?? 0).toFixed(2)}</div></div>
+        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">{t("Mkt Cap")}</div><div className="ot-type-data text-terminal-text">{Number(stock.data?.market_cap ?? 0).toLocaleString()}</div></div>
+        <div className="rounded border border-terminal-border bg-terminal-bg p-2"><div className="text-terminal-muted">{t("P/E")}</div><div className="ot-type-data text-terminal-text">{Number(stock.data?.pe ?? 0).toFixed(2)}</div></div>
       </div>
     </div>
   );

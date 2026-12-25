@@ -3,6 +3,7 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 
 import { compareMutualFunds } from "../../api/client";
 import type { MutualFund, MutualFundPerformance } from "../../types";
+import { useT } from "../../i18n";
 
 type Props = {
   selected: MutualFund[];
@@ -11,6 +12,7 @@ type Props = {
 const PERIODS = ["1m", "3m", "6m", "1y", "3y", "5y"] as const;
 
 export function MutualFundCompare({ selected }: Props) {
+  const t = useT();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>("1y");
   const [loading, setLoading] = useState(false);
   const [funds, setFunds] = useState<MutualFundPerformance[]>([]);
@@ -65,10 +67,10 @@ export function MutualFundCompare({ selected }: Props) {
           </button>
         ))}
         <button className="rounded border border-terminal-accent px-2 py-0.5 text-[11px] text-terminal-accent" onClick={() => void loadCompare()}>
-          Compare
+          {t("Compare")}
         </button>
       </div>
-      <div className="text-[11px] text-terminal-muted">Select up to 5 funds in Search, then click Compare.</div>
+      <div className="text-[11px] text-terminal-muted">{t("Select up to 5 funds in Search, then click Compare.")}</div>
       <div className="h-56">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartRows}>
@@ -89,12 +91,12 @@ export function MutualFundCompare({ selected }: Props) {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      {loading && <div className="text-xs text-terminal-muted">Comparing funds...</div>}
+      {loading && <div className="text-xs text-terminal-muted">{t("Comparing funds...")}</div>}
       {!loading && funds.length > 0 && (
         <table className="min-w-full text-xs">
           <thead className="text-terminal-muted">
             <tr className="border-b border-terminal-border">
-              <th className="py-1 text-left">Fund</th>
+              <th className="py-1 text-left">{t("Fund")}</th>
               <th className="py-1 text-right">{period.toUpperCase()}</th>
             </tr>
           </thead>

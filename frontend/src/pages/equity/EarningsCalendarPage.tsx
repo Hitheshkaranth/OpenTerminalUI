@@ -4,11 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
 import { fetchEarningsCalendar } from "../../api/earnings";
+import { useT } from "../../i18n";
 import { ResultsTracker } from "../../components/results/ResultsTracker";
 import { TerminalInput } from "../../components/terminal/TerminalInput";
 import { TerminalPanel } from "../../components/terminal/TerminalPanel";
 import { TerminalTabs } from "../../components/terminal/TerminalTabs";
 import type { EarningsDate } from "../../types";
+import { formatDate as fmtDate } from "../../i18n/format";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -45,6 +47,7 @@ function timeBadge(time: string): string {
 }
 
 export function EarningsCalendarPage() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const now = new Date();
   const view: "calendar" | "results" = searchParams.get("view") === "results" ? "results" : "calendar";
@@ -88,6 +91,8 @@ export function EarningsCalendarPage() {
   };
 
   const clearFilter = () => setSymbolFilter("");
+  // "Market" is a shared nav key (市场行情); here it means the regular session, so it uses its own entry.
+  const sessionLabel = (label: string) => (label === "Market" ? (t("Market session") === "Market session" ? label : t("Market session")) : t(label));
 
   const sorted = useMemo(() => {
     return [...earnings].sort((a, b) => {
@@ -111,7 +116,7 @@ export function EarningsCalendarPage() {
   return (
     <div className="min-h-full bg-[radial-gradient(circle_at_top_left,rgba(255,107,0,0.06),transparent_30rem)] p-3 md:p-5">
       <main className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
-        <div className="inline-flex w-fit items-center gap-1 rounded-sm border border-terminal-border bg-terminal-panel p-1" role="group" aria-label="Earnings view">
+        <div className="inline-flex w-fit items-center gap-1 rounded-sm border border-terminal-border bg-terminal-panel p-1" role="group" aria-label={t("Earnings view")}>
           {(["calendar", "results"] as const).map((v) => (
             <button
               key={v}
@@ -122,7 +127,7 @@ export function EarningsCalendarPage() {
                 view === v ? "border border-terminal-accent bg-terminal-accent/20 text-terminal-accent" : "border border-transparent text-terminal-muted hover:text-terminal-text"
               }`}
             >
-              {v === "calendar" ? "Calendar" : "Results"}
+              {v === "calendar" ? t("Calendar") : t("Results")}
             </button>
           ))}
         </div>
@@ -134,18 +139,18 @@ export function EarningsCalendarPage() {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                aria-label="Previous earnings month"
+                aria-label={t("Previous earnings month")}
                 onClick={prevMonth}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg text-terminal-muted transition-colors hover:border-terminal-accent hover:text-terminal-accent"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <h2 className="text-lg font-semibold tracking-tight text-terminal-text sm:text-xl">
-                {MONTHS[currentMonth]} {currentYear}
+                {t("{month} {year}", { month: t(MONTHS[currentMonth]), year: currentYear })}
               </h2>
               <button
                 type="button"
-                aria-label="Next earnings month"
+                aria-label={t("Next earnings month")}
                 onClick={nextMonth}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg text-terminal-muted transition-colors hover:border-terminal-accent hover:text-terminal-accent"
               >
@@ -161,7 +166,7 @@ export function EarningsCalendarPage() {
                   value={symbolFilter}
                   onChange={(e) => setSymbolFilter(e.target.value.toUpperCase())}
                   className="pl-8 text-xs"
-                  placeholder="Filter by symbol..."
+                  placeholder={t("Filter by symbol...")}
                 />
               ) : (
                 <div className="relative">
@@ -170,12 +175,13 @@ export function EarningsCalendarPage() {
                     className="h-8 w-full rounded-sm border border-terminal-border bg-terminal-bg pl-8 pr-7 font-sans text-xs text-terminal-text outline-none transition-colors placeholder:text-terminal-muted focus:border-terminal-accent"
                     value={symbolFilter}
                     onChange={(e) => setSymbolFilter(e.target.value.toUpperCase())}
-                    placeholder="Filter by symbol..."
-                    aria-label="Filter by symbol"
+                    placeholder={t("Filter by symbol...")}
+                    aria-label={t("Filter by symbol")}
                   />
                   <button
                     type="button"
                     onClick={clearFilter}
+                    aria-label={t("Clear filter")}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-terminal-muted transition-colors hover:text-terminal-text"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -187,20 +193,20 @@ export function EarningsCalendarPage() {
 
           {isLoading ? (
             <div className="flex h-32 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg">
-              <div className="text-xs text-terminal-muted">Loading earnings data...</div>
+              <div className="text-xs text-terminal-muted">{t("Loading earnings data...")}</div>
             </div>
           ) : sorted.length === 0 ? (
             <div className="flex h-32 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg">
               <div className="text-center">
                 <Filter className="mx-auto mb-2 h-6 w-6 text-terminal-border" />
-                <div className="text-sm text-terminal-muted">{isError ? "Earnings data is unavailable. Try again later." : "No earnings in this period"}</div>
+                <div className="text-sm text-terminal-muted">{isError ? t("Earnings data is unavailable. Try again later.") : t("No earnings in this period")}</div>
               </div>
             </div>
           ) : (
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-[10px] uppercase text-terminal-muted">
                 <Filter className="h-3 w-3" />
-                <span>{sorted.length} events across {entries.length} symbols</span>
+                <span>{t("{events} events across {symbols} symbols", { events: sorted.length, symbols: entries.length })}</span>
               </div>
 
               {entries.map(([symbol, events]) => (
@@ -211,7 +217,7 @@ export function EarningsCalendarPage() {
                     </span>
                     <span className="font-sans text-sm font-semibold text-terminal-text">{symbol}</span>
                     <span className="shrink-0 rounded-full border border-terminal-border px-2 py-0.5 font-sans text-[10px] text-terminal-muted">
-                      {events.length} event{events.length > 1 ? "s" : ""}
+                      {events.length > 1 ? t("{count} events", { count: events.length }) : t("{count} event", { count: events.length })}
                     </span>
                   </div>
 
@@ -219,19 +225,19 @@ export function EarningsCalendarPage() {
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="border-b border-terminal-border bg-terminal-bg">
-                          <th className="px-3 py-1.5 text-left font-sans font-medium text-terminal-muted">Date</th>
-                          <th className="px-3 py-1.5 text-left font-sans font-medium text-terminal-muted">Company</th>
-                          <th className="px-3 py-1.5 text-right font-sans font-medium text-terminal-muted">Estimate EPS</th>
-                          <th className="px-3 py-1.5 text-right font-sans font-medium text-terminal-muted">Actual EPS</th>
-                          <th className="px-3 py-1.5 text-right font-sans font-medium text-terminal-muted">Surprise %</th>
-                          <th className="hidden px-3 py-1.5 text-center font-sans font-medium text-terminal-muted sm:table-cell">Time</th>
+                          <th className="px-3 py-1.5 text-left font-sans font-medium text-terminal-muted">{t("Date")}</th>
+                          <th className="px-3 py-1.5 text-left font-sans font-medium text-terminal-muted">{t("Company")}</th>
+                          <th className="px-3 py-1.5 text-right font-sans font-medium text-terminal-muted">{t("Estimate EPS")}</th>
+                          <th className="px-3 py-1.5 text-right font-sans font-medium text-terminal-muted">{t("Actual EPS")}</th>
+                          <th className="px-3 py-1.5 text-right font-sans font-medium text-terminal-muted">{t("Surprise %")}</th>
+                          <th className="hidden px-3 py-1.5 text-center font-sans font-medium text-terminal-muted sm:table-cell">{t("Time")}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {events.map((evt, idx) => {
                           const isPositive = (evt.eps_surprise_pct ?? 0) > 0;
                           const isNegative = (evt.eps_surprise_pct ?? 0) < 0;
-                          const dateStr = new Date(evt.earnings_date).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+                          const dateStr = fmtDate(new Date(evt.earnings_date), { day: "2-digit", month: "short" }, "en-IN");
                           const estimateStr = evt.estimated_eps != null ? evt.estimated_eps.toFixed(2) : "--";
                           const actualStr = evt.actual_eps != null ? evt.actual_eps.toFixed(2) : "--";
                           const surpriseStr = evt.eps_surprise_pct != null ? `${evt.eps_surprise_pct > 0 ? "+" : ""}${evt.eps_surprise_pct.toFixed(2)}%` : "--";
@@ -246,7 +252,7 @@ export function EarningsCalendarPage() {
                               </td>
                               <td className="hidden px-3 py-1.5 text-center sm:table-cell">
                                 <span className={`inline-block rounded-sm border px-1.5 py-0.5 font-sans text-[10px] ${timeBadge(evt.time)}`}>
-                                  {formatTime(evt.time)}
+                                  {sessionLabel(formatTime(evt.time))}
                                 </span>
                               </td>
                             </tr>

@@ -6,6 +6,8 @@ import { fetchChart } from "../api/client";
 import { TimeAndSales } from "../components/market/TimeAndSales";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useStockStore } from "../store/stockStore";
+import { useT } from "../i18n";
+import { formatDate as fmtDate } from "../i18n/format";
 
 function formatPrice(value: number): string {
   if (!Number.isFinite(value)) return "-";
@@ -13,6 +15,7 @@ function formatPrice(value: number): string {
 }
 
 export function TimeAndSalesPage() {
+  const t = useT();
   const ticker = useStockStore((state) => state.ticker);
   const stock = useStockStore((state) => state.stock);
   const setTicker = useStockStore((state) => state.setTicker);
@@ -32,7 +35,7 @@ export function TimeAndSalesPage() {
 
   const sparklineData = useMemo(() => {
     return (chartQuery.data?.data ?? []).slice(-60).map((point) => ({
-      time: new Date(Number(point.t) * 1000).toLocaleDateString([], { month: "short", day: "numeric" }),
+      time: fmtDate(new Date(Number(point.t) * 1000), { month: "short", day: "numeric" }),
       close: Number(point.c),
     }));
   }, [chartQuery.data?.data]);
@@ -49,7 +52,7 @@ export function TimeAndSalesPage() {
         <div className="rounded-sm border border-terminal-border bg-terminal-panel px-3 py-3">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="text-[11px] uppercase tracking-[0.22em] text-terminal-muted">Tape Reader</div>
+              <div className="text-[11px] uppercase tracking-[0.22em] text-terminal-muted">{t("Tape Reader")}</div>
               <div className="mt-1 text-2xl font-semibold text-terminal-text">{activeTicker}</div>
             </div>
             <div className="text-right">
@@ -63,15 +66,15 @@ export function TimeAndSalesPage() {
 
         <div className="grid min-h-0 flex-1 gap-2 xl:grid-cols-[1.85fr_1fr]">
           <TimeAndSales ticker={activeTicker} className="min-h-0 flex-1" />
-          <TerminalPanel title="Micro Trend" subtitle={`${activeTicker} price sparkline`} bodyClassName="flex h-full min-h-0 flex-col">
+          <TerminalPanel title={t("Micro Trend")} subtitle={t("{ticker} price sparkline", { ticker: activeTicker })} bodyClassName="flex h-full min-h-0 flex-col">
             <div className="flex min-h-0 flex-1 flex-col gap-3">
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Last</div>
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Last")}</div>
                   <div className="mt-1 font-mono text-lg text-terminal-text">{formatPrice(lastPrice)}</div>
                 </div>
                 <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Change</div>
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Change")}</div>
                   <div className={`mt-1 font-mono text-lg ${positive ? "text-green-400" : "text-red-400"}`}>
                     {positive ? "+" : ""}{changePct.toFixed(2)}%
                   </div>
@@ -87,7 +90,7 @@ export function TimeAndSalesPage() {
                       </linearGradient>
                     </defs>
                     <Tooltip
-                      formatter={(value: number | string | undefined) => formatPrice(Number(value ?? 0))}
+                      formatter={(value: number | string | undefined) => [formatPrice(Number(value ?? 0)), t("close")]}
                       labelStyle={{ color: "#a8b3c7" }}
                       contentStyle={{
                         backgroundColor: "#111827",

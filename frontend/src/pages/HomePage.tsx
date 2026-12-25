@@ -34,6 +34,8 @@ import { loadStoredProfileCompletion } from "../lib/profileCompletion";
 import { useSettingsStore } from "../store/settingsStore";
 import type { PortfolioItem } from "../types";
 import { getWorkspacePresetConfig, readWorkspacePreset } from "../workspace/presets";
+import { useT } from "../i18n";
+import { formatDate as fmtDate, formatTime as fmtTime } from "../i18n/format";
 
 type MarketRow = {
   symbol: string;
@@ -206,7 +208,7 @@ function formatSignedInr(value: number | null): string {
 function formatCompactDateLabel(date: string): string {
   const parsed = Date.parse(`${date}T00:00:00Z`);
   if (!Number.isFinite(parsed)) return date;
-  return new Date(parsed).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return fmtDate(new Date(parsed), { month: "short", day: "numeric" }, "en-US");
 }
 
 function slugify(value: string): string {
@@ -241,6 +243,7 @@ function getSentimentClass(label?: string): string {
 }
 
 export function HomePage() {
+  const t = useT();
   const navigate = useNavigate();
   const { user } = useAuth();
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
@@ -514,7 +517,7 @@ export function HomePage() {
     () =>
       marketRows.map((row) => ({
         id: row.symbol,
-        label: row.label || row.symbol,
+        label: t(row.label || row.symbol),
         value: row.ltp > 0 ? row.ltp : null,
         changePct: row.ltp > 0 ? row.chgPct : null,
         changeLabel:
@@ -523,7 +526,7 @@ export function HomePage() {
             : "--",
         flash: row.flash,
       })),
-    [marketRows],
+    [marketRows, t],
   );
 
   const focusedMarket = useMemo(
@@ -549,7 +552,7 @@ export function HomePage() {
       const preferred = new Set(presetConfig.quickLinks.map((link) => link.to));
       return NAV_CARD_SECTIONS.map((section) => ({
         id: slugify(section.title),
-        title: section.title,
+        title: t(section.title),
         // Show ALL nav cards — the workspace preset only reorders (preferred first),
         // it must never hide features from the launcher.
         items: section.cards
@@ -557,18 +560,18 @@ export function HomePage() {
           .sort((a, b) => Number(preferred.has(b.to)) - Number(preferred.has(a.to)))
           .map((card) => ({
           id: `${slugify(section.title)}-${slugify(card.label)}`,
-          label: card.label,
+          label: t(card.label),
           shortcut: card.badge,
-          description: `${section.title} desk access`,
+          description: t("{section} desk access", { section: t(section.title) }),
           onSelect: () => navigate(card.to),
         })),
       })).filter((section) => section.items.length > 0);
     },
-    [navigate, presetConfig.quickLinks],
+    [navigate, presetConfig.quickLinks, t],
   );
 
   const updatedLabel = snapshot.updatedAt
-    ? new Date(snapshot.updatedAt).toLocaleTimeString("en-IN", { hour12: false })
+    ? fmtTime(new Date(snapshot.updatedAt), { hour12: false }, "en-IN")
     : "--:--:--";
 
   // Same computation as the Account page (saved profile fields), so both screens agree.
@@ -578,26 +581,26 @@ export function HomePage() {
     () => [
       {
         id: "auth",
-        label: "AUTH",
-        value: user ? `${user.role.toUpperCase()} READY` : "GUEST",
+        label: t("AUTH"),
+        value: user ? t("{role} READY", { role: user.role.toUpperCase() }) : t("GUEST"),
         tone: user ? "ok" : "warning",
       },
       {
         id: "relay",
-        label: "RELAY",
-        value: `${selectedMarket} ${realtimeMode.toUpperCase()}`,
+        label: t("RELAY"),
+        value: `${selectedMarket} ${t(realtimeMode.toUpperCase())}`,
         tone: realtimeMode === "ws" ? "ok" : "info",
       },
       {
         id: "snapshot",
-        label: "SNAPSHOT",
+        label: t("SNAPSHOT"),
         value: updatedLabel,
         tone: snapshot.updatedAt ? "stale" : "offline",
       },
       {
         id: "news",
-        label: "NEWS",
-        value: newsAutoRefresh ? `AUTO ${newsRefreshSec}s` : "MANUAL",
+        label: t("NEWS"),
+        value: newsAutoRefresh ? t("AUTO {sec}s", { sec: newsRefreshSec }) : t("MANUAL"),
         tone: newsAutoRefresh ? "info" : "neutral",
       },
       {
@@ -607,7 +610,7 @@ export function HomePage() {
         tone: getSystemTone(snapshot.fnoSignal),
       },
     ],
-    [newsAutoRefresh, newsRefreshSec, realtimeMode, selectedMarket, snapshot.fnoPcr, snapshot.fnoSignal, snapshot.updatedAt, updatedLabel, user],
+    [newsAutoRefresh, newsRefreshSec, realtimeMode, selectedMarket, snapshot.fnoPcr, snapshot.fnoSignal, snapshot.updatedAt, t, updatedLabel, user],
   );
 
   const leadHeadline = newsLog[0] ?? null;
@@ -618,12 +621,12 @@ export function HomePage() {
       hideTickerLoader
       showMobileBottomNav
       showWorkspaceControls={false}
-      statusBarTickerOverride="MISSION CONTROL"
+      statusBarTickerOverride={t("MISSION CONTROL")}
     >
       <div className="relative min-h-full bg-terminal-bg">
         {initializing ? (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-terminal-bg/95" role="status" aria-live="polite">
-            <p className="ot-type-panel-title uppercase tracking-[0.18em] text-terminal-accent">Initializing Mission Control</p>
+            <p className="ot-type-panel-title uppercase tracking-[0.18em] text-terminal-accent">{t("Initializing Mission Control")}</p>
             <div className="h-1.5 w-64 overflow-hidden rounded-full border border-terminal-border bg-terminal-panel/80">
               <span className="block h-full w-2/3 animate-pulse bg-terminal-accent/80" />
             </div>
@@ -631,30 +634,30 @@ export function HomePage() {
         ) : null}
 
         {!initializing ? (
-          <main className="flex min-h-full flex-col gap-3 p-3 md:p-4" aria-label="Mission Control Dashboard">
-            <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label="Home Header">
+          <main className="flex min-h-full flex-col gap-3 p-3 md:p-4" aria-label={t("Mission Control Dashboard")}>
+            <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label={t("Home Header")}>
               <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
                 <div className="space-y-2">
-                  <p className="ot-type-panel-title uppercase tracking-[0.18em] text-terminal-accent">Mission Control</p>
-                  <h1 className="text-2xl font-semibold uppercase tracking-[0.12em] text-terminal-text">{presetConfig.landing.headline}</h1>
+                  <p className="ot-type-panel-title uppercase tracking-[0.18em] text-terminal-accent">{t("Mission Control")}</p>
+                  <h1 className="text-2xl font-semibold uppercase tracking-[0.12em] text-terminal-text">{t(presetConfig.landing.headline)}</h1>
                   <p className="max-w-3xl text-sm text-terminal-muted">
-                    {presetConfig.landing.description}
+                    {t(presetConfig.landing.description)}
                   </p>
                   <div className="flex flex-wrap gap-2 text-[11px] uppercase tracking-[0.12em] text-terminal-muted">
                     <span className="rounded-sm border border-terminal-border px-2 py-1">
-                      Desk {(user?.email || "unknown").toUpperCase()}
+                      {t("Desk {desk}", { desk: (user?.email || "unknown").toUpperCase() })}
                     </span>
                     <span className="rounded-sm border border-terminal-border px-2 py-1">
-                      Market {selectedMarket}
+                      {t("Market {market}", { market: selectedMarket })}
                     </span>
                     <span className="rounded-sm border border-terminal-accent/60 px-2 py-1 text-terminal-accent">
-                      Preset {presetConfig.label}
+                      {t("Preset {preset}", { preset: t(presetConfig.label) })}
                     </span>
                     <span className="rounded-sm border border-terminal-border px-2 py-1">
-                      Currency {displayCurrency}
+                      {t("Currency {currency}", { currency: displayCurrency })}
                     </span>
                     <span className="rounded-sm border border-terminal-border px-2 py-1">
-                      Refresh {newsAutoRefresh ? `${newsRefreshSec}s` : "Manual"}
+                      {t("Refresh {interval}", { interval: newsAutoRefresh ? `${newsRefreshSec}s` : t("Manual") })}
                     </span>
                   </div>
                 </div>
@@ -667,36 +670,36 @@ export function HomePage() {
                       className="rounded-sm border border-terminal-accent px-3 py-1.5 text-xs font-medium text-terminal-accent hover:bg-terminal-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-terminal-accent"
                       onClick={() => navigate("/equity/workflows")}
                     >
-                      Explore workflows
+                      {t("Explore workflows")}
                     </button>
-                    <button type="button" className="rounded-sm border border-terminal-border px-3 py-1.5 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/getting-started")}>Set up your desk</button>
+                    <button type="button" className="rounded-sm border border-terminal-border px-3 py-1.5 text-xs text-terminal-text hover:border-terminal-accent" onClick={() => navigate("/equity/getting-started")}>{t("Set up your desk")}</button>
                     <button
                       type="button"
                       className="rounded-sm border border-terminal-border px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                       onClick={() => navigate("/equity/portfolio")}
                     >
-                      Portfolio HQ
+                      {t("Portfolio HQ")}
                     </button>
                     <button
                       type="button"
                       className="rounded-sm border border-terminal-accent px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-terminal-accent hover:bg-terminal-accent/10"
                       onClick={() => navigate(presetConfig.landing.primaryRoute)}
                     >
-                      {presetConfig.landing.primaryLabel}
+                      {t(presetConfig.landing.primaryLabel)}
                     </button>
                     <button
                       type="button"
                       className="rounded-sm border border-terminal-border px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                       onClick={() => navigate("/equity/launchpad")}
                     >
-                      Launchpad
+                      {t("Launchpad")}
                     </button>
                     <button
                       type="button"
                       className="rounded-sm border border-terminal-border px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                       onClick={() => navigate("/equity/news")}
                     >
-                      Intel Wire
+                      {t("Intel Wire")}
                     </button>
                   </div>
                 </div>
@@ -704,7 +707,7 @@ export function HomePage() {
 
               <div className="mt-3">
                 <MarketHeatStrip
-                  ariaLabel="Market heat strip"
+                  ariaLabel={t("Market heat strip")}
                   items={heatItems}
                   selectedItemId={selectedHeatId}
                   formatValue={(value) => (typeof value === "number" ? formatPrice(value) : "--")}
@@ -715,31 +718,31 @@ export function HomePage() {
 
             <div className="grid grid-cols-1">
               <AiInsightCard
-                title="AI Market Outlook"
-                description="AI assessment of global market themes and regime"
+                title={t("AI Market Outlook")}
+                description={t("AI assessment of global market themes and regime")}
                 fetcher={() => fetchCollectionBriefing(MARKET_PULSE_SYMBOLS, "global markets")}
               />
             </div>
 
-            <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label="Ideas radar">
+            <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label={t("Ideas radar")}>
               <div className="mb-3">
-                <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">Ideas Radar</h2>
+                <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{t("Ideas Radar")}</h2>
                 <p className="mt-1 text-sm text-terminal-muted">
-                  Quick hits from the ideas board in the {ideasMarket} desk.
+                  {t("Quick hits from the ideas board in the {market} desk.", { market: ideasMarket })}
                 </p>
               </div>
               <IdeasRadar market={ideasMarket} />
             </section>
 
             {showHomeSection("portfolio") || showHomeSection("health") || showHomeSection("news") ? (
-            <section className="grid gap-3 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]" aria-label="Portfolio HQ">
+            <section className="grid gap-3 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]" aria-label={t("Portfolio HQ")}>
               {showHomeSection("portfolio") ? (
               <div className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3">
                 <div className="flex flex-col gap-3 border-b border-terminal-border pb-3 lg:flex-row lg:items-start lg:justify-between">
                   <div>
-                    <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">Portfolio HQ</h2>
+                    <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{t("Portfolio HQ")}</h2>
                     <p className="mt-1 text-sm text-terminal-muted">
-                      Equity valuation, derivatives posture, and performance telemetry anchored to the current home snapshot.
+                      {t("Equity valuation, derivatives posture, and performance telemetry anchored to the current home snapshot.")}
                     </p>
                   </div>
                   <ProfileCompletionRing
@@ -751,7 +754,7 @@ export function HomePage() {
 
                 <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
                   <MetricCard
-                    label="Net Liquidation"
+                    label={t("Net Liquidation")}
                     value={formatInr(snapshot.equityValue)}
                     tone={getMetricTone(snapshot.equityPnl)}
                     delta={
@@ -763,13 +766,13 @@ export function HomePage() {
                           }
                     }
                     details={[
-                      { label: "Holdings", value: String(snapshot.holdingsCount) },
-                      { label: "Watchlist", value: String(snapshot.watchlistCount), tone: "accent" },
-                      { label: "Backtests", value: String(snapshot.backtestPresetCount) },
-                      { label: "Sync", value: updatedLabel, tone: "neutral" },
+                      { label: t("Holdings"), value: String(snapshot.holdingsCount) },
+                      { label: t("Watchlist"), value: String(snapshot.watchlistCount), tone: "accent" },
+                      { label: t("Backtests"), value: String(snapshot.backtestPresetCount) },
+                      { label: t("Sync"), value: updatedLabel, tone: "neutral" },
                     ]}
                     sparklinePoints={performancePoints}
-                    sparklineAriaLabel="Net liquidation trend"
+                    sparklineAriaLabel={t("Net liquidation trend")}
                     footer={
                       <div className="flex flex-wrap gap-2">
                         <button
@@ -777,14 +780,14 @@ export function HomePage() {
                           className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                           onClick={() => navigate("/equity/portfolio")}
                         >
-                          Open Portfolio
+                          {t("Open Portfolio")}
                         </button>
                         <button
                           type="button"
                           className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                           onClick={() => navigate("/backtesting")}
                         >
-                          Run Backtests
+                          {t("Run Backtests")}
                         </button>
                       </div>
                     }
@@ -792,7 +795,7 @@ export function HomePage() {
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <MetricCard
-                      label="Market Focus"
+                      label={t("Market Focus")}
                       value={focusedMarket?.ltp && focusedMarket.ltp > 0 ? formatPrice(focusedMarket.ltp) : "--"}
                       tone={getMetricTone(focusedMarket?.chg ?? null)}
                       delta={
@@ -807,14 +810,14 @@ export function HomePage() {
                           : undefined
                       }
                       details={[
-                        { label: "Ticker", value: focusedMarket?.label || "--" },
-                        { label: "Desk", value: selectedMarket, tone: "accent" },
+                        { label: t("Ticker"), value: focusedMarket?.label || "--" },
+                        { label: t("Desk"), value: selectedMarket, tone: "accent" },
                       ]}
                     />
 
                     <MetricCard
-                      label="F&O Regime"
-                      value={snapshot.fnoSignal === "NA" ? "NO DATA" : snapshot.fnoSignal}
+                      label={t("F&O Regime")}
+                      value={snapshot.fnoSignal === "NA" ? t("NO DATA") : snapshot.fnoSignal}
                       tone={getSignalTone(snapshot.fnoSignal)}
                       details={[
                         {
@@ -823,37 +826,37 @@ export function HomePage() {
                           tone: getSignalTone(snapshot.fnoSignal),
                         },
                         {
-                          label: "Spot",
+                          label: t("Spot"),
                           value: snapshot.fnoSpot != null ? formatPrice(snapshot.fnoSpot) : "—",
                         },
                       ]}
                     />
 
                     <MetricCard
-                      label="Watchlist Radar"
-                      value={`${snapshot.watchlistCount} Symbols`}
+                      label={t("Watchlist Radar")}
+                      value={t("{count} Symbols", { count: snapshot.watchlistCount })}
                       tone={snapshot.watchlistCount > 0 ? "accent" : "neutral"}
                       delta={{
-                        label: `${snapshot.watchlistDerivativesCount} F&O linked`,
+                        label: t("{count} F&O linked", { count: snapshot.watchlistDerivativesCount }),
                         tone: snapshot.watchlistDerivativesCount > 0 ? "up" : "neutral",
                       }}
                       details={[
-                        { label: "Derivatives", value: String(snapshot.watchlistDerivativesCount) },
-                        { label: "Relay", value: realtimeMode.toUpperCase() },
+                        { label: t("Derivatives"), value: String(snapshot.watchlistDerivativesCount) },
+                        { label: t("Relay"), value: t(realtimeMode.toUpperCase()) },
                       ]}
                     />
 
                     <MetricCard
-                      label="Research Queue"
-                      value={`${newsLog.length} Headlines`}
+                      label={t("Research Queue")}
+                      value={t("{count} Headlines", { count: newsLog.length })}
                       tone={leadHeadline?.sentiment?.label === "Bearish" ? "down" : leadHeadline ? "accent" : "neutral"}
                       delta={{
-                        label: newsAutoRefresh ? `Auto refresh ${newsRefreshSec}s` : "Manual news sync",
+                        label: newsAutoRefresh ? t("Auto refresh {sec}s", { sec: newsRefreshSec }) : t("Manual news sync"),
                         tone: newsAutoRefresh ? "accent" : "neutral",
                       }}
                       details={[
-                        { label: "Lead Source", value: leadHeadline?.source || "--" },
-                        { label: "Headlines", value: String(newsLog.length) },
+                        { label: t("Lead Source"), value: leadHeadline?.source || "--" },
+                        { label: t("Headlines"), value: String(newsLog.length) },
                       ]}
                     />
                   </div>
@@ -862,19 +865,19 @@ export function HomePage() {
                 <div className="mt-3 rounded-sm border border-terminal-border bg-terminal-bg/40 p-3">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">30D Performance</h3>
+                      <h3 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{t("30D Performance")}</h3>
                       <p className="mt-1 text-xs text-terminal-muted">
-                        Portfolio trajectory normalized against the benchmark overlay from the portfolio analytics feed.
+                        {t("Portfolio trajectory normalized against the benchmark overlay from the portfolio analytics feed.")}
                       </p>
                     </div>
                     <span className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted">
-                      Synced {updatedLabel}
+                      {t("Synced {time}", { time: updatedLabel })}
                     </span>
                   </div>
                   <PortfolioMiniChart
                     points={performanceSeries}
                     benchmarkPoints={benchmarkSeries}
-                    ariaLabel="Portfolio HQ chart"
+                    ariaLabel={t("Portfolio HQ chart")}
                     valueFormatter={(value) => formatInr(value)}
                   />
                 </div>
@@ -884,21 +887,21 @@ export function HomePage() {
               {showHomeSection("health") || showHomeSection("news") ? (
               <div className="space-y-3">
                 {showHomeSection("health") ? (
-                <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label="System Health">
+                <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label={t("System Health")}>
                   <div className="mb-3">
-                    <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">System Health</h2>
+                    <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{t("System Health")}</h2>
                     <p className="mt-1 text-sm text-terminal-muted">
-                      Auth, relay mode, news cadence, and derivatives signal surfaced as a single mission-control rail.
+                      {t("Auth, relay mode, news cadence, and derivatives signal surfaced as a single mission-control rail.")}
                     </p>
                   </div>
-                  <SystemHealthBar ariaLabel="System health indicators" items={systemHealthItems} />
+                  <SystemHealthBar ariaLabel={t("System health indicators")} items={systemHealthItems} />
                   <div className="mt-3 grid gap-2 text-xs text-terminal-muted sm:grid-cols-2">
                     <div className="rounded-sm border border-terminal-border bg-terminal-bg/40 px-2 py-2">
-                      <span className="block text-[11px] uppercase tracking-[0.12em]">Focus Asset</span>
-                      <span className="mt-1 block text-sm text-terminal-text">{focusedMarket?.label || "--"}</span>
+                      <span className="block text-[11px] uppercase tracking-[0.12em]">{t("Focus Asset")}</span>
+                      <span className="mt-1 block text-sm text-terminal-text">{focusedMarket?.label ? t(focusedMarket.label) : "--"}</span>
                     </div>
                     <div className="rounded-sm border border-terminal-border bg-terminal-bg/40 px-2 py-2">
-                      <span className="block text-[11px] uppercase tracking-[0.12em]">Desk Mode</span>
+                      <span className="block text-[11px] uppercase tracking-[0.12em]">{t("Desk Mode")}</span>
                       <span className="mt-1 block text-sm text-terminal-text">
                         {selectedMarket} / {displayCurrency}
                       </span>
@@ -908,12 +911,12 @@ export function HomePage() {
                 ) : null}
 
                 {showHomeSection("news") ? (
-                <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label="Intel Wire">
+                <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label={t("Intel Wire")}>
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">Intel Wire</h2>
+                      <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{t("Intel Wire")}</h2>
                       <p className="mt-1 text-sm text-terminal-muted">
-                        Latest headlines from the existing news polling loop with sentiment carried through from the API payload.
+                        {t("Latest headlines from the existing news polling loop with sentiment carried through from the API payload.")}
                       </p>
                     </div>
                     <button
@@ -921,12 +924,12 @@ export function HomePage() {
                       className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                       onClick={() => navigate("/equity/news")}
                     >
-                      Open News
+                      {t("Open News")}
                     </button>
                   </div>
 
                   {newsLog.length > 0 ? (
-                    <ol className="space-y-2" role="list" aria-label="Latest headlines">
+                    <ol className="space-y-2" role="list" aria-label={t("Latest headlines")}>
                       {newsLog.slice(0, 5).map((entry) => (
                         <li key={String(entry.id)} className="rounded-sm border border-terminal-border bg-terminal-bg/40 p-2">
                           <a
@@ -940,18 +943,18 @@ export function HomePage() {
                                 <p className="text-[11px] uppercase tracking-[0.12em] text-terminal-muted">
                                   {entry.source}
                                   {entry.published_at
-                                    ? ` • ${new Date(entry.published_at).toLocaleTimeString("en-US", {
+                                    ? ` • ${fmtTime(new Date(entry.published_at), {
                                         hour: "2-digit",
                                         minute: "2-digit",
                                         hour12: false,
-                                      })}`
+                                      }, "en-US")}`
                                     : ""}
                                 </p>
                                 <p className="mt-1 text-sm font-medium text-terminal-text">{entry.title}</p>
                               </div>
                               {entry.sentiment ? (
                                 <span className={`shrink-0 text-[11px] font-medium uppercase tracking-[0.12em] ${getSentimentClass(entry.sentiment.label)}`}>
-                                  {entry.sentiment.label} {Math.round(entry.sentiment.confidence * 100)}%
+                                  {entry.sentiment.label ? t(entry.sentiment.label) : entry.sentiment.label} {Math.round(entry.sentiment.confidence * 100)}%
                                 </span>
                               ) : null}
                             </div>
@@ -961,12 +964,12 @@ export function HomePage() {
                     </ol>
                   ) : (
                     <GuidedEmptyState
-                      title="Start the news radar"
-                      message="Create a watchlist or open the news desk so the home wire has symbols and headlines to prioritize."
+                      title={t("Start the news radar")}
+                      message={t("Create a watchlist or open the news desk so the home wire has symbols and headlines to prioritize.")}
                       icon="NEWS"
                       actions={[
-                        { label: "Create Watchlist", onClick: () => navigate("/equity/watchlist") },
-                        { label: "Open News", onClick: () => navigate("/equity/news") },
+                        { label: t("Create Watchlist"), onClick: () => navigate("/equity/watchlist") },
+                        { label: t("Open News"), onClick: () => navigate("/equity/news") },
                       ]}
                     />
                   )}
@@ -978,7 +981,7 @@ export function HomePage() {
             ) : null}
 
             {showHomeSection("results") || showHomeSection("heatmap") || showHomeSection("timeline") ? (
-            <section className="grid gap-3 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]" aria-label="Dashboard Intelligence">
+            <section className="grid gap-3 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]" aria-label={t("Dashboard Intelligence")}>
               <div className="space-y-3">
                 {showHomeSection("results") ? <ResultsSummaryCards
                   results={dashboardResults}
@@ -986,7 +989,7 @@ export function HomePage() {
                   onRunBacktest={() => navigate("/backtesting")}
                 /> : null}
                 {showHomeSection("heatmap") ? <ExposureHeatmap
-                  title="Portfolio Exposure Heatmap"
+                  title={t("Portfolio Exposure Heatmap")}
                   market={selectedMarket}
                   items={portfolioItems}
                   defaultMode="sector"
@@ -998,7 +1001,7 @@ export function HomePage() {
                 market={selectedMarket}
                 symbols={portfolioItems.map((item) => item.ticker)}
                 limit={10}
-                title="Home Intelligence Timeline"
+                title={t("Home Intelligence Timeline")}
                 onAddAlert={() => navigate("/equity/alerts")}
                 onOpenScreener={() => navigate("/equity/screener")}
               /> : null}
@@ -1006,12 +1009,12 @@ export function HomePage() {
             ) : null}
 
             {showHomeSection("launch") ? (
-            <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label="Launch Matrix">
+            <section className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3" aria-label={t("Launch Matrix")}>
               <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">Launch Matrix</h2>
+                  <h2 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{t("Launch Matrix")}</h2>
                   <p className="mt-1 text-sm text-terminal-muted">
-                    Dense function-key style routing into equity, derivatives, research, and settings workspaces.
+                    {t("Dense function-key style routing into equity, derivatives, research, and settings workspaces.")}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -1020,18 +1023,18 @@ export function HomePage() {
                     className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                     onClick={() => navigate("/equity/chart-workstation")}
                   >
-                    Open Workstation
+                    {t("Open Workstation")}
                   </button>
                   <button
                     type="button"
                     className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                     onClick={() => navigate("/equity/screener")}
                   >
-                    Open Screener
+                    {t("Open Screener")}
                   </button>
                 </div>
               </div>
-              <QuickNavGrid ariaLabel="Launch matrix" sections={launchSections} columnCount={4} />
+              <QuickNavGrid ariaLabel={t("Launch matrix")} sections={launchSections} columnCount={4} />
             </section>
             ) : null}
           </main>

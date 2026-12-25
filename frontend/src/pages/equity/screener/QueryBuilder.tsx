@@ -3,6 +3,7 @@ import { useState } from "react";
 import { TerminalButton } from "../../../components/terminal/TerminalButton";
 import { TerminalInput } from "../../../components/terminal/TerminalInput";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 import { useScreenerContext } from "./ScreenerContext";
 
 const FIELD_OPTIONS = ["Market Capitalization", "ROE", "ROCE", "PE", "Debt to equity", "Revenue Growth", "Promoter holding", "RSI"];
@@ -17,6 +18,7 @@ type QueryRow = {
 };
 
 export function QueryBuilder() {
+  const t = useT();
   const { setQuery, run, loading } = useScreenerContext();
   const [rows, setRows] = useState<QueryRow[]>([{ field: "Market Capitalization", op: ">", value: "500", combinator: "AND" }]);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -51,8 +53,8 @@ export function QueryBuilder() {
   }
 
   return (
-    <TerminalPanel title="Query Builder" subtitle="GUI Filters" bodyClassName="space-y-2">
-      {validationError ? <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">{validationError}</div> : null}
+    <TerminalPanel title={t("Query Builder")} subtitle={t("GUI Filters")} bodyClassName="space-y-2">
+      {validationError ? <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">{t(validationError)}</div> : null}
       {rows.map((row, index) => (
         <div key={index} className="grid grid-cols-[1fr_86px_1fr_78px_84px] gap-1">
           <TerminalInput as="select" value={row.field} onChange={(event) => {
@@ -60,7 +62,7 @@ export function QueryBuilder() {
             next[index] = { ...next[index], field: event.target.value };
             setRows(next);
             syncQuery(next);
-          }}>{FIELD_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}</TerminalInput>
+          }}>{FIELD_OPTIONS.map((option) => <option key={option} value={option}>{t(option)}</option>)}</TerminalInput>
           <TerminalInput as="select" value={row.op} onChange={(event) => {
             const next = [...rows];
             next[index] = { ...next[index], op: event.target.value };
@@ -83,7 +85,7 @@ export function QueryBuilder() {
               syncQuery(next);
             }}
             disabled={index === 0}
-            title={index === 0 ? "First row does not require a join operator" : "Join operator before this row"}
+            title={index === 0 ? t("First row does not require a join operator") : t("Join operator before this row")}
           >
             {COMBINATORS.map((option) => <option key={option} value={option}>{option}</option>)}
           </TerminalInput>
@@ -91,7 +93,7 @@ export function QueryBuilder() {
             const next = rows.filter((_, idx) => idx !== index);
             setRows(next);
             syncQuery(next);
-          }} disabled={rows.length <= 1}>Remove</TerminalButton>
+          }} disabled={rows.length <= 1}>{t("Remove")}</TerminalButton>
         </div>
       ))}
       <div className="flex flex-wrap gap-1">
@@ -99,14 +101,14 @@ export function QueryBuilder() {
           const next: QueryRow[] = [...rows, { field: "ROE", op: ">", value: "15", combinator: "AND" as const }];
           setRows(next);
           syncQuery(next);
-        }}>Add Row</TerminalButton>
+        }}>{t("Add Row")}</TerminalButton>
         <TerminalButton variant="accent" loading={loading} onClick={() => {
           const maybeError = validateRows(rows);
           setValidationError(maybeError);
           if (maybeError) return;
           syncQuery(rows);
           void run({ preset_id: null });
-        }}>Run Built Query</TerminalButton>
+        }}>{t("Run Built Query")}</TerminalButton>
       </div>
     </TerminalPanel>
   );

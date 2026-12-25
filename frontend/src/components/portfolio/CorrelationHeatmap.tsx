@@ -1,4 +1,5 @@
 import type { PortfolioCorrelationResponse } from "../../types";
+import { useT } from "../../i18n";
 
 function cellColor(v: number): string {
   const alpha = Math.min(0.85, Math.max(0.15, Math.abs(v)));
@@ -7,15 +8,16 @@ function cellColor(v: number): string {
 }
 
 export function CorrelationHeatmap({ data }: { data: PortfolioCorrelationResponse | null }) {
+  const t = useT();
   const symbols = data?.symbols ?? [];
   const flat = (data?.matrix ?? []).flat();
   if (!symbols.length || !flat.length) {
-    return <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">No correlation data.</div>;
+    return <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">{t("No correlation data.")}</div>;
   }
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-      <div className="mb-2 text-sm font-semibold text-terminal-accent">Correlation Matrix (Rolling)</div>
+      <div className="mb-2 text-sm font-semibold text-terminal-accent">{t("Correlation Matrix (Rolling)")}</div>
       <div className="overflow-auto">
         <div className="grid gap-1" style={{ gridTemplateColumns: `90px repeat(${symbols.length}, minmax(52px, 1fr))` }}>
           <div />

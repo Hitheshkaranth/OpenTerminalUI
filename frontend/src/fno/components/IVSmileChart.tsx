@@ -12,6 +12,7 @@ import {
 } from "recharts";
 
 import type { OptionContractData } from "../../types/market";
+import { useT } from "../../i18n";
 
 interface Props {
   contracts: OptionContractData[];
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function IVSmileChart({ contracts, spotPrice }: Props) {
+  const t = useT();
   const data = useMemo(() => {
     const strikeMap = new Map<number, { strike: number; call_iv?: number; put_iv?: number }>();
     for (const c of contracts) {
@@ -34,7 +36,7 @@ export function IVSmileChart({ contracts, spotPrice }: Props) {
   }, [contracts]);
 
   if (data.length === 0) {
-    return <div className="p-4 text-sm text-terminal-muted">No IV data available</div>;
+    return <div className="p-4 text-sm text-terminal-muted">{t("No IV data available")}</div>;
   }
 
   return (
@@ -56,7 +58,7 @@ export function IVSmileChart({ contracts, spotPrice }: Props) {
             contentStyle={{ background: "#1a1a1a", border: "1px solid #333", fontSize: 12 }}
             labelFormatter={(v) => {
               const num = typeof v === "number" ? v : Number(v);
-              return Number.isFinite(num) ? `Strike: ${num.toLocaleString()}` : "Strike";
+              return Number.isFinite(num) ? t("Strike: {strike}", { strike: num.toLocaleString() }) : t("Strike");
             }}
             formatter={(v) => {
               const num = typeof v === "number" ? v : Number(v);
@@ -68,7 +70,7 @@ export function IVSmileChart({ contracts, spotPrice }: Props) {
             type="monotone"
             dataKey="call_iv"
             stroke="#22c55e"
-            name="Call IV"
+            name={t("Call IV")}
             dot={false}
             strokeWidth={2}
           />
@@ -76,7 +78,7 @@ export function IVSmileChart({ contracts, spotPrice }: Props) {
             type="monotone"
             dataKey="put_iv"
             stroke="#ef4444"
-            name="Put IV"
+            name={t("Put IV")}
             dot={false}
             strokeWidth={2}
           />
@@ -85,7 +87,7 @@ export function IVSmileChart({ contracts, spotPrice }: Props) {
               x={Math.round(spotPrice)}
               stroke="#f59e0b"
               strokeDasharray="5 5"
-              label={{ value: "Spot", fill: "#f59e0b", fontSize: 10, position: "insideTop" }}
+              label={{ value: t("Spot"), fill: "#f59e0b", fontSize: 10, position: "insideTop" }}
             />
           )}
         </LineChart>

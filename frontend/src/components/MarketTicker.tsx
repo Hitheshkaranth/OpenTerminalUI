@@ -1,3 +1,5 @@
+import { useT } from "../i18n";
+
 type TickerEntry = {
   symbol: string;
   value: string;
@@ -16,11 +18,12 @@ const TICKER_DATA: TickerEntry[] = [
 ];
 
 function TickerRow() {
+  const t = useT();
   return (
     <div className="ot-market-ticker-row">
       {TICKER_DATA.map((item) => (
         <span key={item.symbol} className="ot-market-ticker-item">
-          <span className="ot-market-ticker-symbol">{item.symbol}</span>{" "}
+          <span className="ot-market-ticker-symbol">{t(item.symbol)}</span>{" "}
           <span>{item.value}</span>{" "}
           <span className={item.up ? "ot-value-up" : "ot-value-down"}>{item.up ? "▲" : "▼"}{item.delta}</span>
           <span className="ot-market-ticker-separator">|</span>
@@ -31,9 +34,10 @@ function TickerRow() {
 }
 
 export function MarketTicker() {
+  const t = useT();
   return (
     <>
-    <p className="px-3 py-1 text-[10px] text-terminal-muted">Illustrative ticker · sample prices, not live market data</p>
+    <p className="px-3 py-1 text-[10px] text-terminal-muted">{t("Illustrative ticker · sample prices, not live market data")}</p>
     <div className="ot-market-ticker" aria-hidden>
       <div className="ot-market-ticker-track">
         <TickerRow />

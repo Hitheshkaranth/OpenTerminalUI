@@ -13,6 +13,7 @@ import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalInput } from "../components/terminal/TerminalInput";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
 
 const DEFAULT_SYMBOLS = "AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, JPM";
 const RANGES = ["6mo", "1y", "2y"] as const;
@@ -51,14 +52,16 @@ function MetricBar({ value, tone = "accent" }: { value: number; tone?: "accent" 
 }
 
 function StatusChip({ status }: { status: AlphaResultStatus }) {
+  const t = useT();
   return (
     <span className={`inline-flex rounded-sm border px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${statusTone[status]}`}>
-      {status}
+      {t(status)}
     </span>
   );
 }
 
 function ResultsTable({ evaluation }: { evaluation: AlphaEvaluateResponse | null }) {
+  const t = useT();
   const rows = useMemo(
     () => [...(evaluation?.results ?? [])].sort((a, b) => Math.abs(b.rank_ic) - Math.abs(a.rank_ic)),
     [evaluation?.results],
@@ -67,7 +70,7 @@ function ResultsTable({ evaluation }: { evaluation: AlphaEvaluateResponse | null
   if (!evaluation) {
     return (
       <div className="flex min-h-64 items-center justify-center rounded-sm border border-dashed border-terminal-border/80 p-6 text-center text-xs text-terminal-muted">
-        Configure a basket, then run an evaluation to rank factor IC and stability.
+        {t("Configure a basket, then run an evaluation to rank factor IC and stability.")}
       </div>
     );
   }
@@ -75,7 +78,7 @@ function ResultsTable({ evaluation }: { evaluation: AlphaEvaluateResponse | null
   if (!rows.length) {
     return (
       <div className="flex min-h-64 items-center justify-center rounded-sm border border-terminal-border p-6 text-center text-xs text-terminal-muted">
-        No factor results returned for this basket and filter set.
+        {t("No factor results returned for this basket and filter set.")}
       </div>
     );
   }
@@ -87,7 +90,7 @@ function ResultsTable({ evaluation }: { evaluation: AlphaEvaluateResponse | null
           <tr className="border-b border-terminal-border/70 text-terminal-muted">
             {["Factor", "Zoo", "Category", "IC", "IR", "Rank-IC", "Hit-rate", "Status"].map((header) => (
               <th key={header} className="px-2 py-2 text-left font-medium">
-                {header}
+                {t(header)}
               </th>
             ))}
           </tr>
@@ -96,11 +99,11 @@ function ResultsTable({ evaluation }: { evaluation: AlphaEvaluateResponse | null
           {rows.map((row) => (
             <tr key={row.factor_id} className="border-b border-terminal-border/30 hover:bg-terminal-bg/70">
               <td className="max-w-[260px] px-2 py-2">
-                <div className="font-semibold text-terminal-text">{row.name}</div>
+                <div className="font-semibold text-terminal-text">{t(row.name)}</div>
                 <div className="truncate text-[10px] text-terminal-muted">{row.factor_id}</div>
               </td>
-              <td className="px-2 py-2 text-terminal-accent">{row.zoo}</td>
-              <td className="px-2 py-2 text-terminal-muted">{row.category}</td>
+              <td className="px-2 py-2 text-terminal-accent">{t(`${row.zoo}@@alpha-zoo`)}</td>
+              <td className="px-2 py-2 text-terminal-muted">{t(`${row.category}@@factor-category`)}</td>
               <td className="px-2 py-2 text-terminal-text">
                 {fmt(row.ic)}
                 <MetricBar value={row.ic} />
@@ -123,6 +126,7 @@ function ResultsTable({ evaluation }: { evaluation: AlphaEvaluateResponse | null
 }
 
 export function AlphaZooPage() {
+  const t = useT();
   const [symbolsText, setSymbolsText] = useState(DEFAULT_SYMBOLS);
   const [range, setRange] = useState<(typeof RANGES)[number]>("1y");
   const [forwardDays, setForwardDays] = useState(5);
@@ -176,7 +180,7 @@ export function AlphaZooPage() {
   };
 
   const error = factorsQuery.error || evaluateMutation.error;
-  const errorMessage = error ? extractApiErrorMessage(error, "Alpha Zoo request failed.") : "";
+  const errorMessage = error ? extractApiErrorMessage(error, t("Alpha Zoo request failed.")) : "";
   const missing = evaluation?.coverage.missing ?? [];
 
   return (
@@ -186,28 +190,28 @@ export function AlphaZooPage() {
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
             <div>
               <div className="mb-2 flex flex-wrap gap-2">
-                <TerminalBadge variant="accent">Alpha Zoo</TerminalBadge>
-                <TerminalBadge variant="neutral">{factors.length} factors</TerminalBadge>
-                {evaluation ? <TerminalBadge variant="info">as of {evaluation.as_of}</TerminalBadge> : null}
+                <TerminalBadge variant="accent">{t("Alpha Zoo")}</TerminalBadge>
+                <TerminalBadge variant="neutral">{t("{count} factors", { count: factors.length })}</TerminalBadge>
+                {evaluation ? <TerminalBadge variant="info">{t("as of {date}", { date: evaluation.as_of })}</TerminalBadge> : null}
               </div>
               <h1 className="font-sans text-2xl font-semibold tracking-normal text-terminal-text md:text-3xl">
-                Rank formulaic factors by forward signal.
+                {t("Rank formulaic factors by forward signal.")}
               </h1>
               <p className="mt-2 max-w-3xl font-sans text-sm leading-6 text-terminal-muted">
-                Filter the zoo, evaluate a basket, then compare IC, IR, rank correlation, and hit-rate in one dense table.
+                {t("Filter the zoo, evaluate a basket, then compare IC, IR, rank correlation, and hit-rate in one dense table.")}
               </p>
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs md:min-w-[420px]">
               <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-                <div className="text-[11px] text-terminal-muted">Zoos</div>
+                <div className="text-[11px] text-terminal-muted">{t("Zoos")}</div>
                 <div className="mt-1 text-xl font-semibold text-terminal-text">{zoos.length}</div>
               </div>
               <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-                <div className="text-[11px] text-terminal-muted">Resolved</div>
+                <div className="text-[11px] text-terminal-muted">{t("Resolved")}</div>
                 <div className="mt-1 text-xl font-semibold text-terminal-text">{evaluation?.coverage.resolved ?? "--"}</div>
               </div>
               <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-                <div className="text-[11px] text-terminal-muted">Forward</div>
+                <div className="text-[11px] text-terminal-muted">{t("Forward")}</div>
                 <div className="mt-1 text-xl font-semibold text-terminal-text">{forwardDays}d</div>
               </div>
             </div>
@@ -222,15 +226,15 @@ export function AlphaZooPage() {
 
         <div className="grid gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
           <div className="space-y-4">
-            <TerminalPanel title="Evaluate" subtitle="Basket + horizon">
+            <TerminalPanel title={t("Evaluate")} subtitle={t("Basket + horizon")}>
               <div className="space-y-3">
                 <label className="block">
-                  <span className="mb-1 block text-xs text-terminal-muted">Symbols</span>
+                  <span className="mb-1 block text-xs text-terminal-muted">{t("Symbols")}</span>
                   <TerminalInput as="textarea" rows={3} value={symbolsText} onChange={(event) => setSymbolsText(event.target.value)} tone="ui" />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">
-                    <span className="mb-1 block text-xs text-terminal-muted">Range</span>
+                    <span className="mb-1 block text-xs text-terminal-muted">{t("Range")}</span>
                     <TerminalInput as="select" value={range} onChange={(event) => setRange(event.target.value as typeof range)} tone="ui">
                       {RANGES.map((item) => (
                         <option key={item} value={item}>
@@ -240,7 +244,7 @@ export function AlphaZooPage() {
                     </TerminalInput>
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-xs text-terminal-muted">Forward days</span>
+                    <span className="mb-1 block text-xs text-terminal-muted">{t("Forward days")}</span>
                     <TerminalInput
                       type="number"
                       min={1}
@@ -260,46 +264,46 @@ export function AlphaZooPage() {
                   leftIcon={<Play className="h-3.5 w-3.5" />}
                   onClick={runEvaluation}
                 >
-                  Evaluate
+                  {t("Evaluate")}
                 </TerminalButton>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Zoo Browser" subtitle="Source + category filters">
+            <TerminalPanel title={t("Zoo Browser")} subtitle={t("Source + category filters")}>
               <div className="space-y-3">
                 <TerminalInput as="select" value={selectedZoo} onChange={(event) => setSelectedZoo(event.target.value)} tone="ui" loading={factorsQuery.isLoading}>
-                  <option value="all">All zoos</option>
+                  <option value="all">{t("All zoos")}</option>
                   {zoos.map((zoo) => (
                     <option key={zoo.id} value={zoo.id}>
-                      {zoo.name} ({zoo.count})
+                      {t(zoo.name)} ({zoo.count})
                     </option>
                   ))}
                 </TerminalInput>
                 <TerminalInput as="select" value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} tone="ui" loading={factorsQuery.isLoading}>
-                  <option value="all">All categories</option>
+                  <option value="all">{t("All categories")}</option>
                   {categories.map((category) => (
                     <option key={category} value={category}>
-                      {category}
+                      {t(`${category}@@factor-category`)}
                     </option>
                   ))}
                 </TerminalInput>
                 <div className="max-h-[42vh] space-y-3 overflow-auto pr-1">
-                  {factorsQuery.isLoading ? <div className="text-xs text-terminal-muted">Loading factor catalog...</div> : null}
-                  {!factorsQuery.isLoading && groupedFactors.length === 0 ? <div className="text-xs text-terminal-muted">No factors match these filters.</div> : null}
+                  {factorsQuery.isLoading ? <div className="text-xs text-terminal-muted">{t("Loading factor catalog...")}</div> : null}
+                  {!factorsQuery.isLoading && groupedFactors.length === 0 ? <div className="text-xs text-terminal-muted">{t("No factors match these filters.")}</div> : null}
                   {groupedFactors.map(([zoo, items]) => (
                     <div key={zoo} className="border-t border-terminal-border/50 pt-2">
                       <div className="mb-2 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-terminal-text">{zoo}</span>
+                        <span className="font-semibold text-terminal-text">{t(`${zoo}@@alpha-zoo`)}</span>
                         <span className="text-terminal-muted">{items.length}</span>
                       </div>
                       <div className="space-y-2">
                         {items.slice(0, 8).map((factor) => (
                           <div key={factor.id} className="rounded-sm border border-terminal-border/70 bg-terminal-bg/50 p-2">
                             <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0 font-semibold text-terminal-text">{factor.name}</div>
+                              <div className="min-w-0 font-semibold text-terminal-text">{t(factor.name)}</div>
                               <span className="shrink-0 text-[10px] text-terminal-muted">{factor.window}d</span>
                             </div>
-                            <div className="mt-1 line-clamp-2 text-[10px] leading-4 text-terminal-muted">{factor.description}</div>
+                            <div className="mt-1 line-clamp-2 text-[10px] leading-4 text-terminal-muted">{t(factor.description)}</div>
                           </div>
                         ))}
                       </div>
@@ -311,12 +315,12 @@ export function AlphaZooPage() {
           </div>
 
           <TerminalPanel
-            title="IC / IR Ranking"
-            subtitle={evaluation ? `${evaluation.symbols.length} symbols / ${evaluation.results.length} factors` : "Sorted by absolute Rank-IC"}
+            title={t("IC / IR Ranking")}
+            subtitle={evaluation ? t("{symbols} symbols / {factors} factors", { symbols: evaluation.symbols.length, factors: evaluation.results.length }) : t("Sorted by absolute Rank-IC")}
             actions={
               evaluation ? (
                 <TerminalButton type="button" size="sm" variant="ghost" leftIcon={<RefreshCw className="h-3 w-3" />} onClick={runEvaluation} loading={evaluateMutation.isPending}>
-                  Refresh
+                  {t("Refresh")}
                 </TerminalButton>
               ) : null
             }
@@ -324,13 +328,13 @@ export function AlphaZooPage() {
             {missing.length ? (
               <div className="mb-3 flex gap-2 rounded-sm border border-terminal-warn/70 bg-terminal-warn/10 px-3 py-2 text-xs text-terminal-warn">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Missing symbols: {missing.join(", ")}</span>
+                <span>{t("Missing symbols: {symbols}", { symbols: missing.join(", ") })}</span>
               </div>
             ) : null}
             {evaluateMutation.isPending ? (
               <div className="flex min-h-64 items-center justify-center gap-2 text-xs text-terminal-muted">
                 <BarChart3 className="h-4 w-4" />
-                Evaluating factor signals...
+                {t("Evaluating factor signals...")}
               </div>
             ) : (
               <ResultsTable evaluation={evaluation} />

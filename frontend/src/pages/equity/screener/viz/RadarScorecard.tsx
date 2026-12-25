@@ -1,12 +1,15 @@
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer } from "recharts";
 
+import { useT } from "../../../../i18n";
+
 type RadarScorecardProps = {
   data: Array<Record<string, unknown>>;
   dataKey?: string;
 };
 
 export function RadarScorecard({ data, dataKey = "value" }: RadarScorecardProps) {
-  if (!data.length) return <div className="text-xs text-terminal-muted">No radar data</div>;
+  const t = useT();
+  if (!data.length) return <div className="text-xs text-terminal-muted">{t("No radar data")}</div>;
   return (
     <div className="h-60 w-full">
       <ResponsiveContainer>

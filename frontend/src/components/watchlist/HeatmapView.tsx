@@ -3,6 +3,7 @@ import * as d3 from "d3-hierarchy";
 import { reviewInstrument } from "./reviewInstrument";
 import { useNavigate } from "react-router-dom";
 import { TerminalTooltip } from "../terminal/TerminalTooltip";
+import { useT } from "../../i18n";
 
 type HeatmapData = {
   ticker: string;
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function HeatmapView({ data, width, height, sizeBy }: Props) {
+  const t = useT();
   const navigate = useNavigate();
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -90,7 +92,7 @@ export function HeatmapView({ data, width, height, sizeBy }: Props) {
                   fillOpacity={0.8}
                   className="pointer-events-none select-none text-[8px]"
                 >
-                  {item.changePct == null ? "Unavailable" : `${item.changePct >= 0 ? "+" : ""}${item.changePct.toFixed(2)}%`}
+                  {item.changePct == null ? t("Unavailable") : `${item.changePct >= 0 ? "+" : ""}${item.changePct.toFixed(2)}%`}
                 </text>
               )}
             </g>

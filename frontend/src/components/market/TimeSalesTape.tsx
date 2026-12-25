@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useT } from "../../i18n";
+import { formatTime as fmtTime } from "../../i18n/format";
+
 export type TimeSalesRow = {
   id: string;
   price: number;
@@ -16,7 +19,7 @@ type Props = {
 function formatTradeTime(raw: string): string {
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleTimeString([], {
+  return fmtTime(parsed, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -24,6 +27,7 @@ function formatTradeTime(raw: string): string {
 }
 
 export function TimeSalesTape({ rows, compact = false }: Props) {
+  const t = useT();
   const [paused, setPaused] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const displayRows = useMemo(() => [...rows].reverse(), [rows]);
@@ -38,7 +42,7 @@ export function TimeSalesTape({ rows, compact = false }: Props) {
   if (!rows.length) {
     return (
       <div className="flex h-full min-h-[220px] items-center justify-center rounded border border-terminal-border bg-terminal-bg text-[11px] text-terminal-muted">
-        No tape yet
+        {t("No tape yet")}
       </div>
     );
   }
@@ -46,9 +50,9 @@ export function TimeSalesTape({ rows, compact = false }: Props) {
   return (
     <div ref={containerRef} className="h-full min-h-[220px] overflow-auto rounded border border-terminal-border bg-terminal-bg">
       <div className="sticky top-0 grid grid-cols-[1fr_auto_auto_auto] gap-2 border-b border-terminal-border bg-terminal-panel px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-terminal-muted">
-        <span>Time</span>
-        <span className="text-right">Price</span>
-        <span className="text-right">Size</span>
+        <span>{t("Time")}</span>
+        <span className="text-right">{t("Price")}</span>
+        <span className="text-right">{t("Size")}</span>
         <button
           type="button"
           className={`justify-self-end rounded border px-2 py-0.5 text-[9px] tracking-[0.12em] ${
@@ -58,7 +62,7 @@ export function TimeSalesTape({ rows, compact = false }: Props) {
           }`}
           onClick={() => setPaused((value) => !value)}
         >
-          {paused ? "Resume" : "Pause"}
+          {paused ? t("Resume") : t("Pause")}
         </button>
       </div>
       <div className="divide-y divide-terminal-border/60">
@@ -75,7 +79,7 @@ export function TimeSalesTape({ rows, compact = false }: Props) {
               {row.size.toLocaleString("en-US", { maximumFractionDigits: 0 })}
             </span>
             <span className={`text-right text-[10px] uppercase tracking-[0.12em] ${row.side === "buy" ? "text-terminal-pos" : "text-terminal-neg"}`}>
-              {row.side}
+              {t(row.side)}
             </span>
           </div>
         ))}

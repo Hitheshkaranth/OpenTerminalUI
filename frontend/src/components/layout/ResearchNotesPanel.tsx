@@ -6,6 +6,8 @@ import { addNote, deleteNote, listNotes, type NoteItem } from "../../api/agentEx
 import { extractApiErrorMessage } from "../../api/base";
 import type { LaunchpadPanelConfig } from "./LaunchpadContext";
 import { useAuth } from "../../contexts/AuthContext";
+import { useT } from "../../i18n";
+import { formatDateTime as fmtDateTime } from "../../i18n/format";
 
 type PanelProps = { panel: LaunchpadPanelConfig };
 
@@ -25,7 +27,7 @@ function fmtDate(value: string | undefined): string {
   if (!value) return "";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString(undefined, {
+  return fmtDateTime(d, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -45,12 +47,14 @@ function kindBadgeClassName(kind: NoteItem["kind"]): string {
 }
 
 export function LaunchpadResearchNotesPanel({ panel }: PanelProps) {
+  const t = useT();
   const { user } = useAuth();
-  if (!user?.id) return <p className="p-2 text-xs text-terminal-muted">Sign in to view account research notes.</p>;
+  if (!user?.id) return <p className="p-2 text-xs text-terminal-muted">{t("Sign in to view account research notes.")}</p>;
   return <AccountResearchNotesPanel key={user.id} panel={panel} accountId={user.id} />;
 }
 
 function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountId: string }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const controlId = useId();
   const requestScope = useRef(new AbortController());
@@ -106,8 +110,8 @@ function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountI
 
   useEffect(() => {
     if (!banner) return;
-    const t = window.setTimeout(() => setBanner(null), BANNER_MS);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setBanner(null), BANNER_MS);
+    return () => window.clearTimeout(timer);
   }, [banner]);
 
   const items = useMemo(() => {
@@ -142,20 +146,20 @@ function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountI
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <div className="ot-type-panel-title truncate text-terminal-accent">Research Notes</div>
+              <div className="ot-type-panel-title truncate text-terminal-accent">{t("Research Notes")}</div>
               <div className="ot-type-panel-subtitle truncate text-terminal-muted">
-                {isLinked ? `Linked · ${symbol}` : "General research notes"}
+                {isLinked ? t("Linked · {symbol}", { symbol: symbol ?? "" }) : t("General research notes")}
               </div>
             </div>
           </div>
-          <div className="shrink-0 text-[10px] text-terminal-muted" aria-label={`${visible.length} of ${items.length} notes`}>
+          <div className="shrink-0 text-[10px] text-terminal-muted" aria-label={t("{visible} of {total} notes", { visible: visible.length, total: items.length })}>
             {visible.length}/{items.length}
           </div>
         </div>
       </div>
 
       <div className="shrink-0 border-b border-terminal-border px-2 py-1.5">
-        <div role="group" aria-label="Filter notes by kind" className="flex gap-1">
+        <div role="group" aria-label={t("Filter notes by kind")} className="flex gap-1">
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -168,7 +172,7 @@ function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountI
                   : "border border-transparent text-terminal-muted hover:text-terminal-text"
               }`}
             >
-              {f.label}
+              {t(f.label)}
             </button>
           ))}
         </div>
@@ -184,18 +188,18 @@ function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountI
             }`}
             role="status"
           >
-            {banner}
+            {t(banner)}
           </div>
         ) : null}
 
-        {isLoading && <div className="text-[11px] text-terminal-muted">Loading notes…</div>}
+        {isLoading && <div className="text-[11px] text-terminal-muted">{t("Loading notes…")}</div>}
         {isError && !isLoading && (
-          <div className="text-[11px] text-terminal-neg">{extractApiErrorMessage(error, "Failed to load notes.")}</div>
+          <div className="text-[11px] text-terminal-neg">{t(extractApiErrorMessage(error, "Failed to load notes."))}</div>
         )}
 
         {!isLoading && !isError && !visible.length && (
           <div className="text-[11px] text-terminal-muted">
-            {items.length === 0 ? "No research notes yet." : `No ${filter} notes.`}
+            {items.length === 0 ? t("No research notes yet.") : t("No {kind} notes.", { kind: t(filter) })}
           </div>
         )}
 
@@ -210,13 +214,13 @@ function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountI
                   <span
                     className={`rounded border px-1 font-mono text-[8px] uppercase tracking-wide ${kindBadgeClassName(n.kind)}`}
                   >
-                    {n.kind}
+                    {t(n.kind)}
                   </span>
                   <span className="font-mono text-[9px] text-terminal-muted">{fmtDate(n.created_at)}</span>
                 </div>
                 <p className="mt-0.5 break-words text-[11px] leading-snug text-terminal-text">{n.content}</p>
                 <div className="mt-1 text-[9px] uppercase tracking-wide text-terminal-muted">
-                  Source: {n.source}
+                  {t("Source: {source}", { source: t(n.source) })}
                 </div>
               </div>
               {n.kind !== "reflection" ? (
@@ -224,14 +228,14 @@ function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountI
                   type="button"
                   disabled={deletingIds.has(n.id) || deleteMutation.isPending}
                   onClick={() => handleDelete(n.id)}
-                  aria-label={`Delete ${n.kind} note from ${n.source}`}
-                  title="Delete note"
+                  aria-label={t("Delete {kind} note from {source}", { kind: t(n.kind), source: t(n.source) })}
+                  title={t("Delete note")}
                   className="shrink-0 p-1 text-terminal-muted hover:text-terminal-neg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-terminal-accent disabled:opacity-40"
                 >
                   {deletingIds.has(n.id) ? <span className="text-[9px]">…</span> : <Trash2 size={13} />}
                 </button>
               ) : (
-                <span className="shrink-0 text-[9px] uppercase tracking-wide text-terminal-muted">Read only</span>
+                <span className="shrink-0 text-[9px] uppercase tracking-wide text-terminal-muted">{t("Read only")}</span>
               )}
             </div>
           ))}
@@ -243,7 +247,7 @@ function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountI
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5">
               <label htmlFor={`${controlId}-kind`} className="text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">
-                Type
+                {t("Type")}
               </label>
               <select
                 id={`${controlId}-kind`}
@@ -251,20 +255,20 @@ function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountI
                 onChange={(e) => setKind(e.target.value as "note" | "thesis")}
                 className="rounded-sm border border-terminal-border bg-terminal-bg px-1.5 py-1 text-[11px] text-terminal-text outline-none focus:border-terminal-accent"
               >
-                <option value="note">note</option>
-                <option value="thesis">thesis</option>
+                <option value="note">{t("note")}</option>
+                <option value="thesis">{t("thesis")}</option>
               </select>
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor={`${controlId}-body`} className="sr-only">
-                Note content
+                {t("Note content")}
               </label>
               <textarea
                 id={`${controlId}-body`}
                 value={content}
                 maxLength={MAX_CHARS}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder={`Write a ${kind}…`}
+                placeholder={t("Write a {kind}…", { kind: t(kind) })}
                 rows={3}
                 className="resize-none rounded-sm border border-terminal-border bg-terminal-bg px-2 py-1 text-[11px] text-terminal-text placeholder:text-terminal-muted outline-none focus:border-terminal-accent"
               />
@@ -283,7 +287,7 @@ function AccountResearchNotesPanel({ panel, accountId }: PanelProps & { accountI
             disabled={!content.trim() || addMutation.isPending}
             className="shrink-0 rounded-sm border border-terminal-accent/60 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-terminal-accent transition-colors hover:bg-terminal-accent/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-terminal-accent disabled:opacity-40"
           >
-            {addMutation.isPending ? "Saving…" : "Save"}
+            {addMutation.isPending ? t("Saving…") : t("Save")}
           </button>
         </div>
       </div>

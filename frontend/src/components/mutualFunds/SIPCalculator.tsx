@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { TerminalInput } from "../terminal/TerminalInput";
 import { TerminalButton } from "../terminal/TerminalButton";
+import { useT } from "../../i18n";
 
 export function SIPCalculator() {
+  const t = useT();
   const [monthlyAmount, setMonthlyAmount] = useState(5000);
   const [years, setYears] = useState(10);
   const [expectedReturn, setExpectedReturn] = useState(12);
@@ -17,10 +19,10 @@ export function SIPCalculator() {
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-4">
-      <div className="mb-4 text-sm font-semibold uppercase tracking-wide text-terminal-accent">SIP Calculator</div>
+      <div className="mb-4 text-sm font-semibold uppercase tracking-wide text-terminal-accent">{t("SIP Calculator")}</div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div>
-          <label className="mb-1 block text-[11px] uppercase text-terminal-muted">Monthly SIP Amount</label>
+          <label className="mb-1 block text-[11px] uppercase text-terminal-muted">{t("Monthly SIP Amount")}</label>
           <TerminalInput
             type="number"
             value={monthlyAmount}
@@ -29,7 +31,7 @@ export function SIPCalculator() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] uppercase text-terminal-muted">Investment Period (Years)</label>
+          <label className="mb-1 block text-[11px] uppercase text-terminal-muted">{t("Investment Period (Years)")}</label>
           <TerminalInput
             type="number"
             value={years}
@@ -38,7 +40,7 @@ export function SIPCalculator() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] uppercase text-terminal-muted">Expected Return (%)</label>
+          <label className="mb-1 block text-[11px] uppercase text-terminal-muted">{t("Expected Return (%)")}</label>
           <TerminalInput
             type="number"
             value={expectedReturn}
@@ -48,9 +50,9 @@ export function SIPCalculator() {
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between">
-        <TerminalButton onClick={calculateSIP} variant="accent">Calculate</TerminalButton>
+        <TerminalButton onClick={calculateSIP} variant="accent">{t("Calculate")}</TerminalButton>
         <div className="text-right">
-          <div className="text-[11px] uppercase text-terminal-muted">Estimated Future Value</div>
+          <div className="text-[11px] uppercase text-terminal-muted">{t("Estimated Future Value")}</div>
           <div className="text-xl font-bold text-terminal-pos">INR {totalValue.toLocaleString()}</div>
         </div>
       </div>

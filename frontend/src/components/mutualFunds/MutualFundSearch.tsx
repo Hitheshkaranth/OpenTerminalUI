@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { searchMutualFunds } from "../../api/client";
 import type { MutualFund } from "../../types";
+import { useT } from "../../i18n";
 
 type Props = {
   onSelect: (fund: MutualFund) => void;
@@ -10,6 +11,7 @@ type Props = {
 const CATEGORIES = ["Large Cap", "Mid Cap", "Small Cap", "ELSS", "Flexi Cap", "Index Fund", "Debt"];
 
 export function MutualFundSearch({ onSelect }: Props) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -46,10 +48,10 @@ export function MutualFundSearch({ onSelect }: Props) {
   return (
     <div className="space-y-2">
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-xs uppercase tracking-wide text-terminal-muted">Mutual Fund Search</div>
+        <div className="mb-2 text-xs uppercase tracking-wide text-terminal-muted">{t("Mutual Fund Search")}</div>
         <input
           className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-sm outline-none focus:border-terminal-accent"
-          placeholder="Search scheme name or code"
+          placeholder={t("Search scheme name or code")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -58,7 +60,7 @@ export function MutualFundSearch({ onSelect }: Props) {
             className={`rounded border px-2 py-0.5 text-[11px] ${category ? "border-terminal-border text-terminal-muted" : "border-terminal-accent text-terminal-accent"}`}
             onClick={() => setCategory("")}
           >
-            All
+            {t("All")}
           </button>
           {CATEGORIES.map((cat) => (
             <button
@@ -68,22 +70,22 @@ export function MutualFundSearch({ onSelect }: Props) {
               }`}
               onClick={() => setCategory(cat)}
             >
-              {cat}
+              {t(cat)}
             </button>
           ))}
         </div>
       </div>
       <div className="rounded border border-terminal-border bg-terminal-panel p-2">
-        {loading && <div className="text-xs text-terminal-muted">Searching funds...</div>}
-        {!loading && !shown.length && <div className="text-xs text-terminal-muted">Type at least 2 characters to search.</div>}
+        {loading && <div className="text-xs text-terminal-muted">{t("Searching funds...")}</div>}
+        {!loading && !shown.length && <div className="text-xs text-terminal-muted">{t("Type at least 2 characters to search.")}</div>}
         {!loading && shown.length > 0 && (
           <div className="max-h-80 overflow-auto">
             <table className="min-w-full text-xs">
               <thead className="text-terminal-muted">
                 <tr className="border-b border-terminal-border">
-                  <th className="py-1 text-left">Scheme</th>
-                  <th className="py-1 text-left">Fund House</th>
-                  <th className="py-1 text-right">NAV</th>
+                  <th className="py-1 text-left">{t("Scheme")}</th>
+                  <th className="py-1 text-left">{t("Fund House")}</th>
+                  <th className="py-1 text-right">{t("NAV")}</th>
                   <th className="py-1 text-right">1Y</th>
                 </tr>
               </thead>

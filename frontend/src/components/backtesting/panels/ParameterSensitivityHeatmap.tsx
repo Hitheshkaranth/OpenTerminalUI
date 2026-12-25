@@ -1,5 +1,7 @@
 import { ResponsiveHeatMap } from "@nivo/heatmap";
 
+import { useT } from "../../../i18n";
+
 type SensitivityCell = {
   x: string;
   y: number;
@@ -19,10 +21,11 @@ export function ParameterSensitivityHeatmap({
   rows,
   title = "Parameter Sensitivity Heatmap",
 }: Props) {
+  const t = useT();
   if (!rows.length) {
     return (
       <div className="rounded border border-terminal-border/40 bg-terminal-bg/40 p-3 text-xs text-terminal-muted">
-        No sensitivity grid available.
+        {t("No sensitivity grid available.")}
       </div>
     );
   }
@@ -30,7 +33,7 @@ export function ParameterSensitivityHeatmap({
   return (
     <div className="rounded border border-terminal-border/40 bg-terminal-bg/40 p-3">
       <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-muted">
-        {title}
+        {t(title)}
       </div>
       <div className="h-80 w-full">
         <ResponsiveHeatMap

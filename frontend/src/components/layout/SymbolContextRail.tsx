@@ -14,6 +14,7 @@ import { useStockStore } from "../../store/stockStore";
 import { useStock } from "../../hooks/useStocks";
 import { useSettingsStore } from "../../store/settingsStore";
 import type { PaperPosition } from "../../types";
+import { useT, type TranslateVars } from "../../i18n";
 
 function fmtPrice(v: unknown): string {
   const n = Number(v);
@@ -51,12 +52,12 @@ function eventBadgeVariant(type: string): "accent" | "success" | "warn" | "neutr
   }
 }
 
-function fmtEventDate(dateISO: string): string {
+function fmtEventDate(dateISO: string, t: (text: string, vars?: TranslateVars) => string): string {
   const d = daysUntil(dateISO);
-  if (d === 0) return "Today";
-  if (d === 1) return "Tomorrow";
-  if (d > 1) return `in ${d} d`;
-  return `${Math.abs(d)} d ago`;
+  if (d === 0) return t("Today");
+  if (d === 1) return t("Tomorrow");
+  if (d > 1) return t("in {days} d", { days: d });
+  return t("{days} d ago", { days: Math.abs(d) });
 }
 
 export function SymbolContextRail() {
@@ -75,10 +76,11 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
   const stock = stockQuery.data ?? (storeStock && storeStock.ticker === ticker ? storeStock : null);
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
   const navigate = useNavigate();
+  const t = useT();
 
   // --- Quote ---
   const quotePanel = (
-    <TerminalPanel title="Quote" subtitle={selectedMarket} bodyClassName="space-y-1">
+    <TerminalPanel title={t("Quote")} subtitle={selectedMarket} bodyClassName="space-y-1">
       {stock ? (
         <>
           <div className="flex items-center justify-between gap-2">
@@ -100,7 +102,7 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
           <ProvenanceChip provenance={stock.provenance ?? undefined} compact />
         </>
       ) : (
-        <div className="text-[11px] text-terminal-muted">Loading…</div>
+        <div className="text-[11px] text-terminal-muted">{t("Loading…")}</div>
       )}
     </TerminalPanel>
   );
@@ -141,15 +143,15 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
   }, [positionsQuery.data, ticker, selectedMarket]);
 
   const positionPanel = (
-    <TerminalPanel title="Position" subtitle="Paper" bodyClassName="space-y-1">
+    <TerminalPanel title={t("Position")} subtitle={t("Paper")} bodyClassName="space-y-1">
       {matchedPosition ? (
         <>
           <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-terminal-text">Qty {matchedPosition.quantity}</span>
-            <span className="text-terminal-muted">Avg {fmtPrice(matchedPosition.avg_entry_price)}</span>
+            <span className="text-terminal-text">{t("Qty {qty}", { qty: matchedPosition.quantity })}</span>
+            <span className="text-terminal-muted">{t("Avg {price}", { price: fmtPrice(matchedPosition.avg_entry_price) })}</span>
           </div>
           <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-terminal-muted">Mark</span>
+            <span className="text-terminal-muted">{t("Mark")}</span>
             <span className={matchedPosition.unrealized_pnl >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
               {fmtPnl(matchedPosition.unrealized_pnl)}
             </span>
@@ -157,7 +159,7 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
         </>
       ) : (
         <>
-          <div className="text-[11px] text-terminal-muted">No paper position</div>
+          <div className="text-[11px] text-terminal-muted">{t("No paper position")}</div>
           <div className="grid grid-cols-2 gap-1">
             <TerminalButton
               size="sm"
@@ -166,7 +168,7 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
                 window.dispatchEvent(new CustomEvent("ot:hotkey-panel:open", { detail: { symbol: ticker, side: "buy" } }));
               }}
             >
-              Paper Buy
+              {t("Paper Buy")}
             </TerminalButton>
             <TerminalButton
               size="sm"
@@ -175,7 +177,7 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
                 window.dispatchEvent(new CustomEvent("ot:hotkey-panel:open", { detail: { symbol: ticker, side: "sell" } }));
               }}
             >
-              Paper Sell
+              {t("Paper Sell")}
             </TerminalButton>
           </div>
         </>
@@ -193,21 +195,21 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
   });
 
   const alertsPanel = (
-    <TerminalPanel title="Alerts" subtitle="Rules" bodyClassName="space-y-1">
+    <TerminalPanel title={t("Alerts")} subtitle={t("Rules")} bodyClassName="space-y-1">
       {(() => {
         const rules = (alertsQuery.data ?? []) as Array<{ id: string; condition: string; status?: string; threshold?: number; note?: string }>;
         if (alertsQuery.isLoading) {
-          return <div className="text-[11px] text-terminal-muted">Loading alerts…</div>;
+          return <div className="text-[11px] text-terminal-muted">{t("Loading alerts…")}</div>;
         }
         if (rules.length === 0) {
           return (
             <>
-              <div className="text-[11px] text-terminal-muted">No alerts for {ticker}</div>
+              <div className="text-[11px] text-terminal-muted">{t("No alerts for {ticker}", { ticker })}</div>
               <Link
                 to={`/equity/alerts?symbol=${ticker}`}
                 className="text-[11px] text-terminal-accent hover:underline"
               >
-                Create alert →
+                {t("Create alert →")}
               </Link>
             </>
           );
@@ -219,7 +221,7 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-terminal-text">{rule.condition} {rule.threshold ?? ""}</span>
                   <TerminalBadge variant={rule.status === "active" ? "success" : "neutral"} size="sm">
-                    {rule.status ?? "active"}
+                    {t(rule.status ?? "active")}
                   </TerminalBadge>
                 </div>
                 {rule.note ? <div className="truncate text-terminal-muted">{rule.note}</div> : null}
@@ -229,7 +231,7 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
               to={`/equity/alerts?symbol=${ticker}`}
               className="text-[11px] text-terminal-accent hover:underline"
             >
-              Create alert →
+              {t("Create alert →")}
             </Link>
           </>
         );
@@ -241,13 +243,13 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
   const eventsQuery = useUpcomingEvents([ticker], 45, ["earnings", "dividend", "corporate", "expiry"]);
 
   const eventsPanel = (
-    <TerminalPanel title="Next events" subtitle="45-day view" bodyClassName="space-y-1">
+    <TerminalPanel title={t("Next events")} subtitle={t("45-day view")} bodyClassName="space-y-1">
       {(() => {
         if (eventsQuery.isLoading) {
-          return <div className="text-[11px] text-terminal-muted">Loading events…</div>;
+          return <div className="text-[11px] text-terminal-muted">{t("Loading events…")}</div>;
         }
         if (eventsQuery.error) {
-          return <div className="text-[11px] text-terminal-muted">Failed to load events</div>;
+          return <div className="text-[11px] text-terminal-muted">{t("Failed to load events")}</div>;
         }
         const items = eventsQuery.data?.items ?? [];
         const errors = eventsQuery.data?.errors ?? [];
@@ -259,20 +261,20 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-[11px] text-terminal-text">{item.title}</span>
                     <TerminalBadge variant={eventBadgeVariant(item.type)} size="sm">
-                      {item.type}
+                      {t(item.type)}
                     </TerminalBadge>
                   </div>
-                  <div className="text-[10px] text-terminal-muted">{fmtEventDate(item.date)}</div>
+                  <div className="text-[10px] text-terminal-muted">{fmtEventDate(item.date, t)}</div>
                 </div>
               ))}
               <div className="text-[11px] text-terminal-muted">
-                Some sources unavailable
+                {t("Some sources unavailable")}
               </div>
             </>
           );
         }
         if (items.length === 0) {
-          return <div className="text-[11px] text-terminal-muted">Nothing scheduled in 45 days</div>;
+          return <div className="text-[11px] text-terminal-muted">{t("Nothing scheduled in 45 days")}</div>;
         }
         return (
           <>
@@ -281,10 +283,10 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[11px] text-terminal-text">{item.title}</span>
                   <TerminalBadge variant={eventBadgeVariant(item.type)} size="sm">
-                    {item.type}
+                    {t(item.type)}
                   </TerminalBadge>
                 </div>
-                <div className="text-[10px] text-terminal-muted">{fmtEventDate(item.date)}</div>
+                <div className="text-[10px] text-terminal-muted">{fmtEventDate(item.date, t)}</div>
               </div>
             ))}
           </>
@@ -295,15 +297,15 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
 
   // --- Actions ---
   const actionsPanel = (
-    <TerminalPanel title="Actions" subtitle="Quick links" bodyClassName="grid grid-cols-2 gap-1">
+    <TerminalPanel title={t("Actions")} subtitle={t("Quick links")} bodyClassName="grid grid-cols-2 gap-1">
       <TerminalButton size="sm" variant="default" onClick={() => navigate(`/equity/security/${ticker}?tab=chart`)}>
-        Chart
+        {t("Chart")}
       </TerminalButton>
       <TerminalButton size="sm" variant="default" onClick={() => navigate(`/fno?symbol=${ticker}`)}>
-        Options
+        {t("Options")}
       </TerminalButton>
       <TerminalButton size="sm" variant="default" onClick={() => navigate(`/backtesting?symbol=${ticker}`)}>
-        Backtest
+        {t("Backtest")}
       </TerminalButton>
       <TerminalButton
         size="sm"
@@ -312,7 +314,7 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
           void addWatchlistItem({ watchlist_name: "Default", ticker: ticker.toUpperCase() });
         }}
       >
-        Add to Watchlist
+        {t("Add to Watchlist")}
       </TerminalButton>
       <TerminalButton
         size="sm"
@@ -321,7 +323,7 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
           window.dispatchEvent(new CustomEvent("ot:hotkey-panel:open", { detail: { symbol: ticker, side: "buy" } }));
         }}
       >
-        Paper Buy
+        {t("Paper Buy")}
       </TerminalButton>
       <TerminalButton
         size="sm"
@@ -330,7 +332,7 @@ function SymbolContextRailInner({ ticker }: { ticker: string }) {
           window.dispatchEvent(new CustomEvent("ot:hotkey-panel:open", { detail: { symbol: ticker, side: "sell" } }));
         }}
       >
-        Paper Sell
+        {t("Paper Sell")}
       </TerminalButton>
     </TerminalPanel>
   );

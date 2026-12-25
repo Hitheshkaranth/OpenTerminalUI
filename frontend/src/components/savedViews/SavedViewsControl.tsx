@@ -5,6 +5,8 @@ import { createSavedView, deleteSavedView, listSavedViews, updateSavedView, type
 import { useStockStore } from "../../store/stockStore";
 import { WORKSPACE_PRESET_STORAGE_KEY, readWorkspacePreset } from "../../workspace/presets";
 import { TerminalButton } from "../terminal/TerminalButton";
+import { useT } from "../../i18n";
+import { formatDateTime as fmtDateTime } from "../../i18n/format";
 
 const CAPTURE_STORAGE_KEYS = [
   WORKSPACE_PRESET_STORAGE_KEY,
@@ -53,6 +55,7 @@ function pageScope(pathname: string): string {
 }
 
 export function SavedViewsControl({ pageLabel, capture }: { pageLabel: string; capture?: () => Partial<SavedViewPayload> }) {
+  const t = useT();
   const location = useLocation();
   const navigate = useNavigate();
   const ticker = useStockStore((s) => s.ticker);
@@ -75,7 +78,7 @@ export function SavedViewsControl({ pageLabel, capture }: { pageLabel: string; c
   }, [scope]);
 
   async function saveView() {
-    const name = window.prompt("Saved view name", `${pageLabel} ${new Date().toLocaleString()}`);
+    const name = window.prompt(t("Saved view name"), `${pageLabel} ${new Date().toLocaleString()}`);
     if (!name?.trim()) return;
     const extra = capture?.() ?? {};
     const payload: SavedViewPayload = {
@@ -88,10 +91,10 @@ export function SavedViewsControl({ pageLabel, capture }: { pageLabel: string; c
     };
     try {
       await createSavedView({ name: name.trim(), scope, page: location.pathname, payload });
-      setStatus("Saved");
+      setStatus(t("Saved"));
       await refresh();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Save failed");
+      setStatus(error instanceof Error ? error.message : t("Save failed"));
     }
   }
 
@@ -117,49 +120,49 @@ export function SavedViewsControl({ pageLabel, capture }: { pageLabel: string; c
   return (
     <div className="relative flex flex-wrap items-center gap-1">
       <TerminalButton size="sm" variant="accent" onClick={() => void saveView()}>
-        Save view
+        {t("Save view")}
       </TerminalButton>
       <TerminalButton size="sm" variant="default" onClick={() => setOpen((v) => !v)}>
-        Saved views
+        {t("Saved views")}
       </TerminalButton>
       {status ? <span className="text-[11px] text-terminal-muted">{status}</span> : null}
       {open ? (
         <div className="absolute right-0 top-[calc(100%+4px)] z-50 w-80 rounded-sm border border-terminal-border bg-terminal-panel p-2 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
-            <div className="ot-type-panel-title text-terminal-accent">{pageLabel} Views</div>
-            <button className="text-[11px] text-terminal-muted hover:text-terminal-text" onClick={() => setOpen(false)}>Close</button>
+            <div className="ot-type-panel-title text-terminal-accent">{t("{page} Views", { page: pageLabel })}</div>
+            <button className="text-[11px] text-terminal-muted hover:text-terminal-text" onClick={() => setOpen(false)}>{t("Close")}</button>
           </div>
           <div className="max-h-72 space-y-1 overflow-auto">
-            {views.length === 0 ? <div className="text-xs text-terminal-muted">No saved views yet.</div> : null}
+            {views.length === 0 ? <div className="text-xs text-terminal-muted">{t("No saved views yet.")}</div> : null}
             {views.map((view) => (
               <div key={view.id} className="rounded-sm border border-terminal-border bg-terminal-bg p-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-terminal-text">{view.name}</div>
-                    <div className="text-[10px] text-terminal-muted">{new Date(view.updated_at).toLocaleString()}</div>
+                    <div className="text-[10px] text-terminal-muted">{fmtDateTime(new Date(view.updated_at))}</div>
                   </div>
                   <div className="flex gap-1">
-                    <button className="text-[10px] text-terminal-accent" onClick={() => applyView(view)}>Apply</button>
+                    <button className="text-[10px] text-terminal-accent" onClick={() => applyView(view)}>{t("Apply")}</button>
                     <button
                       className="text-[10px] text-terminal-muted hover:text-terminal-text"
                       onClick={async () => {
-                        const name = window.prompt("Rename saved view", view.name);
+                        const name = window.prompt(t("Rename saved view"), view.name);
                         if (!name?.trim()) return;
                         await updateSavedView(view.id, { name: name.trim() });
                         await refresh();
                       }}
                     >
-                      Rename
+                      {t("Rename")}
                     </button>
                     <button
                       className="text-[10px] text-terminal-neg"
                       onClick={async () => {
-                        if (!window.confirm(`Delete ${view.name}?`)) return;
+                        if (!window.confirm(t("Delete {name}?", { name: view.name }))) return;
                         await deleteSavedView(view.id);
                         await refresh();
                       }}
                     >
-                      Delete
+                      {t("Delete")}
                     </button>
                   </div>
                 </div>

@@ -13,6 +13,7 @@ import { useStock } from "../hooks/useStocks";
 import { useSettingsStore } from "../store/settingsStore";
 import { useStockStore } from "../store/stockStore";
 import { terminalColors } from "../theme/terminal";
+import { useT, type TranslateVars } from "../i18n";
 
 type NewsRegion = "IN" | "US";
 
@@ -29,6 +30,7 @@ function regionForMarket(market: string): NewsRegion {
   return code === "NSE" || code === "BSE" || code === "IN" ? "IN" : "US";
 }
 import { NewsSentimentOverview } from "./news/NewsSentimentOverview";
+import { formatDateTime as fmtDateTime, formatTime as fmtTime } from "../i18n/format";
 
 type SentimentLabel = "Bullish" | "Bearish" | "Neutral";
 type PeriodOption = 1 | 3 | 7 | 14 | 30;
@@ -96,17 +98,17 @@ function normalizeNewsItem(item: NewsLatestApiItem): UiNewsItem | null {
 function formatPublishedTime(iso: string): string {
   const ts = Date.parse(iso);
   if (!Number.isFinite(ts)) return "-";
-  return new Date(ts).toLocaleString();
+  return fmtDateTime(new Date(ts));
 }
 
-function relativeTime(iso: string, nowMs: number): string {
+function relativeTime(iso: string, nowMs: number, t: (text: string, vars?: TranslateVars) => string): string {
   const ts = Date.parse(iso);
-  if (!Number.isFinite(ts)) return "recently";
+  if (!Number.isFinite(ts)) return t("recently");
   const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
-  if (diffSec < 60) return "just now";
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-  return `${Math.floor(diffSec / 86400)}d ago`;
+  if (diffSec < 60) return t("just now");
+  if (diffSec < 3600) return t("{n}m ago", { n: Math.floor(diffSec / 60) });
+  if (diffSec < 86400) return t("{n}h ago", { n: Math.floor(diffSec / 3600) });
+  return t("{n}d ago", { n: Math.floor(diffSec / 86400) });
 }
 
 function sentimentColor(label: SentimentLabel): string {
@@ -217,6 +219,7 @@ async function loadTickerContextNews(ticker: string, companyName: string, market
 }
 
 export function NewsPage() {
+  const t = useT();
   const currentTicker = useStockStore((s) => s.ticker);
   const { data: selectedStock } = useStock(currentTicker);
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
@@ -446,36 +449,36 @@ export function NewsPage() {
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
             <div className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <TerminalBadge variant="accent">News & Sentiment</TerminalBadge>
-                <TerminalBadge variant="info">{region === "IN" ? "🇮🇳 India" : "🇺🇸 United States"}</TerminalBadge>
+                <TerminalBadge variant="accent">{t("News & Sentiment")}</TerminalBadge>
+                <TerminalBadge variant="info">{region === "IN" ? `🇮🇳 ${t("India")}` : `🇺🇸 ${t("United States")}`}</TerminalBadge>
                 <TerminalBadge variant="neutral">
-                  {isTickerMode && (tickerDisplay || currentTicker) ? tickerDisplay || currentTicker : `${REGION_LABEL[region]} market feed`}
+                  {isTickerMode && (tickerDisplay || currentTicker) ? tickerDisplay || currentTicker : t("{region} market feed", { region: t(REGION_LABEL[region]) })}
                 </TerminalBadge>
               </div>
               <h1 className="max-w-4xl font-sans text-2xl font-semibold tracking-normal text-terminal-text md:text-3xl">
-                Track the story moving your stocks.
+                {t("Track the story moving your stocks.")}
               </h1>
               <p className="mt-2 max-w-3xl font-sans text-sm leading-6 text-terminal-muted">
                 {isTickerMode && (tickerDisplay || currentTicker)
-                  ? `Sentiment-scored headlines for ${tickerDisplay || currentTicker}, refreshed live.`
-                  : `Sentiment-scored ${REGION_LABEL[region]} market headlines, refreshed live. Switch the market in the header to change the region.`}
+                  ? t("Sentiment-scored headlines for {name}, refreshed live.", { name: tickerDisplay || currentTicker })
+                  : t("Sentiment-scored {region} market headlines, refreshed live. Switch the market in the header to change the region.", { region: t(REGION_LABEL[region]) })}
               </p>
               <div className="mt-2 text-[10px] text-terminal-muted">
-                Source: {newsQuery.data?.sourceMode || "-"} {newsQuery.data?.searchTerm ? `(${newsQuery.data.searchTerm})` : ""} | Refreshed: {new Date(lastRefreshMs).toLocaleTimeString()}
+                {t("Source:")} {newsQuery.data?.sourceMode || "-"} {newsQuery.data?.searchTerm ? `(${newsQuery.data.searchTerm})` : ""} | {t("Refreshed:")} {fmtTime(new Date(lastRefreshMs))}
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-xs md:min-w-[420px]">
               <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-                <div className="font-sans text-[11px] text-terminal-muted">Articles</div>
+                <div className="font-sans text-[11px] text-terminal-muted">{t("Articles")}</div>
                 <div className="mt-1 text-xl font-semibold text-terminal-text">{summary.total_articles}</div>
               </div>
               <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-                <div className="font-sans text-[11px] text-terminal-muted">Overall</div>
-                <div className="mt-1 truncate text-xl font-semibold text-terminal-text">{summary.overall_label}</div>
+                <div className="font-sans text-[11px] text-terminal-muted">{t("Overall")}</div>
+                <div className="mt-1 truncate text-xl font-semibold text-terminal-text">{t(String(summary.overall_label))}</div>
               </div>
               <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-                <div className="font-sans text-[11px] text-terminal-muted">Bullish</div>
+                <div className="font-sans text-[11px] text-terminal-muted">{t("Bullish")}</div>
                 <div className="mt-1 text-xl font-semibold text-terminal-text">{summary.bullish_pct}%</div>
               </div>
             </div>
@@ -484,7 +487,7 @@ export function NewsPage() {
           <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
             <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_160px_180px]">
               <label className="block">
-                <span className="mb-1 block font-sans text-xs text-terminal-muted">Search news</span>
+                <span className="mb-1 block font-sans text-xs text-terminal-muted">{t("Search news")}</span>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-terminal-muted" aria-hidden="true" />
                   <TerminalInput
@@ -495,14 +498,14 @@ export function NewsPage() {
                     }}
                     className="pl-9"
                     tone="ui"
-                    placeholder="Search news..."
+                    placeholder={t("Search news...")}
                   />
                 </div>
               </label>
               <label className="block">
                 <span className="mb-1 flex items-center gap-1 font-sans text-xs text-terminal-muted">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                  Period
+                  {t("Period")}
                 </span>
                 <TerminalInput
                   as="select"
@@ -512,7 +515,7 @@ export function NewsPage() {
                 >
                   {PERIOD_OPTIONS.map((d) => (
                     <option key={d} value={d}>
-                      {d}d
+                      {t("{n}d", { n: d })}
                     </option>
                   ))}
                 </TerminalInput>
@@ -520,7 +523,7 @@ export function NewsPage() {
               <label className="block">
                 <span className="mb-1 flex items-center gap-1 font-sans text-xs text-terminal-muted">
                   <ArrowDownWideNarrow className="h-3.5 w-3.5" aria-hidden="true" />
-                  Sort
+                  {t("Sort")}
                 </span>
                 <TerminalInput
                   as="select"
@@ -528,15 +531,15 @@ export function NewsPage() {
                   onChange={(e) => setSortMode(e.target.value as "time" | "sentiment")}
                   tone="ui"
                 >
-                  <option value="time">Time</option>
-                  <option value="sentiment">Sentiment</option>
+                  <option value="time">{t("Time")}</option>
+                  <option value="sentiment">{t("Sentiment")}</option>
                 </TerminalInput>
               </label>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <TerminalButton variant="accent" size="lg" leftIcon={<Newspaper className="h-4 w-4" />} onClick={() => setIsTickerMode(true)}>
-                Use ticker
+                {t("Use ticker")}
               </TerminalButton>
             </div>
           </div>
@@ -545,11 +548,11 @@ export function NewsPage() {
         <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0 space-y-4">
             <TerminalPanel
-              title="Headlines"
-              subtitle={`${periodItems.length} articles in the last ${periodDays}d`}
+              title={t("Headlines")}
+              subtitle={t("{count} articles in the last {days}d", { count: periodItems.length, days: periodDays })}
               actions={
                 <TerminalBadge variant="info" dot>
-                  {sortMode === "time" ? "Time" : "Sentiment"}
+                  {sortMode === "time" ? t("Time") : t("Sentiment")}
                 </TerminalBadge>
               }
             >
@@ -561,11 +564,11 @@ export function NewsPage() {
                 </div>
               )}
               {newsQuery.isError && (
-                <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-2 text-xs text-terminal-neg">Failed to load latest news feed</div>
+                <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-2 text-xs text-terminal-neg">{t("Failed to load latest news feed")}</div>
               )}
               {isTickerMode && sentimentQuery.isError && (
                 <div className="rounded border border-terminal-warn bg-terminal-warn/10 p-2 text-xs text-terminal-warn">
-                  Sentiment service unavailable. Showing headline feed with fallback sentiment summary.
+                  {t("Sentiment service unavailable. Showing headline feed with fallback sentiment summary.")}
                 </div>
               )}
 
@@ -577,10 +580,10 @@ export function NewsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         {isTickerMode && (
                           <span className="rounded border border-terminal-border bg-terminal-panel/70 px-1.5 py-0.5 text-[10px] text-terminal-muted">
-                            {relevanceReason(item, currentTicker, relevanceAliases)}
+                            {t(relevanceReason(item, currentTicker, relevanceAliases))}
                           </span>
                         )}
-                        <div className="text-[11px] text-terminal-muted">{relativeTime(item.publishedAt, nowMs)}</div>
+                        <div className="text-[11px] text-terminal-muted">{relativeTime(item.publishedAt, nowMs, t)}</div>
                       </div>
                     </div>
                     <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-2 block font-sans text-sm font-semibold text-terminal-accent hover:underline">
@@ -594,7 +597,7 @@ export function NewsPage() {
                 ))}
                 {!newsQuery.isLoading && visibleItems.length === 0 && (
                   <div className="rounded border border-terminal-border bg-terminal-bg/60 p-3 text-xs text-terminal-muted">
-                    {isTickerMode ? `No relevant latest news found for ${currentTicker}.` : "No news found for this search"}
+                    {isTickerMode ? t("No relevant latest news found for {ticker}.", { ticker: currentTicker }) : t("No news found for this search")}
                   </div>
                 )}
               </div>
@@ -602,7 +605,7 @@ export function NewsPage() {
               {visibleCount < periodItems.length && (
                 <div className="pt-3">
                   <TerminalButton variant="default" size="sm" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)} leftIcon={<Filter className="h-3.5 w-3.5" />}>
-                    Load more
+                    {t("Load more")}
                   </TerminalButton>
                 </div>
               )}

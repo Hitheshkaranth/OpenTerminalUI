@@ -1,3 +1,5 @@
+import { useT } from "../../i18n";
+
 export type CryptoCorrelationData = {
   symbols: string[];
   matrix: number[][];
@@ -12,6 +14,7 @@ function cellClass(value: number): string {
 }
 
 export function CryptoCorrelationMatrixPanel({ data }: { data: CryptoCorrelationData }) {
+  const t = useT();
   const symbols = data.symbols || [];
   const matrix = data.matrix || [];
 
@@ -20,7 +23,7 @@ export function CryptoCorrelationMatrixPanel({ data }: { data: CryptoCorrelation
       <table className="w-full min-w-[560px] border-collapse text-xs">
         <thead>
           <tr>
-            <th className="border border-terminal-border p-2 text-left text-terminal-muted">Pair</th>
+            <th className="border border-terminal-border p-2 text-left text-terminal-muted">{t("Pair")}</th>
             {symbols.map((symbol) => (
               <th key={symbol} className="border border-terminal-border p-2 text-right text-terminal-muted">
                 {symbol.replace("-USD", "")}

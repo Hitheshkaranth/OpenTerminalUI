@@ -14,6 +14,12 @@ import {
 
 import { useShareholdingPattern } from "../hooks/useStocks";
 import type { ShareholdingPatternResponse, ShareholdingTrendPoint } from "../types";
+import { useT } from "../i18n";
+
+function T({ text }: { text: string }) {
+  const t = useT();
+  return <>{t(text)}</>;
+}
 
 type Props = {
   ticker: string;
@@ -47,7 +53,7 @@ class ShareholdingErrorBoundary extends React.Component<{ onRetry: () => void; c
     if (this.state.hasError) {
       return (
         <div className="rounded border border-terminal-neg bg-terminal-panel p-4 text-terminal-neg">
-          <div className="font-semibold">Shareholding panel crashed.</div>
+          <div className="font-semibold"><T text="Shareholding panel crashed." /></div>
           <div className="mt-2 text-xs break-all">{this.state.message}</div>
           <button
             onClick={() => {
@@ -56,7 +62,7 @@ class ShareholdingErrorBoundary extends React.Component<{ onRetry: () => void; c
             }}
             className="mt-3 rounded border border-terminal-neg px-3 py-1 text-xs text-terminal-neg hover:bg-terminal-neg/10"
           >
-            Retry
+            <T text="Retry" />
           </button>
         </div>
       );
@@ -104,20 +110,21 @@ function LoadingSkeleton() {
 }
 
 function HoldingsFallback({ data }: { data: ShareholdingPatternResponse }) {
+  const t = useT();
   const holders = data.institutional_holders ?? [];
   return (
     <div className="space-y-3">
       <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-sm text-terminal-text">
-        Institutional holders fallback (FMP) for {data.symbol}
+        {t("Institutional holders fallback (FMP) for {symbol}", { symbol: data.symbol })}
       </div>
       <div className="overflow-x-auto rounded border border-terminal-border bg-terminal-panel">
         <table className="min-w-full text-left text-xs text-terminal-text">
           <thead className="border-b border-terminal-border bg-terminal-bg text-[11px] uppercase tracking-wide text-terminal-muted">
             <tr>
-              <th className="px-3 py-2">Holder</th>
-              <th className="px-3 py-2">Shares</th>
-              <th className="px-3 py-2">Change</th>
-              <th className="px-3 py-2">Reported</th>
+              <th className="px-3 py-2">{t("Holder")}</th>
+              <th className="px-3 py-2">{t("Shares")}</th>
+              <th className="px-3 py-2">{t("Change")}</th>
+              <th className="px-3 py-2">{t("Reported")}</th>
             </tr>
           </thead>
           <tbody>
@@ -133,7 +140,7 @@ function HoldingsFallback({ data }: { data: ShareholdingPatternResponse }) {
             ) : (
               <tr>
                 <td className="px-3 py-3 text-terminal-muted" colSpan={4}>
-                  No institutional holders returned.
+                  {t("No institutional holders returned.")}
                 </td>
               </tr>
             )}
@@ -145,12 +152,13 @@ function HoldingsFallback({ data }: { data: ShareholdingPatternResponse }) {
 }
 
 function ShareholdingPanelBody({ data }: { data: ShareholdingPatternResponse }) {
+  const t = useT();
   const pieData = [
-    { name: "Promoter", value: Number(data.promoter_holding || 0), color: COLORS.promoter },
-    { name: "FII", value: Number(data.fii_holding || 0), color: COLORS.fii },
-    { name: "DII", value: Number(data.dii_holding || 0), color: COLORS.dii },
-    { name: "Public", value: Number(data.public_holding || 0), color: COLORS.public },
-    { name: "Government", value: Number(data.government_holding || 0), color: COLORS.government },
+    { name: t("Promoter"), value: Number(data.promoter_holding || 0), color: COLORS.promoter },
+    { name: t("FII"), value: Number(data.fii_holding || 0), color: COLORS.fii },
+    { name: t("DII"), value: Number(data.dii_holding || 0), color: COLORS.dii },
+    { name: t("Public"), value: Number(data.public_holding || 0), color: COLORS.public },
+    { name: t("Government"), value: Number(data.government_holding || 0), color: COLORS.government },
   ];
 
   const trend = (data.historical || []).map((row) => ({
@@ -166,9 +174,9 @@ function ShareholdingPanelBody({ data }: { data: ShareholdingPatternResponse }) 
     <div className="space-y-3 rounded border border-terminal-border bg-terminal-panel p-4 text-terminal-text">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">Shareholding Pattern</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">{t("Shareholding Pattern")}</h3>
           <p className="text-xs text-terminal-muted">
-            {data.symbol} | {data.quarter} | As of {data.as_of_date}
+            {data.symbol} | {data.quarter} | {t("As of {date}", { date: data.as_of_date })}
           </p>
         </div>
         {data.warning ? <div className="text-xs text-terminal-warn">{String(data.warning)}</div> : null}
@@ -180,7 +188,7 @@ function ShareholdingPanelBody({ data }: { data: ShareholdingPatternResponse }) 
         <>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-              <div className="mb-1 text-xs uppercase tracking-wide text-terminal-muted">Current Mix</div>
+              <div className="mb-1 text-xs uppercase tracking-wide text-terminal-muted">{t("Current Mix")}</div>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -199,7 +207,7 @@ function ShareholdingPanelBody({ data }: { data: ShareholdingPatternResponse }) 
             </div>
 
             <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-              <div className="mb-1 text-xs uppercase tracking-wide text-terminal-muted">8 Quarter Trend</div>
+              <div className="mb-1 text-xs uppercase tracking-wide text-terminal-muted">{t("8 Quarter Trend")}</div>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={trend}>
@@ -207,11 +215,11 @@ function ShareholdingPanelBody({ data }: { data: ShareholdingPatternResponse }) 
                     <XAxis dataKey="quarter" tick={{ fill: "#8e98a8", fontSize: 11 }} />
                     <YAxis domain={[0, 100]} tick={{ fill: "#8e98a8", fontSize: 11 }} />
                     <Tooltip contentStyle={{ background: "#0f141d", border: "1px solid #22303c", color: "#d8dde7" }} />
-                    <Area type="monotone" dataKey="promoter" stackId="1" stroke={COLORS.promoter} fill={COLORS.promoter} />
-                    <Area type="monotone" dataKey="fii" stackId="1" stroke={COLORS.fii} fill={COLORS.fii} />
-                    <Area type="monotone" dataKey="dii" stackId="1" stroke={COLORS.dii} fill={COLORS.dii} />
-                    <Area type="monotone" dataKey="public" stackId="1" stroke={COLORS.public} fill={COLORS.public} />
-                    <Area type="monotone" dataKey="government" stackId="1" stroke={COLORS.government} fill={COLORS.government} />
+                    <Area type="monotone" name={t("Promoter")} dataKey="promoter" stackId="1" stroke={COLORS.promoter} fill={COLORS.promoter} />
+                    <Area type="monotone" name={t("FII")} dataKey="fii" stackId="1" stroke={COLORS.fii} fill={COLORS.fii} />
+                    <Area type="monotone" name={t("DII")} dataKey="dii" stackId="1" stroke={COLORS.dii} fill={COLORS.dii} />
+                    <Area type="monotone" name={t("Public")} dataKey="public" stackId="1" stroke={COLORS.public} fill={COLORS.public} />
+                    <Area type="monotone" name={t("Government")} dataKey="government" stackId="1" stroke={COLORS.government} fill={COLORS.government} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -220,27 +228,27 @@ function ShareholdingPanelBody({ data }: { data: ShareholdingPatternResponse }) 
 
           <div className="grid grid-cols-2 gap-2 text-xs md:grid-cols-5">
             <div className="rounded border border-terminal-border px-2 py-2">
-              <div className="text-terminal-muted">Promoter</div>
+              <div className="text-terminal-muted">{t("Promoter")}</div>
               <div className="font-semibold">{formatPct(data.promoter_holding)}</div>
               <QoQBadge delta={getQoQ(trend, "promoter")} />
             </div>
             <div className="rounded border border-terminal-border px-2 py-2">
-              <div className="text-terminal-muted">FII</div>
+              <div className="text-terminal-muted">{t("FII")}</div>
               <div className="font-semibold">{formatPct(data.fii_holding)}</div>
               <QoQBadge delta={getQoQ(trend, "fii")} />
             </div>
             <div className="rounded border border-terminal-border px-2 py-2">
-              <div className="text-terminal-muted">DII</div>
+              <div className="text-terminal-muted">{t("DII")}</div>
               <div className="font-semibold">{formatPct(data.dii_holding)}</div>
               <QoQBadge delta={getQoQ(trend, "dii")} />
             </div>
             <div className="rounded border border-terminal-border px-2 py-2">
-              <div className="text-terminal-muted">Public</div>
+              <div className="text-terminal-muted">{t("Public")}</div>
               <div className="font-semibold">{formatPct(data.public_holding)}</div>
               <QoQBadge delta={getQoQ(trend, "public")} />
             </div>
             <div className="rounded border border-terminal-border px-2 py-2">
-              <div className="text-terminal-muted">Government</div>
+              <div className="text-terminal-muted">{t("Government")}</div>
               <div className="font-semibold">{formatPct(data.government_holding)}</div>
               <QoQBadge delta={getQoQ(trend, "government")} />
             </div>
@@ -250,16 +258,16 @@ function ShareholdingPanelBody({ data }: { data: ShareholdingPatternResponse }) 
             <table className="min-w-full text-left text-xs text-terminal-text">
               <thead className="border-b border-terminal-border bg-terminal-bg text-[11px] uppercase tracking-wide text-terminal-muted">
                 <tr>
-                  <th className="px-3 py-2">Category</th>
-                  <th className="px-3 py-2">Percentage</th>
-                  <th className="px-3 py-2">Shares</th>
-                  <th className="px-3 py-2">Quarter</th>
+                  <th className="px-3 py-2">{t("Category")}</th>
+                  <th className="px-3 py-2">{t("Percentage")}</th>
+                  <th className="px-3 py-2">{t("Shares")}</th>
+                  <th className="px-3 py-2">{t("Quarter")}</th>
                 </tr>
               </thead>
               <tbody>
                 {(data.categories || []).map((row, idx) => (
                   <tr key={`${row.category}-${idx}`} className="border-b border-terminal-border/50">
-                    <td className="px-3 py-2">{row.category}</td>
+                    <td className="px-3 py-2">{t(row.category)}</td>
                     <td className="px-3 py-2 tabular-nums">{formatPct(Number(row.percentage || 0))}</td>
                     <td className="px-3 py-2 tabular-nums">{formatInt(row.shares)}</td>
                     <td className="px-3 py-2">{row.quarter}</td>
@@ -275,12 +283,13 @@ function ShareholdingPanelBody({ data }: { data: ShareholdingPatternResponse }) 
 }
 
 export function ShareholdingPanel({ ticker, enabled = true }: Props) {
+  const t = useT();
   const { data, isLoading, isError, error, refetch } = useShareholdingPattern(ticker, enabled);
 
   if (!enabled) {
     return (
       <div className="rounded border border-terminal-border bg-terminal-panel p-4 text-sm text-terminal-muted">
-        Open this tab to load shareholding data.
+        {t("Open this tab to load shareholding data.")}
       </div>
     );
   }
@@ -290,10 +299,10 @@ export function ShareholdingPanel({ ticker, enabled = true }: Props) {
   if (isError || !data) {
     return (
       <div className="rounded border border-terminal-neg bg-terminal-panel p-4 text-terminal-neg">
-        <div className="text-sm font-semibold">Failed to load shareholding data.</div>
-        <div className="mt-1 text-xs">{String((error as Error | undefined)?.message || "Unknown error")}</div>
+        <div className="text-sm font-semibold">{t("Failed to load shareholding data.")}</div>
+        <div className="mt-1 text-xs">{String((error as Error | undefined)?.message || t("Unknown error"))}</div>
         <button onClick={() => void refetch()} className="mt-3 rounded border border-terminal-neg px-3 py-1 text-xs text-terminal-neg hover:bg-terminal-neg/10">
-          Retry
+          {t("Retry")}
         </button>
       </div>
     );

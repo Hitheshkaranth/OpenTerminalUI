@@ -13,6 +13,7 @@ import {
   type HeatmapSizeBy,
 } from "../api/client";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
 
 type TooltipState = {
   x: number;
@@ -117,6 +118,8 @@ function buildTreemap(groups: HeatmapGroup[], width: number, height: number): Tr
 }
 
 export function MarketHeatmapPage() {
+  const t = useT();
+  const tSector = (value?: string | null) => (value ? t(`${value}@@sector`) : value ?? "");
   const navigate = useNavigate();
   // Callback ref: re-attach the observer if the container node is replaced (e.g. panel pop-out).
   const [containerNode, setContainerNode] = useState<HTMLDivElement | null>(null);
@@ -177,14 +180,14 @@ export function MarketHeatmapPage() {
   return (
     <div className="space-y-4">
       <TerminalPanel
-        title="Market Heatmap"
-        subtitle="Treemap of the current equity universe sized by cap, volume, or turnover."
+        title={t("Market Heatmap")}
+        subtitle={t("Treemap of the current equity universe sized by cap, volume, or turnover.")}
         className="min-h-[760px]"
         bodyClassName="space-y-4"
       >
         <div className="flex flex-wrap items-center gap-3 rounded border border-terminal-border bg-terminal-bg/40 px-3 py-3 text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-terminal-muted">Market</span>
+            <span className="text-terminal-muted">{t("Market")}</span>
             {(["IN", "US"] as const).map((value) => (
               <button
                 key={value}
@@ -197,7 +200,7 @@ export function MarketHeatmapPage() {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-terminal-muted">Period</span>
+            <span className="text-terminal-muted">{t("Period")}</span>
             {PERIOD_OPTIONS.map((value) => (
               <button
                 key={value}
@@ -211,7 +214,7 @@ export function MarketHeatmapPage() {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-terminal-muted">Group</span>
+            <span className="text-terminal-muted">{t("Group")}</span>
             {(["sector", "industry"] as const).map((value) => (
               <button
                 key={value}
@@ -219,12 +222,12 @@ export function MarketHeatmapPage() {
                 onClick={() => setGroup(value)}
                 className={`rounded border px-2 py-1 capitalize ${group === value ? "border-terminal-accent bg-terminal-accent/15 text-terminal-accent" : "border-terminal-border text-terminal-muted hover:text-terminal-text"}`}
               >
-                {value}
+                {t(value)}
               </button>
             ))}
           </div>
           <label className="ml-auto flex items-center gap-2 text-terminal-muted">
-            <span>Size By</span>
+            <span>{t("Size By")}</span>
             <select
               value={sizeBy}
               onChange={(event) => setSizeBy(event.target.value as HeatmapSizeBy)}
@@ -232,7 +235,7 @@ export function MarketHeatmapPage() {
             >
               {SIZE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </select>
@@ -247,7 +250,7 @@ export function MarketHeatmapPage() {
                 onClick={() => setActiveGroupName(null)}
                 className={`rounded px-2 py-1 ${activeGroupName == null ? "bg-terminal-accent/15 text-terminal-accent" : "text-terminal-muted hover:text-terminal-text"}`}
               >
-                All
+                {t("All")}
               </button>
               {activeGroupName ? (
                 <>
@@ -257,22 +260,22 @@ export function MarketHeatmapPage() {
                     onClick={() => setActiveGroupName(activeGroupName)}
                     className="rounded bg-terminal-accent/15 px-2 py-1 text-terminal-accent"
                   >
-                    {activeGroupName}
+                    {tSector(activeGroupName)}
                   </button>
                 </>
               ) : (
-                <span className="text-terminal-muted">{isMobile ? "Tap a group to drill down." : "Click a group label to drill down."}</span>
+                <span className="text-terminal-muted">{isMobile ? t("Tap a group to drill down.") : t("Click a group label to drill down.")}</span>
               )}
             </div>
             <div ref={setContainerNode} className="h-[620px] w-full">
               {query.isLoading ? (
-                <div className="flex h-full items-center justify-center text-sm text-terminal-muted">Loading heatmap data…</div>
+                <div className="flex h-full items-center justify-center text-sm text-terminal-muted">{t("Loading heatmap data…")}</div>
               ) : query.isError ? (
                 <div className="flex h-full items-center justify-center px-6 text-center text-sm text-terminal-neg">
-                  Failed to load heatmap data.
+                  {t("Failed to load heatmap data.")}
                 </div>
               ) : !layout.leaves.length ? (
-                <div className="flex h-full items-center justify-center text-sm text-terminal-muted">No heatmap data available.</div>
+                <div className="flex h-full items-center justify-center text-sm text-terminal-muted">{t("No heatmap data available.")}</div>
               ) : isMobile ? (
                 <div className="h-full space-y-3 overflow-auto p-3" data-testid="heatmap-mobile-list">
                   {visibleGroups.map((groupNode) => (
@@ -284,7 +287,7 @@ export function MarketHeatmapPage() {
                           className="flex w-full items-center justify-between rounded px-1 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-terminal-muted hover:text-terminal-accent"
                           data-testid="heatmap-mobile-group"
                         >
-                          <span>{groupNode.name}</span>
+                          <span>{tSector(groupNode.name)}</span>
                           <span aria-hidden="true">{">"}</span>
                         </button>
                       )}
@@ -338,7 +341,7 @@ export function MarketHeatmapPage() {
                             if (!activeGroupName) setActiveGroupName(node.data.name);
                           }}
                         >
-                          {node.data.name}
+                          {tSector(node.data.name)}
                         </text>
                       </g>
                     );
@@ -396,17 +399,17 @@ export function MarketHeatmapPage() {
               <div className="font-semibold">{tooltip.item.symbol}</div>
               <div className="text-terminal-muted">{tooltip.item.name}</div>
                 <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
-                  <span className="text-terminal-muted">Sector</span>
-                  <span>{tooltip.item.sector}</span>
-                  <span className="text-terminal-muted">Industry</span>
+                  <span className="text-terminal-muted">{t("Sector")}</span>
+                  <span>{tSector(tooltip.item.sector)}</span>
+                  <span className="text-terminal-muted">{t("Industry")}</span>
                   <span>{tooltip.item.industry}</span>
-                  <span className="text-terminal-muted">Price</span>
+                  <span className="text-terminal-muted">{t("Price")}</span>
                   <span>{formatCurrency(tooltip.item.price, market)}</span>
-                  <span className="text-terminal-muted">Change</span>
+                  <span className="text-terminal-muted">{t("Change")}</span>
                   <span>{tooltip.item.change_pct >= 0 ? "+" : ""}{tooltip.item.change_pct.toFixed(2)}%</span>
-                  <span className="text-terminal-muted">Volume</span>
+                  <span className="text-terminal-muted">{t("Volume")}</span>
                   <span>{formatCompact(tooltip.item.volume)}</span>
-                  <span className="text-terminal-muted">Mkt Cap</span>
+                  <span className="text-terminal-muted">{t("Mkt Cap")}</span>
                   <span>{formatCompact(tooltip.item.market_cap)}</span>
                 </div>
               </div>
@@ -414,7 +417,7 @@ export function MarketHeatmapPage() {
           </div>
 
           <div className="space-y-3">
-            <TerminalPanel title="Top Movers" bodyClassName="space-y-2">
+            <TerminalPanel title={t("Top Movers")} bodyClassName="space-y-2">
               {(query.data?.data ?? []).slice(0, 8).map((item) => (
                 <button
                   key={item.symbol}
@@ -424,7 +427,7 @@ export function MarketHeatmapPage() {
                 >
                   <div>
                     <div className="font-semibold text-terminal-text">{item.symbol}</div>
-                    <div className="text-[10px] text-terminal-muted">{group === "sector" ? item.sector : item.industry}</div>
+                    <div className="text-[10px] text-terminal-muted">{tSector(group === "sector" ? item.sector : item.industry)}</div>
                   </div>
                   <div className={`font-semibold ${item.change_pct >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
                     {item.change_pct >= 0 ? "+" : ""}
@@ -433,26 +436,26 @@ export function MarketHeatmapPage() {
                 </button>
               ))}
             </TerminalPanel>
-            <TerminalPanel title="Universe Snapshot" bodyClassName="space-y-2 text-xs">
+            <TerminalPanel title={t("Universe Snapshot")} bodyClassName="space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-terminal-muted">Constituents</span>
+                <span className="text-terminal-muted">{t("Constituents")}</span>
                 <span className="text-terminal-text">{query.data?.data.length ?? 0}</span>
               </div>
               {query.data?.synthetic_count ? (
                 <div className="rounded border border-terminal-warn/40 bg-terminal-warn/10 px-2 py-1 text-terminal-warn" data-testid="heatmap-sample-badge">
-                  Sample data: {query.data.synthetic_count} of {query.data.data.length} constituents have no live quote (dimmed).
+                  {t("Sample data: {count} of {total} constituents have no live quote (dimmed).", { count: query.data.synthetic_count, total: query.data.data.length })}
                 </div>
               ) : null}
               <div className="flex items-center justify-between">
-                <span className="text-terminal-muted">Grouping</span>
-                <span className="capitalize text-terminal-text">{group}</span>
+                <span className="text-terminal-muted">{t("Grouping")}</span>
+                <span className="capitalize text-terminal-text">{t(group)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-terminal-muted">Size Metric</span>
-                <span className="text-terminal-text">{SIZE_OPTIONS.find((option) => option.value === sizeBy)?.label}</span>
+                <span className="text-terminal-muted">{t("Size Metric")}</span>
+                <span className="text-terminal-text">{t(SIZE_OPTIONS.find((option) => option.value === sizeBy)?.label ?? "")}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-terminal-muted">Aggregate Value</span>
+                <span className="text-terminal-muted">{t("Aggregate Value")}</span>
                 <span className="text-terminal-text">{formatCompact(query.data?.total_value ?? 0)}</span>
               </div>
             </TerminalPanel>

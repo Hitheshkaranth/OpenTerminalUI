@@ -2,8 +2,10 @@ import { useSearchParams } from "react-router-dom";
 
 import { SectorRotationMap } from "../components/analysis/SectorRotationMap";
 import { ThemesBoard } from "../components/themes/ThemesBoard";
+import { useT } from "../i18n";
 
 export function SectorRotationPage() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get("view") === "themes" ? "themes" : "sectors";
 
@@ -18,7 +20,7 @@ export function SectorRotationPage() {
           }`}
           onClick={() => setSearchParams({})}
         >
-          Sectors
+          {t("Sectors")}
         </button>
         <button
           type="button"
@@ -28,7 +30,7 @@ export function SectorRotationPage() {
           }`}
           onClick={() => setSearchParams({ view: "themes" })}
         >
-          Themes
+          {t("Themes")}
         </button>
       </div>
 

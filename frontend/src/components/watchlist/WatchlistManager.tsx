@@ -24,6 +24,7 @@ import { TerminalInput } from "../terminal/TerminalInput";
 import { TerminalCombobox } from "../terminal/TerminalCombobox";
 import { SymbolContextMenu } from "../common/SymbolContextMenu";
 import { WatchlistImportPanel } from "./WatchlistImportPanel";
+import { useT } from "../../i18n";
 
 const PULL_THRESHOLD = 30;
 const RELEASE_THRESHOLD = 70;
@@ -44,6 +45,7 @@ function readSort(accountId?: string): WatchlistSort {
 }
 
 export function WatchlistManager() {
+  const t = useT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -90,7 +92,7 @@ export function WatchlistManager() {
   const setSort = (value: WatchlistSort) => {
     setSortState({ accountId, value });
     try { if (accountId) localStorage.setItem(sortKey(accountId), value); setSortError(null); }
-    catch { setSortError("Sort order could not be saved. It will last for this visit."); }
+    catch { setSortError(t("Sort order could not be saved. It will last for this visit.")); }
   };
   const [focusedSymbol, setFocusedSymbol] = useState<string | null>(null);
 
@@ -176,7 +178,7 @@ export function WatchlistManager() {
       volume: typeof volume === "number" && Number.isFinite(volume) && volume >= 0 ? volume : null,
       currency: rest?.currency, timestamp_source: live ? "stream" : rest?.timestamp_source,
       ts: live?.ts || rest?.ts, market: rest?.market || selectedMarket,
-      source: live ? "Last received stream tick" : rest ? "Quote snapshot" : undefined,
+      source: live ? t("Last received stream tick") : rest ? t("Quote snapshot") : undefined,
     };
   };
 
@@ -324,8 +326,8 @@ export function WatchlistManager() {
       {/* Sidebar: Watchlist List */}
       <aside className="w-full border-r border-terminal-border bg-terminal-panel lg:w-64 flex flex-col shrink-0">
         <div className="flex items-center justify-between border-b border-terminal-border p-3">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-terminal-muted">Watchlists</h2>
-          <button disabled={importPending} aria-label="Create watchlist" onClick={() => setIsCreating(true)} className="text-terminal-muted hover:text-terminal-accent disabled:opacity-50">
+          <h2 className="text-xs font-bold uppercase tracking-widest text-terminal-muted">{t("Watchlists")}</h2>
+          <button disabled={importPending} aria-label={t("Create watchlist")} onClick={() => setIsCreating(true)} className="text-terminal-muted hover:text-terminal-accent disabled:opacity-50">
             <Plus size={16} />
           </button>
         </div>
@@ -337,14 +339,14 @@ export function WatchlistManager() {
                 autoFocus
                 disabled={importPending}
                 size="sm"
-                placeholder="Name..."
+                placeholder={t("Name...")}
                 value={newWlName}
                 onChange={e => setNewWlName(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && !importPending && createMut.mutate(newWlName)}
               />
               <div className="mt-2 flex gap-2">
-                <TerminalButton size="sm" variant="accent" disabled={importPending} onClick={() => createMut.mutate(newWlName)}>SAVE</TerminalButton>
-                <TerminalButton size="sm" onClick={() => setIsCreating(false)}>CANCEL</TerminalButton>
+                <TerminalButton size="sm" variant="accent" disabled={importPending} onClick={() => createMut.mutate(newWlName)}>{t("SAVE")}</TerminalButton>
+                <TerminalButton size="sm" onClick={() => setIsCreating(false)}>{t("CANCEL")}</TerminalButton>
               </div>
             </div>
           )}
@@ -362,13 +364,13 @@ export function WatchlistManager() {
                 aria-pressed={activeWl?.id === wl.id}
               >
                 <span className="text-xs font-bold uppercase">{wl.name}</span>
-                <span className="text-[9px] opacity-60">{wl.symbols.length} items</span>
+                <span className="text-[9px] opacity-60">{t("{count} items", { count: wl.symbols.length })}</span>
               </button>
               <button
                 disabled={importPending}
-                onClick={(e) => { e.stopPropagation(); if(confirm('Delete?')) deleteMut.mutate(wl.id); }}
+                onClick={(e) => { e.stopPropagation(); if(confirm(t('Delete?'))) deleteMut.mutate(wl.id); }}
                 className="mr-2 text-terminal-neg opacity-0 hover:text-red-400 group-hover:opacity-100 focus:opacity-100"
-                aria-label={`Delete watchlist ${wl.name}`}
+                aria-label={t("Delete watchlist {name}", { name: wl.name })}
               >
                 <Trash2 size={12} />
               </button>
@@ -389,13 +391,13 @@ export function WatchlistManager() {
                   {quoteMarketsLabel} {connectionState}
                 </div>
                 <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-0.5 text-[10px] uppercase text-terminal-muted">
-                  {activeWl.symbols.length} symbols
+                  {t("{count} symbols", { count: activeWl.symbols.length })}
                 </div>
                 <div className="flex rounded border border-terminal-border p-0.5 bg-terminal-bg">
-                  <button type="button" aria-label="Show watchlist review desk" aria-pressed={viewMode === "review"} onClick={() => selectView("review")} className={`p-1 rounded-sm ${viewMode === 'review' ? 'bg-terminal-accent text-terminal-bg' : 'text-terminal-muted'}`}><PanelRightOpen size={14} /></button>
+                  <button type="button" aria-label={t("Show watchlist review desk")} aria-pressed={viewMode === "review"} onClick={() => selectView("review")} className={`p-1 rounded-sm ${viewMode === 'review' ? 'bg-terminal-accent text-terminal-bg' : 'text-terminal-muted'}`}><PanelRightOpen size={14} /></button>
                   <button
                     type="button"
-                    aria-label="Show watchlist table"
+                    aria-label={t("Show watchlist table")}
                     aria-pressed={viewMode === "table"}
                     onClick={() => selectView("table")}
                     className={`p-1 rounded-sm ${viewMode === 'table' ? 'bg-terminal-accent text-terminal-bg' : 'text-terminal-muted'}`}
@@ -404,7 +406,7 @@ export function WatchlistManager() {
                   </button>
                   <button
                     type="button"
-                    aria-label="Show watchlist heatmap"
+                    aria-label={t("Show watchlist heatmap")}
                     aria-pressed={viewMode === "heatmap"}
                     onClick={() => selectView("heatmap")}
                     className={`p-1 rounded-sm ${viewMode === 'heatmap' ? 'bg-terminal-accent text-terminal-bg' : 'text-terminal-muted'}`}
@@ -427,10 +429,10 @@ export function WatchlistManager() {
                   })}
                   filename={`${activeWl.name}_watchlist.csv`}
                 />
-                <TerminalButton size="sm" disabled={importPending} aria-expanded={importOpen} aria-controls="watchlist-import-region" leftIcon={<Upload size={13} aria-hidden="true" />} onClick={() => setImportOpen((open) => !open)}>Import symbols</TerminalButton>
+                <TerminalButton size="sm" disabled={importPending} aria-expanded={importOpen} aria-controls="watchlist-import-region" leftIcon={<Upload size={13} aria-hidden="true" />} onClick={() => setImportOpen((open) => !open)}>{t("Import symbols")}</TerminalButton>
                 <fieldset disabled={importPending} className="relative min-w-0 w-52">
                   <TerminalCombobox
-                  placeholder="Search ticker..."
+                  placeholder={t("Search ticker...")}
                   listClassName="absolute right-0 z-50 mt-1 max-h-64 w-72 overflow-auto rounded-sm border border-terminal-border bg-terminal-panel p-1 shadow-lg"
                   itemClassName="cursor-pointer rounded-sm hover:bg-terminal-accent/15"
                   onKeyDown={(e) => {
@@ -473,7 +475,7 @@ export function WatchlistManager() {
                 else setIsTickerSearchOpen(true);
               }}
             >
-              Add to Watchlist
+              {t("Add to Watchlist")}
             </TerminalButton>
           </div>
         </header>
@@ -482,7 +484,7 @@ export function WatchlistManager() {
         <div className="flex-1 overflow-auto">
           {pullY > PULL_THRESHOLD && (
             <div className="border-b border-terminal-border py-2 text-center text-xs text-terminal-muted">
-              {pullY >= RELEASE_THRESHOLD ? "Release to refresh" : "Pull to refresh"}
+              {pullY >= RELEASE_THRESHOLD ? t("Release to refresh") : t("Pull to refresh")}
             </div>
           )}
           <div
@@ -491,28 +493,28 @@ export function WatchlistManager() {
           >
             {activeWl && importOpen && <div id="watchlist-import-region"><WatchlistImportPanel key={activeWl.id} watchlist={activeWl} onPendingChange={setImportPending} onClose={() => setImportOpen(false)} onImported={() => { void queryClient.invalidateQueries({ queryKey: ["watchlists"] }); }} /></div>}
             {activeWl && viewMode !== "heatmap" && <div className="flex flex-wrap items-center justify-between gap-3">
-              <p id="watchlist-keyboard-help" className="text-[11px] text-terminal-muted">{viewMode === "review" ? "Select a row or use ↑ / ↓ to update the preview. Enter opens its full workspace. Notes stay with their symbol." : "Focus a row, use ↑ / ↓ or Home / End to move, and Enter to open its workspace."}</p>
-              <label className="flex items-center gap-2 text-xs text-terminal-muted">Sort rows<select value={sort} onChange={(event) => setSort(event.target.value as WatchlistSort)} className="min-h-8 rounded-sm border border-terminal-border bg-terminal-panel px-2 text-xs text-terminal-text focus-visible:outline focus-visible:outline-terminal-accent">{SORT_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
+              <p id="watchlist-keyboard-help" className="text-[11px] text-terminal-muted">{viewMode === "review" ? t("Select a row or use ↑ / ↓ to update the preview. Enter opens its full workspace. Notes stay with their symbol.") : t("Focus a row, use ↑ / ↓ or Home / End to move, and Enter to open its workspace.")}</p>
+              <label className="flex items-center gap-2 text-xs text-terminal-muted">{t("Sort rows")}<select value={sort} onChange={(event) => setSort(event.target.value as WatchlistSort)} className="min-h-8 rounded-sm border border-terminal-border bg-terminal-panel px-2 text-xs text-terminal-text focus-visible:outline focus-visible:outline-terminal-accent">{SORT_OPTIONS.map((option) => <option key={option.id} value={option.id}>{t(option.label)}</option>)}</select></label>
             </div>}
-            {viewMode === "review" && searchParams.get("symbol") && activeWl && !activeWl.symbols.includes(searchParams.get("symbol")!.toUpperCase()) && <p role="status" className="text-xs text-terminal-warn">{searchParams.get("symbol")} is not in {activeWl.name}. The preview shows an available list member. Choose another list or add the requested symbol.</p>}
-            {reviewStorageError && viewMode === "review" && <p role="status" className="text-xs text-terminal-warn">Some saved review statuses could not be read. Status filters may be incomplete; open the notes panel to retry a status.</p>}
-            {activeWl && <div className="watchlist-review-filter"><label>Filter watchlist<input value={listFilter} onChange={event => setListFilter(event.target.value)} placeholder="Find a symbol" maxLength={80} /></label>{viewMode === "review" && <label>Review status<select aria-label="Filter by review status" value={reviewFilter} onChange={event => setReviewFilter(event.target.value as InstrumentReviewStatus | "all")}><option value="all">All statuses</option>{REVIEW_STATUSES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>}<p role="status">{displayedSymbols.length} of {activeWl.symbols.length} symbols</p>{viewMode === "review" && reviewSymbol && <button type="button" className="underline" onClick={() => { const panel = document.getElementById("watchlist-selected-preview"); panel?.scrollIntoView({ block: "start" }); panel?.focus({ preventScroll: true }); }}>Jump to preview</button>}{(listFilter || reviewFilter !== "all") && <button type="button" onClick={() => { setListFilter(""); setReviewFilter("all"); }}>Clear filters</button>}</div>}
+            {viewMode === "review" && searchParams.get("symbol") && activeWl && !activeWl.symbols.includes(searchParams.get("symbol")!.toUpperCase()) && <p role="status" className="text-xs text-terminal-warn">{t("{symbol} is not in {name}. The preview shows an available list member. Choose another list or add the requested symbol.", { symbol: searchParams.get("symbol") || "", name: activeWl.name })}</p>}
+            {reviewStorageError && viewMode === "review" && <p role="status" className="text-xs text-terminal-warn">{t("Some saved review statuses could not be read. Status filters may be incomplete; open the notes panel to retry a status.")}</p>}
+            {activeWl && <div className="watchlist-review-filter"><label>{t("Filter watchlist")}<input value={listFilter} onChange={event => setListFilter(event.target.value)} placeholder={t("Find a symbol")} maxLength={80} /></label>{viewMode === "review" && <label>{t("Review status")}<select aria-label={t("Filter by review status")} value={reviewFilter} onChange={event => setReviewFilter(event.target.value as InstrumentReviewStatus | "all")}><option value="all">{t("All statuses")}</option>{REVIEW_STATUSES.map(item => <option key={item.value} value={item.value}>{t(item.label)}</option>)}</select></label>}<p role="status">{t("{shown} of {total} symbols", { shown: displayedSymbols.length, total: activeWl.symbols.length })}</p>{viewMode === "review" && reviewSymbol && <button type="button" className="underline" onClick={() => { const panel = document.getElementById("watchlist-selected-preview"); panel?.scrollIntoView({ block: "start" }); panel?.focus({ preventScroll: true }); }}>{t("Jump to preview")}</button>}{(listFilter || reviewFilter !== "all") && <button type="button" onClick={() => { setListFilter(""); setReviewFilter("all"); }}>{t("Clear filters")}</button>}</div>}
             {activeWl && viewMode !== "heatmap" && <WatchlistViewSettings view={view} onChange={updateView} storageError={storageError || sortError} />}
-            {watchlistsError ? <div role="alert" className="p-4 text-sm text-terminal-muted">Watchlists could not be loaded. <button type="button" className="underline" onClick={() => void retryWatchlists()}>Retry watchlists</button></div> : loadingWl ? (
-              <p className="animate-pulse text-center text-xs text-terminal-muted">SYNCHRONIZING WATCHLISTS...</p>
+            {watchlistsError ? <div role="alert" className="p-4 text-sm text-terminal-muted">{t("Watchlists could not be loaded.")} <button type="button" className="underline" onClick={() => void retryWatchlists()}>{t("Retry watchlists")}</button></div> : loadingWl ? (
+              <p className="animate-pulse text-center text-xs text-terminal-muted">{t("SYNCHRONIZING WATCHLISTS...")}</p>
             ) : activeWl ? (
               viewMode !== "heatmap" ? (
                 <div className={`watchlist-review-layout ${viewMode === "review" && reviewSymbol ? "has-preview" : ""}`}>
                 <div className="watchlist-review-list"><div className="overflow-x-auto rounded border border-terminal-border">
                   <table className={`watchlist-review-table w-full text-left text-xs font-mono ${view.density === "comfortable" ? "is-comfortable" : ""}`} aria-describedby="watchlist-keyboard-help">
-                    <caption className="sr-only">{activeWl.name} watchlist quotes</caption>
+                    <caption className="sr-only">{t("{name} watchlist quotes", { name: activeWl.name })}</caption>
                     <thead className="bg-terminal-panel text-terminal-muted border-b border-terminal-border">
                       <tr>
-                        <th scope="col" aria-sort={sort === "symbol" ? "ascending" : undefined} className="px-3 py-2">SYMBOL</th>
-                        {view.columns.last && <th scope="col" aria-sort={sort === "price" ? "descending" : undefined} className="px-3 py-2 text-right">LTP</th>}
-                        {view.columns.change && <th scope="col" aria-sort={sort === "change" ? "descending" : undefined} className="px-3 py-2 text-right">CHG%</th>}
-                        {view.columns.volume && <th scope="col" className="px-3 py-2 text-right">VOLUME</th>}{viewMode === "review" && <th scope="col" className="px-3 py-2">REVIEW</th>}
-                        <th scope="col" className="px-3 py-2 text-center">ACTION</th>
+                        <th scope="col" aria-sort={sort === "symbol" ? "ascending" : undefined} className="px-3 py-2">{t("SYMBOL")}</th>
+                        {view.columns.last && <th scope="col" aria-sort={sort === "price" ? "descending" : undefined} className="px-3 py-2 text-right">{t("LTP")}</th>}
+                        {view.columns.change && <th scope="col" aria-sort={sort === "change" ? "descending" : undefined} className="px-3 py-2 text-right">{t("CHG%")}</th>}
+                        {view.columns.volume && <th scope="col" className="px-3 py-2 text-right">{t("VOLUME")}</th>}{viewMode === "review" && <th scope="col" className="px-3 py-2">{t("REVIEW")}</th>}
+                        <th scope="col" className="px-3 py-2 text-center">{t("ACTION")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-terminal-border/30">
@@ -559,7 +561,7 @@ export function WatchlistManager() {
                             {view.columns.change && <td className={`px-3 py-2 text-right ${changePct == null || changePct === 0 ? 'text-terminal-muted' : changePct > 0 ? 'text-terminal-pos' : 'text-terminal-neg'}`}>
                               {changePct == null ? '--' : `${changePct > 0 ? '+' : ''}${changePct.toFixed(2)}%`}
                             </td>}
-                            {view.columns.volume && <td className="px-3 py-2 text-right text-terminal-muted">{live?.volume == null ? '--' : live.volume.toLocaleString()}</td>}{viewMode === "review" && <td className="px-3 py-2 text-terminal-muted">{REVIEW_STATUSES.find(item => item.value === (reviewStatuses[s] || "unreviewed"))?.label}</td>}
+                            {view.columns.volume && <td className="px-3 py-2 text-right text-terminal-muted">{live?.volume == null ? '--' : live.volume.toLocaleString()}</td>}{viewMode === "review" && <td className="px-3 py-2 text-terminal-muted">{t(REVIEW_STATUSES.find(item => item.value === (reviewStatuses[s] || "unreviewed"))?.label || "")}</td>}
                             <td className="px-3 py-2 text-center">
                               <button
                                 type="button"
@@ -570,7 +572,7 @@ export function WatchlistManager() {
                                   setContextMenu({ symbol: s, x: rect.left, y: rect.bottom + 4 });
                                 }}
                                 className="mr-2 text-terminal-muted hover:text-terminal-accent"
-                                aria-label={`Open context menu for ${s}`}
+                                aria-label={t("Open context menu for {symbol}", { symbol: s })}
                               >
                                 <MoreHorizontal size={12} />
                               </button>
@@ -579,7 +581,7 @@ export function WatchlistManager() {
                                 disabled={importPending}
                                 onClick={(e) => { e.stopPropagation(); removeSymbolMut.mutate({ id: activeWl.id, symbol: s }); }}
                                 className="text-terminal-muted hover:text-terminal-neg"
-                                aria-label={`Remove ${s} from watchlist`}
+                                aria-label={t("Remove {symbol} from watchlist", { symbol: s })}
                               >
                                 <Trash2 size={12} />
                               </button>
@@ -589,7 +591,7 @@ export function WatchlistManager() {
                       })}
                     </tbody>
                   </table>
-                </div>{displayedSymbols.length === 0 && <p role="status" className="p-4 text-sm text-terminal-muted">{activeWl.symbols.length ? "No symbols match these filters. Clear filters to continue reviewing." : "Add or import symbols to start reviewing this watchlist."}</p>}<p className="mt-2 text-[11px] text-terminal-muted">Exports include all quote columns, regardless of visible columns.</p></div>
+                </div>{displayedSymbols.length === 0 && <p role="status" className="p-4 text-sm text-terminal-muted">{activeWl.symbols.length ? t("No symbols match these filters. Clear filters to continue reviewing.") : t("Add or import symbols to start reviewing this watchlist.")}</p>}<p className="mt-2 text-[11px] text-terminal-muted">{t("Exports include all quote columns, regardless of visible columns.")}</p></div>
                 {viewMode === "review" && reviewSymbol && <WatchlistReviewPane symbol={reviewSymbol} market={selectedMarket} quote={quoteFor(reviewSymbol)} index={reviewIndex} count={displayedSymbols.length} loading={restQuotesQuery.isFetching} error={restQuotesQuery.isError || Boolean(restQuotesQuery.data?.partial)} onPrevious={() => selectSymbol(displayedSymbols[reviewIndex - 1])} onNext={() => selectSymbol(displayedSymbols[reviewIndex + 1])} />}
                 </div>
               ) : (
@@ -604,7 +606,7 @@ export function WatchlistManager() {
               )
             ) : (
               <p className="text-center text-sm italic text-terminal-muted">
-                Select or create a watchlist to begin.
+                {t("Select or create a watchlist to begin.")}
               </p>
             )}
           </div>
@@ -621,7 +623,7 @@ export function WatchlistManager() {
           customActions={[
             {
               id: "watchlist-remove-symbol",
-              label: "Remove from Watchlist",
+              label: t("Remove from Watchlist"),
               danger: true,
               onAction: async (symbol) => {
                 await removeSymbolMut.mutateAsync({ id: activeWl.id, symbol });

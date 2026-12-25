@@ -1,5 +1,6 @@
 import { useDisplayCurrency } from "../../hooks/useDisplayCurrency";
 import { formatPct } from "../../utils/formatters";
+import { useT } from "../../i18n";
 
 type Props = {
   stock: {
@@ -58,9 +59,9 @@ function toNum(value: unknown): number | undefined {
   return undefined;
 }
 
-function moveLabel(value: number | null | undefined): string {
+function moveLabel(value: number | null | undefined, t: (text: string) => string): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "-";
-  const direction = value >= 0 ? "Increase" : "Decrease";
+  const direction = value >= 0 ? t("Increase") : t("Decrease");
   return `${direction} ${value >= 0 ? "+" : ""}${formatPct(value)}`;
 }
 
@@ -70,6 +71,7 @@ function moveClass(value: number | null | undefined): string {
 }
 
 export function OverviewPanel({ stock, momPct, qoqPct, yoyPct }: Props) {
+  const t = useT();
   const { formatDisplayMoney, formatFinancialCompact } = useDisplayCurrency();
   const changePct = toNum(stock.change_pct);
   const priceMoveClass =
@@ -119,16 +121,16 @@ export function OverviewPanel({ stock, momPct, qoqPct, yoyPct }: Props) {
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-xs text-terminal-muted">MoM Price Move</div>
-          <div className={`mt-1 text-sm font-semibold ${moveClass(momPct)}`}>{moveLabel(momPct)}</div>
+          <div className="text-xs text-terminal-muted">{t("MoM Price Move")}</div>
+          <div className={`mt-1 text-sm font-semibold ${moveClass(momPct)}`}>{moveLabel(momPct, t)}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-xs text-terminal-muted">QoQ Price Move</div>
-          <div className={`mt-1 text-sm font-semibold ${moveClass(qoqPct)}`}>{moveLabel(qoqPct)}</div>
+          <div className="text-xs text-terminal-muted">{t("QoQ Price Move")}</div>
+          <div className={`mt-1 text-sm font-semibold ${moveClass(qoqPct)}`}>{moveLabel(qoqPct, t)}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-xs text-terminal-muted">YoY Price Move</div>
-          <div className={`mt-1 text-sm font-semibold ${moveClass(yoyPct)}`}>{moveLabel(yoyPct)}</div>
+          <div className="text-xs text-terminal-muted">{t("YoY Price Move")}</div>
+          <div className={`mt-1 text-sm font-semibold ${moveClass(yoyPct)}`}>{moveLabel(yoyPct, t)}</div>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -148,7 +150,7 @@ export function OverviewPanel({ stock, momPct, qoqPct, yoyPct }: Props) {
               : val?.toFixed(2) ?? "-";
           return (
             <div key={label} className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">{label}</div>
+              <div className="text-xs text-terminal-muted">{t(label)}</div>
               <div className={`mt-1 text-sm font-semibold ${mode === "money" || mode === "compact" ? "tabular-nums" : ""}`}>{rendered}</div>
             </div>
           );

@@ -3,6 +3,7 @@ import { InlineMarkdown, Markdown } from "./Markdown";
 import { GroundingContext, SourcesPanel } from "./Grounding";
 import { ProposalCard } from "./ProposalCard";
 import type { AgentMessage, AgentPhase, AgentRoleNote, GroundingReport } from "../types";
+import { useT } from "../../i18n";
 
 // Role → display label, short avatar glyph and accent tone. Mirrors the debate
 // roles emitted by the backend; tones map to the home palette.
@@ -35,6 +36,7 @@ const TONE = {
 
 // --- phase stepper -------------------------------------------------------
 function PhaseStepper({ phases }: { phases: AgentPhase[] }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-1 overflow-x-auto py-1">
       {phases.map((p, i) => (
@@ -44,7 +46,7 @@ function PhaseStepper({ phases }: { phases: AgentPhase[] }) {
             <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-terminal-accent text-[9px] font-bold text-terminal-bg">
               {i + 1}
             </span>
-            {p.label}
+            {t(p.label)}
           </span>
         </div>
       ))}
@@ -56,6 +58,7 @@ function PhaseStepper({ phases }: { phases: AgentPhase[] }) {
 function RoleCard({ note }: { note: AgentRoleNote }) {
   const meta = ROLE_META[note.role] ?? { label: note.role, glyph: "•", tone: "accent" as Tone };
   const tone = TONE[meta.tone];
+  const t = useT();
   return (
     <div
       className={`overflow-hidden rounded-md border border-l-2 border-terminal-border ${tone.border} bg-terminal-panel/80`}
@@ -67,7 +70,7 @@ function RoleCard({ note }: { note: AgentRoleNote }) {
           {meta.glyph}
         </span>
         <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${tone.text}`}>
-          {meta.label}
+          {t(meta.label)}
         </span>
       </div>
       <div className="flex flex-col gap-1.5 px-2.5 py-2 text-xs leading-5 text-terminal-muted">
@@ -106,6 +109,7 @@ function parseDecision(content: string): Decision | null {
 
 function DecisionBanner({ decision }: { decision: Decision }) {
   const color = VERDICT_COLOR[decision.verdict] ?? "var(--ot-color-accent-primary)";
+  const t = useT();
   return (
     <div className="flex flex-col gap-2">
       {decision.body ? (
@@ -120,20 +124,20 @@ function DecisionBanner({ decision }: { decision: Decision }) {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="ot-type-panel-title uppercase tracking-[0.18em] text-terminal-muted">
-              Portfolio Manager
+              {t("Portfolio Manager")}
             </span>
           </div>
           <span
             className="rounded px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider"
             style={{ color: "var(--ot-color-text-inverse)", background: color }}
           >
-            {decision.verdict}
+            {t(decision.verdict)}
           </span>
         </div>
         {decision.conviction != null ? (
           <div className="mt-2.5">
             <div className="mb-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-wide text-terminal-muted">
-              <span>Conviction</span>
+              <span>{t("Conviction")}</span>
               <span style={{ color }}>{decision.conviction}%</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-terminal-bg/70">
@@ -158,9 +162,10 @@ function DecisionBanner({ decision }: { decision: Decision }) {
 // Shows the model layer's current activity (which model is being contacted,
 // rate-limit backoffs) so long retry windows don't look frozen.
 function PendingIndicator({ status }: { status?: string }) {
+  const t = useT();
   return (
     <div className="py-0.5">
-      <AiThinking activity="thinking" label={<span className="font-mono text-[11px]">{status ?? "Thinking…"}</span>} />
+      <AiThinking activity="thinking" label={<span className="font-mono text-[11px]">{status ?? t("Thinking…")}</span>} />
     </div>
   );
 }
@@ -183,6 +188,7 @@ function AssistantBody({ content, grounding }: { content: string; grounding?: Gr
 interface ProposalEntry { step: { id: string; name: string; isError: boolean; result?: unknown }; proposal: { proposal_id: string; type: string; summary: string; payload: unknown; status: string; expires_at: string } }
 
 function ChatThreadInner({ messages, proposalReplacements }: { messages: AgentMessage[]; proposalReplacements?: (m: AgentMessage) => ProposalEntry[] }) {
+  const t = useT();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-3)", padding: "var(--ot-space-3)" }}>
       {messages.map((m) => {
@@ -190,7 +196,7 @@ function ChatThreadInner({ messages, proposalReplacements }: { messages: AgentMe
         return (
         <div key={m.id} style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-1)" }}>
           <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 0.6, color: "var(--ot-color-text-muted)" }}>
-            {m.role}
+            {t(m.role)}
           </span>
           {m.steps.length > 0 && (
             <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
@@ -207,7 +213,7 @@ function ChatThreadInner({ messages, proposalReplacements }: { messages: AgentMe
                     color: s.isError ? "var(--ot-color-feedback-error)" : "var(--ot-color-text-secondary)",
                   }}
                 >
-                  {s.isError ? "✗ failed " : "→ ran "}{s.name}
+                  {s.isError ? t("✗ failed ") : t("→ ran ")}{s.name}
                 </li>
                 );
               })}

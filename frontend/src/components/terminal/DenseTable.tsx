@@ -8,6 +8,7 @@ import {
   type UIEvent,
 } from "react";
 import { Download, GripVertical, MoreHorizontal, Plus } from "lucide-react";
+import { useT } from "../../i18n";
 
 import { SymbolContextMenu, type SymbolContextMenuAction } from "../common/SymbolContextMenu";
 
@@ -161,6 +162,7 @@ export function DenseTable<T>({
   csvFileName = "dense-table-export.csv",
   bufferRows = 20,
 }: Props<T>) {
+  const t = useT();
   const storageKey = `dense-table:${id}:columns:v1`;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -436,7 +438,7 @@ export function DenseTable<T>({
             <span className="truncate">{col.title}</span>
             {col.sortable ? (
               <span className="text-[10px]">
-                {isSorted === "asc" ? "ASC" : isSorted === "desc" ? "DESC" : "SORT"}
+                {isSorted === "asc" ? t("ASC") : isSorted === "desc" ? t("DESC") : t("SORT")}
               </span>
             ) : null}
           </button>
@@ -447,7 +449,7 @@ export function DenseTable<T>({
               e.stopPropagation();
               setColumnMenuKey((prev) => (prev === col.key ? null : col.key));
             }}
-            aria-label={`Column menu for ${col.title}`}
+            aria-label={t("Column menu for {title}", { title: col.title })}
           >
             <MoreHorizontal className="h-3.5 w-3.5" />
           </button>
@@ -458,15 +460,15 @@ export function DenseTable<T>({
               e.preventDefault();
               beginResize(col.key, width, e.clientX);
             }}
-            aria-label={`Resize column ${col.title}`}
+            aria-label={t("Resize column {title}", { title: col.title })}
           />
           {columnMenuKey === col.key ? (
             <div className="absolute right-1 top-7 z-30 w-44 rounded-sm border border-terminal-border bg-[#0F141B] p-1 shadow-xl">
               <button type="button" className="flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs hover:bg-terminal-panel" onClick={() => moveColumn(col.key, -1)}>
-                <GripVertical className="h-3.5 w-3.5" /> Move Left
+                <GripVertical className="h-3.5 w-3.5" /> {t("Move Left")}
               </button>
               <button type="button" className="flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs hover:bg-terminal-panel" onClick={() => moveColumn(col.key, 1)}>
-                <GripVertical className="h-3.5 w-3.5" /> Move Right
+                <GripVertical className="h-3.5 w-3.5" /> {t("Move Right")}
               </button>
               <button
                 type="button"
@@ -476,7 +478,7 @@ export function DenseTable<T>({
                   setColumnMenuKey(null);
                 }}
               >
-                Hide Column
+                {t("Hide Column")}
               </button>
             </div>
           ) : null}
@@ -488,15 +490,15 @@ export function DenseTable<T>({
     <div className={`relative rounded-sm border border-terminal-border bg-[#0D1117] ${className}`.trim()}>
       <div className="flex items-center justify-between border-b border-terminal-border bg-terminal-panel px-2 py-1">
         <div className="inline-flex flex-wrap items-center gap-2 text-[11px] text-terminal-muted">
-          <span className="ot-type-label text-terminal-accent">Dense Table</span>
-          <span>{rows.length.toLocaleString()} rows</span>
+          <span className="ot-type-label text-terminal-accent">{t("Dense Table")}</span>
+          <span>{t("{count} rows", { count: rows.length.toLocaleString() })}</span>
           {columnState.hidden.length ? (
             <button
               type="button"
               className="rounded border border-terminal-border px-1.5 py-0.5 hover:text-terminal-text"
               onClick={() => setColumnState((prev) => ({ ...prev, hidden: [] }))}
             >
-              Show Hidden ({columnState.hidden.length})
+              {t("Show Hidden ({count})", { count: columnState.hidden.length })}
             </button>
           ) : null}
         </div>
@@ -541,7 +543,7 @@ export function DenseTable<T>({
           role="grid"
           aria-rowcount={rows.length + 1}
           aria-colcount={orderedColumns.length}
-          aria-label="Dense data table"
+          aria-label={t("Dense data table")}
         >
           <div style={{ minWidth: totalWidth }}>
             <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex border-b border-terminal-border">
@@ -641,7 +643,7 @@ export function DenseTable<T>({
               ? [
                   {
                     id: "dense-load-chart",
-                    label: "Load in Chart",
+                    label: t("Load in Chart"),
                     icon: <Download className="h-3.5 w-3.5 rotate-90" />,
                     onAction: async () => {
                       onRowOpenInChart(contextMenu.row, contextMenu.index);
@@ -653,7 +655,7 @@ export function DenseTable<T>({
               ? [
                   {
                     id: "dense-add-watchlist",
-                    label: "Add to Watchlist",
+                    label: t("Add to Watchlist"),
                     icon: <Plus className="h-3.5 w-3.5" />,
                     onAction: async () => {
                       onAddToWatchlist(contextMenu.row, contextMenu.index);
@@ -665,7 +667,7 @@ export function DenseTable<T>({
               ? [
                   {
                     id: "dense-add-portfolio",
-                    label: "Add to Portfolio",
+                    label: t("Add to Portfolio"),
                     icon: <Plus className="h-3.5 w-3.5" />,
                     onAction: async () => {
                       onAddToPortfolio(contextMenu.row, contextMenu.index);
@@ -677,7 +679,7 @@ export function DenseTable<T>({
               ? [
                   {
                     id: "dense-view-details",
-                    label: "View Details",
+                    label: t("View Details"),
                     icon: <MoreHorizontal className="h-3.5 w-3.5" />,
                     onAction: async () => {
                       onViewDetails(contextMenu.row, contextMenu.index);

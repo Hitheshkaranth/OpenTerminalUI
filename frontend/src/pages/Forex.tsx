@@ -15,6 +15,8 @@ import { CrossRatesMatrix } from "../components/forex/CrossRatesMatrix";
 import { CentralBankMonitor, type CentralBankEntry } from "../components/forex/CentralBankMonitor";
 import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
+import { formatDate as fmtDate, formatTime as fmtTime } from "../i18n/format";
 
 type PairCandle = {
   t: number;
@@ -210,6 +212,7 @@ function strengthTone(score: number): string {
 }
 
 export function ForexPage() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [crossRates, setCrossRates] = useState<{ currencies: string[]; matrix: number[][] }>({
     currencies: FALLBACK_CURRENCIES,
@@ -278,8 +281,8 @@ export function ForexPage() {
     () =>
       pairData.candles.map((row) => ({
         time: intradayPair
-          ? new Date(row.t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-          : new Date(row.t * 1000).toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" }),
+          ? fmtTime(new Date(row.t * 1000), { hour: "2-digit", minute: "2-digit" })
+          : fmtDate(new Date(row.t * 1000), { month: "short", day: "numeric", timeZone: "UTC" }),
         close: row.c,
         high: row.h,
         low: row.l,
@@ -295,12 +298,12 @@ export function ForexPage() {
   return (
     <div className="space-y-4 px-3 py-3">
       <TerminalPanel
-        title="Forex Terminal"
-        subtitle="Cross rates, pair detail, central banks, and major-currency relative strength"
+        title={t("Forex Terminal")}
+        subtitle={t("Cross rates, pair detail, central banks, and major-currency relative strength")}
         actions={
           <div className="flex items-center gap-2">
             <TerminalBadge variant={fallbackMode ? "warn" : "info"} dot>
-              {fallbackMode ? "Synthetic examples · not market data" : "Provider response"}
+              {fallbackMode ? t("Synthetic examples · not market data") : t("Provider response")}
             </TerminalBadge>
             <TerminalBadge variant="accent">FX</TerminalBadge>
           </div>
@@ -310,10 +313,10 @@ export function ForexPage() {
           <div className="rounded border border-terminal-border bg-terminal-panel/50">
             <div className="flex items-center justify-between border-b border-terminal-border px-3 py-2">
               <div>
-                <div className="text-xs uppercase tracking-[0.16em] text-terminal-muted">Cross Rates</div>
-                <div className="mt-1 text-[11px] text-terminal-muted">Click a cell to open pair detail and rate context</div>
+                <div className="text-xs uppercase tracking-[0.16em] text-terminal-muted">{t("Cross Rates")}</div>
+                <div className="mt-1 text-[11px] text-terminal-muted">{t("Click a cell to open pair detail and rate context")}</div>
               </div>
-              {ratesLoading ? <TerminalBadge variant="info" dot>Refreshing</TerminalBadge> : null}
+              {ratesLoading ? <TerminalBadge variant="info" dot>{t("Refreshing")}</TerminalBadge> : null}
             </div>
             <div className="p-2">
               <CrossRatesMatrix
@@ -327,14 +330,14 @@ export function ForexPage() {
 
           <div className="grid gap-4">
             <TerminalPanel
-              title={`${selectedPair.slice(0, 3)}/${selectedPair.slice(3, 6)} Detail`}
-              subtitle="Spot trend and intraday range"
+              title={t("{pair} Detail", { pair: `${selectedPair.slice(0, 3)}/${selectedPair.slice(3, 6)}` })}
+              subtitle={t("Spot trend and intraday range")}
               actions={
                 <Link
                   to={`/equity/chart-workstation?ticker=${encodeURIComponent(selectedPair)}&symbol=${encodeURIComponent(selectedPair)}`}
                   className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted hover:text-terminal-text"
                 >
-                  Open Chart
+                  {t("Open Chart")}
                 </Link>
               }
               bodyClassName="h-[280px]"
@@ -351,24 +354,24 @@ export function ForexPage() {
                   <XAxis dataKey="time" stroke="#94A3B8" tickLine={false} axisLine={false} fontSize={10} minTickGap={24} />
                   <YAxis stroke="#94A3B8" tickLine={false} axisLine={false} fontSize={10} domain={["dataMin", "dataMax"]} />
                   <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", fontSize: "11px" }} />
-                  <Area type="monotone" dataKey="close" stroke="var(--ot-color-accent-primary)" fill="url(#fx-pair-fill)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="close" name={t("close")} stroke="var(--ot-color-accent-primary)" fill="url(#fx-pair-fill)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             </TerminalPanel>
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded border border-terminal-border bg-terminal-panel/50 px-3 py-2">
-                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">Spot</div>
+                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">{t("Spot")}</div>
                 <div className="mt-1 ot-type-data text-lg text-terminal-text">{pairData.current_rate > 0 ? pairData.current_rate.toFixed(4) : "--"}</div>
               </div>
               <div className="rounded border border-terminal-border bg-terminal-panel/50 px-3 py-2">
-                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">Window Change</div>
+                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">{t("Window Change")}</div>
                 <div className={`mt-1 ot-type-data text-lg ${pairChangePct >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
                   {pairChangePct >= 0 ? "+" : ""}{pairChangePct.toFixed(2)}%
                 </div>
               </div>
               <div className="rounded border border-terminal-border bg-terminal-panel/50 px-3 py-2">
-                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">Range</div>
+                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">{t("Range")}</div>
                 <div className="mt-1 ot-type-data text-lg text-terminal-text">
                   {pairData.candles.length
                     ? `${Math.min(...pairData.candles.map((row) => row.l)).toFixed(4)} - ${Math.max(...pairData.candles.map((row) => row.h)).toFixed(4)}`
@@ -381,14 +384,14 @@ export function ForexPage() {
       </TerminalPanel>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <TerminalPanel title="Majors Heatmap" subtitle="Relative strength vs USD basket proxy">
+        <TerminalPanel title={t("Majors Heatmap")} subtitle={t("Relative strength vs USD basket proxy")}>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {strengthRows.map((row) => (
               <div key={row.currency} className={`rounded border border-terminal-border px-3 py-3 ${strengthTone(row.score)}`}>
                 <div className="text-[10px] uppercase tracking-[0.16em]">{row.currency}</div>
                 <div className="mt-1 ot-type-data text-lg">{row.usdValue.toFixed(4)}</div>
                 <div className="mt-1 text-[11px]">
-                  Score {row.score >= 0 ? "+" : ""}{row.score.toFixed(2)}
+                  {t("Score")} {row.score >= 0 ? "+" : ""}{row.score.toFixed(2)}
                 </div>
               </div>
             ))}
@@ -396,9 +399,9 @@ export function ForexPage() {
         </TerminalPanel>
 
         <TerminalPanel
-          title="Central Bank Monitor"
-          subtitle="Policy rates, recent decisions, and upcoming meetings"
-          actions={pairLoading ? <TerminalBadge variant="info" dot>Pair updating</TerminalBadge> : null}
+          title={t("Central Bank Monitor")}
+          subtitle={t("Policy rates, recent decisions, and upcoming meetings")}
+          actions={pairLoading ? <TerminalBadge variant="info" dot>{t("Pair updating")}</TerminalBadge> : null}
         >
           <CentralBankMonitor
             banks={banksState.banks}
@@ -411,7 +414,7 @@ export function ForexPage() {
 
       {fallbackMode ? (
         <div className="rounded border border-terminal-warn/40 bg-terminal-warn/10 px-3 py-2 text-xs text-terminal-warn">
-          Live forex data is unavailable — cross rates and the pair chart are showing seeded sample values, not market data.
+          {t("Live forex data is unavailable — cross rates and the pair chart are showing seeded sample values, not market data.")}
         </div>
       ) : null}
     </div>

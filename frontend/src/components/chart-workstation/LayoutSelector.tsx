@@ -1,6 +1,7 @@
 import type { GridTemplate } from "../../store/chartWorkstationStore";
 import { TerminalTooltip } from "../terminal/TerminalTooltip";
 import "./ChartWorkstation.css";
+import { useT } from "../../i18n";
 
 const LAYOUTS: Array<{ cols: number; rows: number; label: string }> = [
   { cols: 1, rows: 1, label: "1x1" },
@@ -16,16 +17,17 @@ interface Props {
 }
 
 export function LayoutSelector({ current, onChange }: Props) {
+  const t = useT();
   return (
-    <div className="layout-selector" aria-label="Chart layout selector">
+    <div className="layout-selector" aria-label={t("Chart layout selector")}>
       {LAYOUTS.map((l) => {
         const isActive = current.cols === l.cols && current.rows === l.rows;
         return (
-          <TerminalTooltip key={l.label} content={`Layout ${l.label}`} side="bottom">
+          <TerminalTooltip key={l.label} content={t("Layout {layout}", { layout: l.label })} side="bottom">
             <button
               type="button"
               title={l.label}
-              aria-label={`Layout ${l.label}`}
+              aria-label={t("Layout {layout}", { layout: l.label })}
               aria-pressed={isActive}
               className={`layout-btn ${isActive ? "active" : ""}`}
               style={{

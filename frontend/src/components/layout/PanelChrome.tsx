@@ -8,6 +8,7 @@ import {
   usePanelLinkGroup,
   type LinkGroup,
 } from "../../contexts/SymbolLinkContext";
+import { useT } from "../../i18n";
 
 type PanelFrameProps = HTMLAttributes<HTMLElement> & {
   as?: "section" | "div" | "article";
@@ -127,6 +128,7 @@ export function PanelHeader({
   className = "",
   ...rest
 }: PanelHeaderProps) {
+  const t = useT();
   if (!title && !subtitle && !actions && !toolbar) return null;
 
   const autoLinkGroupId = useId();
@@ -183,15 +185,15 @@ export function PanelHeader({
             type="button"
             className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${indicatorClassName}`.trim()}
             onClick={handleCycleLinkGroup}
-            aria-label={`Cycle panel link group. Current group: ${currentLinkGroup}.`}
-            title={`Link group: ${currentLinkGroup}. Click to cycle.`}
+            aria-label={t("Cycle panel link group. Current group: {group}.", { group: t(currentLinkGroup ?? "none") })}
+            title={t("Link group: {group}. Click to cycle.", { group: t(currentLinkGroup ?? "none") })}
             data-link-group={currentLinkGroup}
           >
-            <span className="sr-only">{currentLinkGroup}</span>
+            <span className="sr-only">{currentLinkGroup ? t(currentLinkGroup) : currentLinkGroup}</span>
           </button>
           <div className="min-w-0">
-            {title ? <div className="ot-type-panel-title text-terminal-accent">{title}</div> : null}
-            {subtitle ? <div className="ot-type-panel-subtitle truncate text-terminal-muted">{subtitle}</div> : null}
+            {title ? <div className="ot-type-panel-title text-terminal-accent">{typeof title === "string" ? t(title) : title}</div> : null}
+            {subtitle ? <div className="ot-type-panel-subtitle truncate text-terminal-muted">{typeof subtitle === "string" ? t(subtitle) : subtitle}</div> : null}
           </div>
         </div>
         <div className="ml-auto flex min-w-0 max-w-full items-center gap-1">
@@ -199,8 +201,8 @@ export function PanelHeader({
             type="button"
             className="rounded p-1 text-terminal-muted hover:text-terminal-text"
             onClick={handlePopout}
-            title="Pop out to new window"
-            aria-label="Pop out to new window"
+            title={t("Pop out to new window")}
+            aria-label={t("Pop out to new window")}
           >
             <ExternalLink className="h-3.5 w-3.5" />
           </button>

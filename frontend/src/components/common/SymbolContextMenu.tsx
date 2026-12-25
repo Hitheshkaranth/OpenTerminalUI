@@ -17,6 +17,7 @@ import {
 import { addWatchlistItem } from "../../api/client";
 import { useStockStore } from "../../store/stockStore";
 import { reviewInstrument } from "../watchlist/reviewInstrument";
+import { useT } from "../../i18n";
 
 export type SymbolContextMenuAction = {
   id: string;
@@ -187,6 +188,7 @@ export function SymbolContextMenu({
   market,
   assetClass,
 }: Props) {
+  const t = useT();
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -245,7 +247,7 @@ export function SymbolContextMenu({
     <div
       ref={menuRef}
       role="menu"
-      aria-label={title ? `${title} for ${activeSymbol}` : `Context menu for ${activeSymbol}`}
+      aria-label={title ? t("{title} for {symbol}", { title: t(title), symbol: activeSymbol }) : t("Context menu for {symbol}", { symbol: activeSymbol })}
       className="fixed z-[220] w-[17rem] overflow-hidden rounded-sm border border-terminal-border bg-[#0F141B] shadow-2xl"
       style={{ left: menuLeft, top: menuTop }}
       onKeyDown={(event) => {
@@ -284,14 +286,14 @@ export function SymbolContextMenu({
           <div className="min-w-0">
             <div className="truncate font-mono text-xs text-terminal-text">{activeSymbol}</div>
             <div className="truncate text-[10px] uppercase tracking-[0.14em] text-terminal-muted">
-              {assetClass || market || "Symbol actions"}
+              {assetClass || market || t("Symbol actions")}
             </div>
           </div>
           <button
             type="button"
             className="rounded-sm border border-terminal-border p-1 text-terminal-muted hover:text-terminal-text"
             onClick={onClose}
-            aria-label="Close context menu"
+            aria-label={t("Close context menu")}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -325,7 +327,7 @@ export function SymbolContextMenu({
                 <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-terminal-muted">
                   {action.icon ?? <Check className="h-3 w-3 opacity-0" />}
                 </span>
-                <span className="truncate">{action.label}</span>
+                <span className="truncate">{t(action.label)}</span>
               </span>
               <span className="shrink-0 text-[10px] uppercase tracking-wide text-terminal-muted">
                 {action.shortcut || ""}

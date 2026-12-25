@@ -7,6 +7,7 @@ import { useAgentStore } from "../../../agent/agentStore";
 import { ExportButton } from "../../../components/common/ExportButton";
 import { DataGrid } from "../../../components/common/DataGrid";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 import { useStockStore } from "../../../store/stockStore";
 import { InlineBar } from "./InlineBar";
 import { ScoreBadge } from "./ScoreBadge";
@@ -92,12 +93,12 @@ function factorChips(row: Record<string, unknown>): string[] {
   ].filter(([, value]) => Number(value) >= 60).map(([label]) => String(label));
 }
 
-function whyRanked(row: Record<string, unknown>): string {
+function whyRanked(row: Record<string, unknown>, t: (text: string, vars?: Record<string, string | number>) => string = (text) => text): string {
   const explicit = row.why_ranked || row.why || row.explanation;
   if (Array.isArray(explicit)) return explicit.map(String).join("; ");
   if (explicit) return String(explicit);
   const chips = factorChips(row);
-  return chips.length ? `Top drivers: ${chips.join(", ")}` : "Ranked by composite factor score and active screen filters.";
+  return chips.length ? t("Top drivers: {drivers}", { drivers: chips.join(", ") }) : t("Ranked by composite factor score and active screen filters.");
 }
 
 function priceValue(row: Record<string, unknown>): number {
@@ -155,21 +156,23 @@ function ActionButton({
   icon: typeof LineChart;
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
-      aria-label={label}
-      title={label}
+      aria-label={t(label)}
+      title={t(label)}
       className="inline-flex h-7 w-7 items-center justify-center rounded-sm border border-terminal-border text-terminal-muted transition-colors hover:border-terminal-accent hover:bg-terminal-accent/10 hover:text-terminal-accent focus-visible:border-terminal-accent focus-visible:outline-none"
       onClick={onClick}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{t(label)}</span>
     </button>
   );
 }
 
 function MarketMetricsCell({ row }: { row: Record<string, unknown> }) {
+  const t = useT();
   const price = priceValue(row);
   const move = moveValue(row);
   const values = sparklineValues(row);
@@ -181,7 +184,7 @@ function MarketMetricsCell({ row }: { row: Record<string, unknown> }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-sm font-semibold text-terminal-text">{formatPrice(price)}</div>
-          <div className="mt-1 text-[10px] uppercase text-terminal-muted">{trendLabel(move, position)}</div>
+          <div className="mt-1 text-[10px] uppercase text-terminal-muted">{t(trendLabel(move, position))}</div>
         </div>
         <div className={`inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] ${move >= 0 ? "border-terminal-pos/30 bg-terminal-pos/10 text-terminal-pos" : "border-terminal-neg/30 bg-terminal-neg/10 text-terminal-neg"}`}>
           <MoveIcon className="h-3 w-3" aria-hidden="true" />
@@ -210,6 +213,7 @@ function MarketMetricsCell({ row }: { row: Record<string, unknown> }) {
 }
 
 export function ResultsTable({ framed = true }: ResultsTableProps) {
+  const t = useT();
   const navigate = useNavigate();
   const setTicker = useStockStore((state) => state.setTicker);
   const { result, selectedRow, setSelectedRow } = useScreenerContext();
@@ -302,15 +306,15 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
     setActionMessage(null);
     try {
       await addWatchlistItem({ watchlist_name: "Default", ticker });
-      setActionMessage(`${ticker} added to watchlist`);
+      setActionMessage(t("{ticker} added to watchlist", { ticker }));
     } catch (error) {
-      setActionMessage(error instanceof Error ? error.message : "Failed to add to watchlist");
+      setActionMessage(error instanceof Error ? error.message : t("Failed to add to watchlist"));
     }
   };
 
   const openSaveAlert = (row: Record<string, unknown>) => {
     setSaveAlertRow(row);
-    setSaveAlertName(`${getTicker(row)} Screen`);
+    setSaveAlertName(t("{ticker} Screen", { ticker: getTicker(row) }));
     setSaveAlertOpen(true);
   };
 
@@ -320,12 +324,12 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
     try {
       const screenerConfig = { symbols: [getTicker(saveAlertRow)] } as Record<string, unknown>;
       await createScreenerAlert(saveAlertName.trim(), screenerConfig, undefined, getTicker(saveAlertRow));
-      setActionMessage(`Alert "${saveAlertName}" created`);
+      setActionMessage(t("Alert \"{name}\" created", { name: saveAlertName }));
       setSaveAlertOpen(false);
       setSaveAlertName("");
       setSaveAlertRow(null);
     } catch (error) {
-      setActionMessage(error instanceof Error ? error.message : "Failed to create alert");
+      setActionMessage(error instanceof Error ? error.message : t("Failed to create alert"));
     } finally {
       setSavingAlert(false);
     }
@@ -337,15 +341,15 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
         <div className="grid gap-2 md:grid-cols-[1fr_auto] md:items-center">
           <div className="grid gap-2 sm:grid-cols-3">
             <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-              <div className="font-sans text-[11px] text-terminal-muted">Showing</div>
+              <div className="font-sans text-[11px] text-terminal-muted">{t("Showing")}</div>
               <div className="mt-1 font-sans text-lg font-semibold text-terminal-text">{visibleRows.length.toLocaleString("en-IN")} / {rows.length.toLocaleString("en-IN")}</div>
             </div>
             <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-              <div className="font-sans text-[11px] text-terminal-muted">Avg ROE</div>
+              <div className="font-sans text-[11px] text-terminal-muted">{t("Avg ROE")}</div>
               <div className="mt-1 font-sans text-lg font-semibold text-terminal-text">{resultStats.avgRoe ? `${resultStats.avgRoe.toFixed(1)}%` : "--"}</div>
             </div>
             <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-              <div className="font-sans text-[11px] text-terminal-muted">Top sectors</div>
+              <div className="font-sans text-[11px] text-terminal-muted">{t("Top sectors")}</div>
               <div className="mt-1 truncate font-sans text-sm font-semibold text-terminal-text">
                 {resultStats.topSectors.length ? resultStats.topSectors.map(([sector]) => sector).join(", ") : "--"}
               </div>
@@ -357,8 +361,8 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
               className="h-10 w-full rounded-sm border border-terminal-border bg-terminal-bg pl-9 pr-3 font-sans text-sm text-terminal-text outline-none transition-colors placeholder:text-terminal-muted focus:border-terminal-accent focus-visible:ring-1 focus-visible:ring-terminal-accent/40"
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
-              placeholder="Search results"
-              aria-label="Search results"
+              placeholder={t("Search results")}
+              aria-label={t("Search results")}
             />
           </div>
         </div>
@@ -366,7 +370,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 font-sans text-xs text-terminal-muted">
             <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-            Focus
+            {t("Focus")}
           </div>
           {resultFilters.map((item) => (
             <button
@@ -380,7 +384,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
               ].join(" ")}
               onClick={() => setResultFilter(item.id)}
             >
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
         </div>
@@ -406,12 +410,12 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="truncate font-sans text-sm font-semibold text-terminal-text">{String(row.company || row.company_name || ticker || "-")}</div>
-                      <div className="mt-1 font-sans text-[11px] text-terminal-muted">{ticker || "--"} / {String(row.sector || "Unclassified")}</div>
+                      <div className="mt-1 font-sans text-[11px] text-terminal-muted">{ticker || "--"} / {String(row.sector || t("Unclassified"))}</div>
                     </div>
                     <ScoreBadge value={compositeScore(row)} max={100} label="C" />
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-2 font-sans text-xs">
-                    <span className="text-terminal-muted">P/E {formatRatio(row.pe)}</span>
+                    <span className="text-terminal-muted">{t("P/E")} {formatRatio(row.pe)}</span>
                     <span className={move >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
                       <MoveIcon className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
                       {move ? formatPct(move) : "--"}
@@ -428,10 +432,11 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
         {saveAlertOpen ? (
           <div className="rounded-md border border-terminal-border bg-terminal-panel p-3">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold text-terminal-text">Save as Screener Alert</div>
+              <div className="text-sm font-semibold text-terminal-text">{t("Save as Screener Alert")}</div>
               <button
                 type="button"
                 className="h-6 w-6 rounded-sm border border-terminal-border text-terminal-muted transition-colors hover:border-terminal-accent hover:text-terminal-accent"
+                aria-label={t("Close")}
                 onClick={() => {
                   setSaveAlertOpen(false);
                   setSaveAlertName("");
@@ -444,7 +449,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
               className="mt-2 h-9 w-full rounded-sm border border-terminal-border bg-terminal-bg px-2 font-sans text-sm text-terminal-text outline-none transition-colors placeholder:text-terminal-muted focus:border-terminal-accent"
               value={saveAlertName}
               onChange={(event) => setSaveAlertName(event.target.value)}
-              placeholder="Alert name (e.g. AAPL Value Screen)"
+              placeholder={t("Alert name (e.g. AAPL Value Screen)")}
               autoFocus
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
@@ -460,7 +465,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
                 }}
                 disabled={savingAlert || !saveAlertName.trim()}
               >
-                {savingAlert ? "Saving..." : "Save Alert"}
+                {savingAlert ? t("Saving...") : t("Save Alert")}
               </button>
               <button
                 className="rounded-sm border border-terminal-border px-3 py-1.5 text-xs text-terminal-muted transition-colors hover:border-terminal-border-hover hover:text-terminal-text"
@@ -469,7 +474,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
                   setSaveAlertName("");
                 }}
               >
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </div>
@@ -483,7 +488,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
         selectedIndex={selectedIndex >= 0 ? selectedIndex : undefined}
         onRowSelect={(idx) => setSelectedRow(visibleRows[idx] || null)}
         onRowOpen={(idx) => setSelectedRow(visibleRows[idx] || null)}
-        emptyText={rows.length ? "No results match this focus. Clear search or choose All." : "Run a screen to see ranked stocks here."}
+        emptyText={rows.length ? t("No results match this focus. Clear search or choose All.") : t("Run a screen to see ranked stocks here.")}
         rowActions={(row) => (
           <div className="flex flex-nowrap gap-1">
             <ActionButton
@@ -565,7 +570,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
         columns={[
           {
             key: "company",
-            header: "Company",
+            header: t("Company"),
             sortable: true,
             widthClassName: "min-w-[260px]",
             sortValue: (row) => String(row.company || row.company_name || row.ticker || ""),
@@ -580,7 +585,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
                     <div className="mt-0.5 flex items-center gap-2 font-sans text-[11px] text-terminal-muted">
                       <span>{getTicker(row) || "--"}</span>
                       <span aria-hidden="true">/</span>
-                      <span>{String(row.sector || "Unclassified")}</span>
+                      <span>{String(row.sector || t("Unclassified"))}</span>
                     </div>
                   </div>
                 </div>
@@ -589,7 +594,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
           },
           {
             key: "market_metrics",
-            header: "Market Metrics",
+            header: t("Market Metrics"),
             sortable: true,
             widthClassName: "min-w-[240px]",
             sortValue: (row) => priceValue(row),
@@ -597,7 +602,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
           },
           {
             key: "match",
-            header: "Match",
+            header: t("Match"),
             align: "right",
             sortable: true,
             sortValue: (row) => compositeScore(row),
@@ -615,11 +620,11 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
           },
           {
             key: "why",
-            header: "Why it matches",
+            header: t("Why it matches"),
             widthClassName: "min-w-[300px]",
             renderCell: (row) => (
               <div className="min-w-0">
-                <span className="block max-w-[360px] truncate font-sans text-xs text-terminal-text" title={whyRanked(row)}>{whyRanked(row)}</span>
+                <span className="block max-w-[360px] truncate font-sans text-xs text-terminal-text" title={whyRanked(row, t)}>{whyRanked(row, t)}</span>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {factorChips(row).slice(0, 3).map((chip) => (
                     <span key={`${getTicker(row)}-${chip}`} className="rounded-full border border-terminal-border bg-terminal-bg px-2 py-0.5 font-sans text-[10px] text-terminal-muted">{chip}</span>
@@ -630,7 +635,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
           },
           {
             key: "mcap",
-            header: "Market Cap",
+            header: t("Market Cap"),
             align: "right",
             sortable: true,
             sortValue: (row) => toNum(row.market_cap),
@@ -638,20 +643,20 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
           },
           {
             key: "valuation_quality",
-            header: "Valuation / Quality",
+            header: t("Valuation / Quality"),
             align: "right",
             sortable: true,
             sortValue: (row) => firstNum(row, ["roe", "roe_pct"]),
             renderCell: (row) => (
               <div className="text-right font-sans">
-                <div className="text-terminal-text">P/E {formatRatio(row.pe)}</div>
-                <div className="text-[11px] text-terminal-muted">ROE {formatPct(row.roe ?? row.roe_pct)}</div>
+                <div className="text-terminal-text">{t("P/E")} {formatRatio(row.pe)}</div>
+                <div className="text-[11px] text-terminal-muted">{t("ROE")} {formatPct(row.roe ?? row.roe_pct)}</div>
               </div>
             ),
           },
           {
             key: "roce",
-            header: "ROCE",
+            header: t("ROCE"),
             align: "right",
             sortable: true,
             sortValue: (row) => toNum(row.roce),
@@ -664,7 +669,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
           },
           {
             key: "spark",
-            header: "Trend",
+            header: t("Trend"),
             align: "right",
             sortable: true,
             sortValue: (row) => moveValue(row),
@@ -675,7 +680,7 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
                   <div className={move >= 0 ? "text-sm font-semibold text-terminal-pos" : "text-sm font-semibold text-terminal-neg"}>
                     {move ? formatPct(move) : "--"}
                   </div>
-                  <div className="mt-1 text-[10px] uppercase text-terminal-muted">1Y bias</div>
+                  <div className="mt-1 text-[10px] uppercase text-terminal-muted">{t("1Y bias")}</div>
                 </div>
               );
             },
@@ -689,8 +694,8 @@ export function ResultsTable({ framed = true }: ResultsTableProps) {
 
   return (
     <TerminalPanel
-      title="Results"
-      subtitle={`Rows: ${rows.length}`}
+      title={t("Results")}
+      subtitle={t("Rows: {count}", { count: rows.length })}
       actions={<ExportButton source="screener_results" data={rows} />}
     >
       {table}

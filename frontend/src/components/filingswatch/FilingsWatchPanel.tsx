@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useT } from "../../i18n";
 import { TerminalBadge, TerminalButton, TerminalInput, TerminalPanel, TerminalSelect } from "../terminal/index";
 import {
   fetchFilingsWatchEvents,
@@ -11,6 +12,7 @@ import {
   type FilingsWatchSettings,
   FILINGS_WATCH_NOTIFY_OPTIONS,
 } from "../../api/filingsWatch";
+import { formatDateTime as fmtDateTime } from "../../i18n/format";
 
 const EMPTY_SETTINGS: FilingsWatchSettings = {
   enabled: false,
@@ -40,7 +42,7 @@ function formatAt(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return fmtDateTime(date, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function mergeNotify(list: FilingsWatchNotifyKind[], value: FilingsWatchNotifyKind, next: boolean): FilingsWatchNotifyKind[] {
@@ -48,6 +50,7 @@ function mergeNotify(list: FilingsWatchNotifyKind[], value: FilingsWatchNotifyKi
 }
 
 export function FilingsWatchPanel() {
+  const t = useT();
   const [settings, setSettings] = useState<FilingsWatchSettings>(EMPTY_SETTINGS);
   const [events, setEvents] = useState<FilingsWatchEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,7 +97,7 @@ export function FilingsWatchPanel() {
       setSettings(saved);
       window.dispatchEvent(
         new CustomEvent("ot:alert-toast", {
-          detail: { title: "Filings watch saved", message: "Your filings watch settings were updated.", variant: "success", ttlMs: 4000 },
+          detail: { title: t("Filings watch saved"), message: t("Your filings watch settings were updated."), variant: "success", ttlMs: 4000 },
         }),
       );
     } catch (err) {
@@ -123,11 +126,11 @@ export function FilingsWatchPanel() {
 
   return (
     <TerminalPanel
-      title="Filings watch"
-      subtitle="Scheduled auto-import + alerts across your watchlists"
+      title={t("Filings watch")}
+      subtitle={t("Scheduled auto-import + alerts across your watchlists")}
       actions={
         <TerminalButton size="sm" variant="accent" loading={running} disabled={!enabled} onClick={handleRunNow}>
-          Run now
+          {t("Run now")}
         </TerminalButton>
       }
     >
@@ -139,12 +142,12 @@ export function FilingsWatchPanel() {
               checked={enabled}
               onChange={(event) => updateSettings({ enabled: event.target.checked })}
               className="h-4 w-4 accent-[#FF6B00]"
-              aria-label="Enable filings watch"
+              aria-label={t("Enable filings watch")}
             />
-            <span className="text-terminal-text">{enabled ? "Enabled" : "Disabled"}</span>
+            <span className="text-terminal-text">{enabled ? t("Enabled") : t("Disabled")}</span>
           </label>
           {!enabled ? (
-            <div className="text-terminal-muted">Enable to collect filings and alert you on new documents and analysis changes.</div>
+            <div className="text-terminal-muted">{t("Enable to collect filings and alert you on new documents and analysis changes.")}</div>
           ) : null}
         </div>
 
@@ -152,19 +155,19 @@ export function FilingsWatchPanel() {
           <>
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <div className="mb-1 text-terminal-muted">Symbols from</div>
+                <div className="mb-1 text-terminal-muted">{t("Symbols from")}</div>
                 <TerminalSelect
                   value={settings.symbols_source}
                   onChange={(event) => updateSettings({ symbols_source: event.target.value as FilingsWatchSettings["symbols_source"] })}
-                  aria-label="Symbols source"
+                  aria-label={t("Symbols source")}
                 >
-                  <option value="watchlists">Watchlists</option>
-                  <option value="custom">Custom list</option>
+                  <option value="watchlists">{t("Watchlists")}</option>
+                  <option value="custom">{t("Custom list")}</option>
                 </TerminalSelect>
               </div>
 
               <div>
-                <div className="mb-1 text-terminal-muted">Run hour (UTC)</div>
+                <div className="mb-1 text-terminal-muted">{t("Run hour (UTC)")}</div>
                 <TerminalInput
                   type="number"
                   min={0}
@@ -175,14 +178,14 @@ export function FilingsWatchPanel() {
                       run_hour_utc: Math.min(23, Math.max(0, parseInt(event.target.value || "0", 10) || 0)),
                     })
                   }
-                  aria-label="Run hour UTC"
+                  aria-label={t("Run hour UTC")}
                 />
               </div>
             </div>
 
             {settings.symbols_source === "custom" ? (
               <div>
-                <div className="mb-1 text-terminal-muted">Custom symbols (comma separated)</div>
+                <div className="mb-1 text-terminal-muted">{t("Custom symbols (comma separated)")}</div>
                 <TerminalInput
                   as="textarea"
                   rows={2}
@@ -195,16 +198,16 @@ export function FilingsWatchPanel() {
                         .filter(Boolean),
                     })
                   }
-                  placeholder="e.g. TATA, INFOSYS, WIPRO"
-                  aria-label="Custom symbols"
+                  placeholder={t("e.g. TATA, INFOSYS, WIPRO")}
+                  aria-label={t("Custom symbols")}
                 />
               </div>
             ) : (
-              <div className="text-terminal-muted">Automatically sweeps every symbol in your watchlists.</div>
+              <div className="text-terminal-muted">{t("Automatically sweeps every symbol in your watchlists.")}</div>
             )}
 
             <div>
-              <div className="mb-1 text-terminal-muted">Notify on</div>
+              <div className="mb-1 text-terminal-muted">{t("Notify on")}</div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {FILINGS_WATCH_NOTIFY_OPTIONS.map((option) => (
                   <label key={option.value} className="flex items-center gap-2 cursor-pointer">
@@ -217,16 +220,16 @@ export function FilingsWatchPanel() {
                       className="h-4 w-4 accent-[#FF6B00]"
                       aria-label={`Notify on ${option.value}`}
                     />
-                    <span className="text-terminal-text">{option.label}</span>
+                    <span className="text-terminal-text">{t(option.label)}</span>
                   </label>
                 ))}
               </div>
             </div>
 
             <div className="flex items-center justify-between border-t border-terminal-border pt-3">
-              <div className="text-terminal-muted">{events.length} event(s) recorded across {symbols.length} symbol(s).</div>
+              <div className="text-terminal-muted">{t("{events} event(s) recorded across {symbols} symbol(s).", { events: events.length, symbols: symbols.length })}</div>
               <TerminalButton size="sm" onClick={handleSave} loading={saving}>
-                {saving ? "Saving…" : "Save"}
+                {saving ? t("Saving…") : t("Save")}
               </TerminalButton>
             </div>
           </>
@@ -235,12 +238,12 @@ export function FilingsWatchPanel() {
         {error ? <div className="rounded border border-terminal-neg/50 bg-terminal-neg/10 p-2 text-terminal-neg">{error}</div> : null}
 
         {loading ? (
-          <div className="text-terminal-muted">Loading filings watch…</div>
+          <div className="text-terminal-muted">{t("Loading filings watch…")}</div>
         ) : (
           <div className="space-y-3">
             {symbols.length === 0 ? (
               <div className="rounded border border-terminal-border bg-terminal-bg p-3 text-terminal-muted">
-                No filings-watch events yet. Enable the watch and run it once to see results.
+                {t("No filings-watch events yet. Enable the watch and run it once to see results.")}
               </div>
             ) : (
               symbols.map((symbol) => {
@@ -257,7 +260,7 @@ export function FilingsWatchPanel() {
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          Open filings →
+                          {t("Open filings →")}
                         </a>
                       ) : null}
                     </div>
@@ -266,7 +269,7 @@ export function FilingsWatchPanel() {
                         <li key={`${event.kind}-${event.at}-${index}`} className="flex items-start justify-between gap-2 text-xs">
                           <div className="flex items-center gap-2 min-w-0">
                             <TerminalBadge size="sm" variant={KIND_VARIANT[event.kind] ?? "neutral"}>
-                              {KIND_LABEL[event.kind] ?? event.kind}
+                              {KIND_LABEL[event.kind] ? t(KIND_LABEL[event.kind]) : event.kind}
                             </TerminalBadge>
                             <span className="truncate text-terminal-text">{event.title || "—"}</span>
                           </div>

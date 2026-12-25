@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { fetchCryptoCoinDetail, fetchCryptoMarkets, type CryptoMarketRow } from "../../api/client";
 import { TerminalPanel } from "../terminal/TerminalPanel";
+import { useT } from "../../i18n";
 
 function pctClass(v: number): string {
   return v >= 0 ? "text-terminal-pos" : "text-terminal-neg";
@@ -13,6 +14,7 @@ function fmt(v: number, maxDigits = 2): string {
 }
 
 export function CryptoOverview() {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState("all");
   const [selectedSymbol, setSelectedSymbol] = useState("BTC-USD");
@@ -48,12 +50,12 @@ export function CryptoOverview() {
 
   return (
     <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-      <TerminalPanel title="Crypto Overview" subtitle="Market board + filters" bodyClassName="space-y-3 xl:col-span-2">
+      <TerminalPanel title={t("Crypto Overview")} subtitle={t("Market board + filters")} bodyClassName="space-y-3 xl:col-span-2">
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search coin"
+            placeholder={t("Search coin")}
             className="min-w-[220px] rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs text-terminal-text"
           />
           <select
@@ -61,12 +63,12 @@ export function CryptoOverview() {
             onChange={(e) => setSector(e.target.value)}
             className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs text-terminal-text"
           >
-            <option value="all">All sectors</option>
+            <option value="all">{t("All sectors")}</option>
             <option value="L1">L1</option>
             <option value="DeFi">DeFi</option>
-            <option value="Memes">Memes</option>
+            <option value="Memes">{t("Memes")}</option>
             <option value="AI">AI</option>
-            <option value="Gaming">Gaming</option>
+            <option value="Gaming">{t("Gaming")}</option>
             <option value="RWA">RWA</option>
           </select>
         </div>
@@ -75,11 +77,11 @@ export function CryptoOverview() {
           <table className="w-full text-xs">
             <thead className="text-terminal-muted">
               <tr>
-                <th className="text-left">Symbol</th>
-                <th className="text-right">Price</th>
+                <th className="text-left">{t("Symbol")}</th>
+                <th className="text-right">{t("Price")}</th>
                 <th className="text-right">24h</th>
-                <th className="text-right">Volume</th>
-                <th className="pl-4 text-left">Sector</th>
+                <th className="text-right">{t("Volume")}</th>
+                <th className="pl-4 text-left">{t("Sector")}</th>
               </tr>
             </thead>
             <tbody>
@@ -105,9 +107,9 @@ export function CryptoOverview() {
         </div>
       </TerminalPanel>
 
-      <TerminalPanel title="Coin Detail" subtitle={selected?.symbol || "Select a coin"} bodyClassName="space-y-2">
+      <TerminalPanel title={t("Coin Detail")} subtitle={selected?.symbol || t("Select a coin")} bodyClassName="space-y-2">
         {!detailQuery.data ? (
-          <div className="text-xs text-terminal-muted">Loading detail...</div>
+          <div className="text-xs text-terminal-muted">{t("Loading detail...")}</div>
         ) : (
           <>
             <div className="text-xs text-terminal-text">{detailQuery.data.name}</div>
@@ -115,24 +117,24 @@ export function CryptoOverview() {
             <div className={`text-xs ${pctClass(detailQuery.data.change_24h)}`}>{detailQuery.data.change_24h.toFixed(2)}%</div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div>
-                <div className="text-terminal-muted">24h High</div>
+                <div className="text-terminal-muted">{t("24h High")}</div>
                 <div>{fmt(detailQuery.data.high_24h, 4)}</div>
               </div>
               <div>
-                <div className="text-terminal-muted">24h Low</div>
+                <div className="text-terminal-muted">{t("24h Low")}</div>
                 <div>{fmt(detailQuery.data.low_24h, 4)}</div>
               </div>
               <div>
-                <div className="text-terminal-muted">Volume</div>
+                <div className="text-terminal-muted">{t("Volume")}</div>
                 <div>{fmt(Math.round(detailQuery.data.volume_24h), 0)}</div>
               </div>
               <div>
-                <div className="text-terminal-muted">Mkt Cap</div>
+                <div className="text-terminal-muted">{t("Mkt Cap")}</div>
                 <div>{fmt(Math.round(detailQuery.data.market_cap), 0)}</div>
               </div>
             </div>
             <div className="text-xs text-terminal-muted">
-              Sparkline points: {detailQuery.data.sparkline.length}
+              {t("Sparkline points:")} {detailQuery.data.sparkline.length}
             </div>
           </>
         )}

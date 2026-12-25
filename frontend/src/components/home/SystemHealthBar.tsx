@@ -1,3 +1,5 @@
+import { useT } from "../../i18n";
+
 export type SystemHealthTone =
   | "ok"
   | "warning"
@@ -23,17 +25,18 @@ export type SystemHealthBarProps = {
 export function SystemHealthBar({
   items,
   className = "",
-  ariaLabel = "System health indicators",
+  ariaLabel,
 }: SystemHealthBarProps) {
+  const t = useT();
   return (
-    <section className={["ot-home-widget-status-bar", className].filter(Boolean).join(" ")} aria-label={ariaLabel}>
+    <section className={["ot-home-widget-status-bar", className].filter(Boolean).join(" ")} aria-label={ariaLabel ?? t("System health indicators")}>
       <ul className="ot-home-widget-status-list">
         {items.map((item) => (
           <li key={item.id} className="ot-home-widget-status-item" data-tone={item.tone}>
             <span className="ot-home-widget-status-dot" aria-hidden="true" />
             <span className="ot-home-widget-status-copy">
-              <span className="ot-home-widget-status-label">{item.label}</span>
-              <span className="ot-home-widget-status-value">{item.value}</span>
+              <span className="ot-home-widget-status-label">{t(item.label)}</span>
+              <span className="ot-home-widget-status-value">{t(item.value)}</span>
             </span>
           </li>
         ))}

@@ -4,6 +4,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { IdeasBoard } from "../components/ideas/IdeasBoard";
 import { DenseTable, type DenseTableColumn } from "../components/terminal/DenseTable";
+import { useT } from "../i18n";
+import { formatTime as fmtTime } from "../i18n/format";
 
 type HotlistType = "gainers" | "losers" | "most_active" | "52w_high" | "52w_low" | "gap_up" | "gap_down" | "unusual_volume";
 type HotlistMarket = "IN" | "US";
@@ -73,6 +75,7 @@ function toRow(item: HotlistItem, index: number): HotlistRow {
 }
 
 export function HotlistsPage() {
+  const t = useT();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get("view") === "ideas" ? "ideas" : "lists";
@@ -110,7 +113,7 @@ export function HotlistsPage() {
       } catch (err) {
         if (!active) return;
         setRows([]);
-        setError(err instanceof Error ? err.message : "Unable to load hotlists");
+        setError(err instanceof Error ? err.message : t("Unable to load hotlists"));
       } finally {
         if (active) setLoading(false);
       }
@@ -129,13 +132,13 @@ export function HotlistsPage() {
 
   const columns = useMemo<Array<DenseTableColumn<HotlistRow>>>(() => {
     return [
-      { key: "rank", title: "Rank", width: 56, align: "right", type: "number", sortable: true, frozen: true, getValue: (row) => row.rank },
-      { key: "symbol", title: "Symbol", width: 120, type: "text", sortable: true, frozen: true, getValue: (row) => row.symbol },
-      { key: "name", title: "Name", width: 220, type: "text", sortable: true, getValue: (row) => row.name },
-      { key: "price", title: "Price", width: 120, align: "right", type: "currency", sortable: true, getValue: (row) => row.price },
+      { key: "rank", title: t("Rank"), width: 56, align: "right", type: "number", sortable: true, frozen: true, getValue: (row) => row.rank },
+      { key: "symbol", title: t("Symbol"), width: 120, type: "text", sortable: true, frozen: true, getValue: (row) => row.symbol },
+      { key: "name", title: t("Name"), width: 220, type: "text", sortable: true, getValue: (row) => row.name },
+      { key: "price", title: t("Price"), width: 120, align: "right", type: "currency", sortable: true, getValue: (row) => row.price },
       {
         key: "change",
-        title: "Change",
+        title: t("Change"),
         width: 110,
         align: "right",
         type: "currency",
@@ -150,7 +153,7 @@ export function HotlistsPage() {
       },
       {
         key: "change_pct",
-        title: "Change %",
+        title: t("Change %"),
         width: 110,
         align: "right",
         type: "percent",
@@ -163,10 +166,10 @@ export function HotlistsPage() {
           </span>
         ),
       },
-      { key: "volume", title: "Volume", width: 130, align: "right", type: "volume", sortable: true, getValue: (row) => row.volume },
-      { key: "sparkline", title: "Sparkline", width: 100, type: "sparkline", getValue: (row) => row.sparkline },
+      { key: "volume", title: t("Volume"), width: 130, align: "right", type: "volume", sortable: true, getValue: (row) => row.volume },
+      { key: "sparkline", title: t("Sparkline"), width: 100, type: "sparkline", getValue: (row) => row.sparkline },
     ];
-  }, []);
+  }, [t]);
 
   return (
     <div className="h-full flex flex-col overflow-hidden px-3 py-2">
@@ -183,7 +186,7 @@ export function HotlistsPage() {
               }`}
               onClick={() => setListType(tab.id)}
             >
-              {tab.label}
+              {t(tab.label)}
             </button>
           ))}
         </div>
@@ -215,7 +218,7 @@ export function HotlistsPage() {
             }`}
             onClick={() => setSearchParams({})}
           >
-            Lists
+            {t("Lists")}
           </button>
           <button
             type="button"
@@ -225,7 +228,7 @@ export function HotlistsPage() {
             }`}
             onClick={() => setSearchParams({ view: "ideas" })}
           >
-            Ideas
+            {t("Ideas")}
           </button>
         </div>
       </div>
@@ -237,11 +240,11 @@ export function HotlistsPage() {
       ) : (
         <>
           <div className="mb-2 flex items-center justify-between text-[11px] text-terminal-muted">
-            <span>{loading ? "Refreshing..." : `${HOTLIST_TABS.find((tab) => tab.id === listType)?.label ?? "Hotlist"} rankings`}</span>
+            <span>{loading ? t("Refreshing...") : t("{list} rankings", { list: t(HOTLIST_TABS.find((tab) => tab.id === listType)?.label ?? "Hotlist") })}</span>
             <span>
-              Updated:{" "}
+              {t("Updated:")}{" "}
               {updatedAt
-                ? new Date(updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+                ? fmtTime(new Date(updatedAt), { hour: "2-digit", minute: "2-digit", second: "2-digit" })
                 : "--:--:--"}
             </span>
           </div>
@@ -252,7 +255,7 @@ export function HotlistsPage() {
 
           {!loading && !error && rows.length === 0 ? (
             <div className="mb-2 rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-xs text-terminal-muted">
-              No symbols match this list right now (e.g. no gainers when every tracked stock is down), or price history is unavailable.
+              {t("No symbols match this list right now (e.g. no gainers when every tracked stock is down), or price history is unavailable.")}
             </div>
           ) : null}
 

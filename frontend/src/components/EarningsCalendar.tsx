@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 
 import { usePortfolioEarnings } from "../hooks/useStocks";
+import { useT } from "../i18n";
+import { formatDate as fmtDate } from "../i18n/format";
 
 function monthStart(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
@@ -15,6 +17,7 @@ function keyOf(y: number, m: number, d: number): string {
 }
 
 export function EarningsCalendar({ symbols }: { symbols: string[] }) {
+  const t = useT();
   const [cursor, setCursor] = useState(() => monthStart(new Date()));
   const [selectedDate, setSelectedDate] = useState("");
   const { data = [], isLoading } = usePortfolioEarnings(symbols, 60);
@@ -50,14 +53,14 @@ export function EarningsCalendar({ symbols }: { symbols: string[] }) {
     <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_280px]">
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
         <div className="mb-2 flex items-center justify-between">
-          <div className="text-sm font-semibold text-terminal-accent">Earnings Calendar</div>
+          <div className="text-sm font-semibold text-terminal-accent">{t("Earnings Calendar")}</div>
           <div className="flex gap-1">
-            <button className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted" onClick={() => setCursor((c) => addMonths(c, -1))}>Prev</button>
-            <button className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted" onClick={() => setCursor((c) => addMonths(c, 1))}>Next</button>
+            <button className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted" onClick={() => setCursor((c) => addMonths(c, -1))}>{t("Prev")}</button>
+            <button className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted" onClick={() => setCursor((c) => addMonths(c, 1))}>{t("Next")}</button>
           </div>
         </div>
-        <div className="mb-2 text-xs text-terminal-muted">{cursor.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</div>
-        <div className="grid grid-cols-7 gap-1 text-[11px] text-terminal-muted">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d}>{d}</div>)}</div>
+        <div className="mb-2 text-xs text-terminal-muted">{fmtDate(cursor, { month: "long", year: "numeric", timeZone: "UTC" }, "en-US")}</div>
+        <div className="grid grid-cols-7 gap-1 text-[11px] text-terminal-muted">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d}>{t(d)}</div>)}</div>
         <div className="mt-1 grid grid-cols-7 gap-1">
           {cells.map((cell) => {
             if (cell.day == null) return <div key={cell.key} className="h-12" />;
@@ -78,30 +81,30 @@ export function EarningsCalendar({ symbols }: { symbols: string[] }) {
 
       <div className="space-y-3">
         <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-sm font-semibold text-terminal-accent">This Week</div>
-          {isLoading ? <div className="mt-2 text-xs text-terminal-muted">Loading earnings...</div> : null}
-          {!isLoading && thisWeek.length === 0 ? <div className="mt-2 text-xs text-terminal-muted">No earnings in range.</div> : null}
+          <div className="text-sm font-semibold text-terminal-accent">{t("This Week")}</div>
+          {isLoading ? <div className="mt-2 text-xs text-terminal-muted">{t("Loading earnings...")}</div> : null}
+          {!isLoading && thisWeek.length === 0 ? <div className="mt-2 text-xs text-terminal-muted">{t("No earnings in range.")}</div> : null}
           <div className="mt-2 space-y-2">
             {thisWeek.map((row) => (
               <div key={`${row.symbol}-${row.earnings_date}`} className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs">
                 <div className="font-semibold text-terminal-text">{row.symbol}</div>
                 <div className="text-terminal-muted">{row.earnings_date} ({row.fiscal_quarter})</div>
-                <div className="text-terminal-muted">Est EPS: {row.estimated_eps ?? "-"}</div>
+                <div className="text-terminal-muted">{t("Est EPS: {value}", { value: row.estimated_eps ?? "-" })}</div>
               </div>
             ))}
           </div>
         </div>
 
         <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-sm font-semibold text-terminal-accent">Selected Date</div>
-          {!selectedDate ? <div className="mt-2 text-xs text-terminal-muted">Select a date.</div> : null}
-          {selectedDate && selectedRows.length === 0 ? <div className="mt-2 text-xs text-terminal-muted">No earnings for {selectedDate}.</div> : null}
+          <div className="text-sm font-semibold text-terminal-accent">{t("Selected Date")}</div>
+          {!selectedDate ? <div className="mt-2 text-xs text-terminal-muted">{t("Select a date.")}</div> : null}
+          {selectedDate && selectedRows.length === 0 ? <div className="mt-2 text-xs text-terminal-muted">{t("No earnings for {date}.", { date: selectedDate })}</div> : null}
           <div className="mt-2 space-y-2">
             {selectedRows.map((row) => (
               <div key={`${row.symbol}-${row.earnings_date}-sel`} className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs">
                 <div className="font-semibold text-terminal-text">{row.symbol}</div>
                 <div className="text-terminal-muted">{row.fiscal_quarter} - {row.time.toUpperCase()}</div>
-                <div className="text-terminal-muted">Est EPS: {row.estimated_eps ?? "-"}</div>
+                <div className="text-terminal-muted">{t("Est EPS: {value}", { value: row.estimated_eps ?? "-" })}</div>
               </div>
             ))}
           </div>

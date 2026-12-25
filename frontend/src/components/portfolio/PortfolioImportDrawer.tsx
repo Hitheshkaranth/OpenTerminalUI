@@ -14,6 +14,7 @@ import {
   type KiteHolding,
 } from "../../api/portfolioImport";
 import { parsePortfolioCsv, type CsvParseResult } from "../../utils/portfolioCsv";
+import { useT } from "../../i18n";
 
 type Props = {
   open: boolean;
@@ -24,6 +25,7 @@ type Props = {
 type KitePreview = KiteHolding;
 
 export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
+  const t = useT();
   // Reset state when drawer opens
   useEffect(() => {
     if (open) {
@@ -94,7 +96,7 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
       const err = e as { response?: { status?: number; data?: { detail?: unknown } }; message?: string };
       const detail = typeof err?.response?.data?.detail === "string" ? err.response.data.detail : null;
       const status = err?.response?.status;
-      setKiteError(detail || (status ? `HTTP ${status}: Kite request failed` : err?.message || "Failed to fetch Kite holdings"));
+      setKiteError(detail || (status ? t("HTTP {status}: Kite request failed", { status }) : err?.message || t("Failed to fetch Kite holdings")));
       setKiteRows([]);
     } finally {
       setKiteLoading(false);
@@ -115,7 +117,7 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
         imported: 0,
         skipped: 0,
         mode,
-        errors: [{ row: 0, ticker: null, reason: e instanceof Error ? e.message : "Import failed" }],
+        errors: [{ row: 0, ticker: null, reason: e instanceof Error ? e.message : t("Import failed") }],
       });
     } finally {
       setImporting(false);
@@ -123,31 +125,31 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
   };
 
   const tabs = [
-    { id: "csv", label: "CSV file" },
-    { id: "kite", label: "Zerodha Kite" },
+    { id: "csv", label: t("CSV file") },
+    { id: "kite", label: t("Zerodha Kite") },
   ];
 
   const previewColumns = [
-    { key: "ticker", label: "Ticker", render: (r: ImportRow) => r.ticker },
-    { key: "qty", label: "Qty", render: (r: ImportRow) => r.quantity },
-    { key: "avg", label: "Avg", render: (r: ImportRow) => r.avg_buy_price.toFixed(2) },
-    { key: "date", label: "Date", render: (r: ImportRow) => r.buy_date ?? "-" },
+    { key: "ticker", label: t("Ticker"), render: (r: ImportRow) => r.ticker },
+    { key: "qty", label: t("Qty"), render: (r: ImportRow) => r.quantity },
+    { key: "avg", label: t("Avg"), render: (r: ImportRow) => r.avg_buy_price.toFixed(2) },
+    { key: "date", label: t("Date"), render: (r: ImportRow) => r.buy_date ?? "-" },
   ];
 
   const kiteColumns = [
-    { key: "symbol", label: "Symbol", render: (r: KitePreview) => r.symbol },
-    { key: "exchange", label: "Exchange", render: (r: KitePreview) => r.exchange },
-    { key: "qty", label: "Qty", render: (r: KitePreview) => r.quantity },
-    { key: "avg", label: "Avg", render: (r: KitePreview) => r.average_price.toFixed(2) },
-    { key: "last", label: "Last", render: (r: KitePreview) => r.last_price?.toFixed(2) ?? "-" },
-    { key: "pnl", label: "P&L", render: (r: KitePreview) => r.pnl?.toFixed(2) ?? "-" },
+    { key: "symbol", label: t("Symbol"), render: (r: KitePreview) => r.symbol },
+    { key: "exchange", label: t("Exchange"), render: (r: KitePreview) => r.exchange },
+    { key: "qty", label: t("Qty"), render: (r: KitePreview) => r.quantity },
+    { key: "avg", label: t("Avg"), render: (r: KitePreview) => r.average_price.toFixed(2) },
+    { key: "last", label: t("Last"), render: (r: KitePreview) => r.last_price?.toFixed(2) ?? "-" },
+    { key: "pnl", label: t("P&L"), render: (r: KitePreview) => r.pnl?.toFixed(2) ?? "-" },
   ];
 
   return (
     <TerminalModal
       open={open}
       onClose={onClose}
-      title="Import holdings"
+      title={t("Import holdings")}
       size="lg"
     >
       <div className="flex flex-col gap-3">
@@ -157,7 +159,7 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
         {tab === "csv" && (
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">
-              <label className="text-[11px] uppercase tracking-wide text-terminal-muted">Upload CSV</label>
+              <label className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Upload CSV")}</label>
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -167,7 +169,7 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-[11px] uppercase tracking-wide text-terminal-muted">Or paste CSV</label>
+              <label className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Or paste CSV")}</label>
               <TerminalInput
                 as="textarea"
                 className="min-h-24 font-mono text-xs"
@@ -175,7 +177,7 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
                 onChange={(e) => setPasteText(e.target.value)}
               />
               <TerminalButton size="sm" onClick={handlePaste}>
-                Parse
+                {t("Parse")}
               </TerminalButton>
             </div>
 
@@ -183,13 +185,13 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-terminal-accent">
-                    Detected: {parsedResult.detectedFormat}
+                    {t("Detected:")} {parsedResult.detectedFormat}
                   </span>
                   <span className="text-terminal-muted">
-                    {parsedResult.rows.length} rows
+                    {t("{count} rows", { count: parsedResult.rows.length })}
                   </span>
                   <span className={parsedResult.errors.length > 0 ? "text-terminal-neg" : "text-terminal-muted"}>
-                    {parsedResult.errors.length} errors
+                    {t("{count} errors", { count: parsedResult.errors.length })}
                   </span>
                 </div>
 
@@ -197,7 +199,7 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
                   <div className="flex flex-col gap-1 rounded border border-terminal-neg/30 bg-terminal-neg/5 px-2 py-1.5">
                     {parsedResult.errors.map((err, i) => (
                       <div key={i} className="text-[11px] text-terminal-neg">
-                        Line {err.line}: {err.reason}
+                        {t("Line {line}:", { line: err.line })} {err.reason}
                       </div>
                     ))}
                   </div>
@@ -205,7 +207,7 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
 
                 {parsedResult.rows.length > 0 && (
                   <div className="mt-1">
-                    <div className="mb-1 text-[11px] text-terminal-muted">Preview (first 20 rows)</div>
+                    <div className="mb-1 text-[11px] text-terminal-muted">{t("Preview (first 20 rows)")}</div>
                     <TerminalTable
                       columns={previewColumns}
                       rows={parsedResult.rows.slice(0, 20)}
@@ -214,7 +216,7 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
                     />
                     {parsedResult.rows.length > 20 && (
                       <div className="mt-1 text-[11px] text-terminal-muted">
-                        Showing 20 of {parsedResult.rows.length} rows
+                        {t("Showing 20 of {count} rows", { count: parsedResult.rows.length })}
                       </div>
                     )}
                   </div>
@@ -228,21 +230,21 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
         {tab === "kite" && (
           <div className="flex flex-col gap-3">
             <TerminalButton size="sm" variant="accent" onClick={handleKiteFetch} loading={kiteLoading}>
-              Fetch holdings from Kite
+              {t("Fetch holdings from Kite")}
             </TerminalButton>
 
             {kiteError && (
               <div className="rounded border border-terminal-neg/30 bg-terminal-neg/5 px-2 py-1.5">
                 <div className="text-xs text-terminal-neg">{kiteError}</div>
                 <div className="mt-1 text-[11px] text-terminal-muted">
-                  Configure KITE_* keys in .env or log in via Settings
+                  {t("Configure KITE_* keys in .env or log in via Settings")}
                 </div>
               </div>
             )}
 
             {kiteRows.length > 0 && (
               <div className="flex flex-col gap-2">
-                <div className="text-xs text-terminal-muted">{kiteRows.length} holdings fetched</div>
+                <div className="text-xs text-terminal-muted">{t("{count} holdings fetched", { count: kiteRows.length })}</div>
                 <TerminalTable
                   columns={kiteColumns}
                   rows={kiteRows}
@@ -266,7 +268,7 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
                 onChange={() => setMode("append")}
                 className="accent-terminal-accent"
               />
-              Append
+              {t("Append")}
             </label>
             <label className="flex items-center gap-1">
               <input
@@ -277,11 +279,11 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
                 onChange={() => setMode("replace")}
                 className="accent-terminal-neg"
               />
-              Replace all holdings
+              {t("Replace all holdings")}
             </label>
             {mode === "replace" && (
               <TerminalBadge variant="danger" size="sm">
-                This deletes every existing holding
+                {t("This deletes every existing holding")}
               </TerminalBadge>
             )}
           </div>
@@ -293,11 +295,11 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
               disabled={activeRows.length === 0 || importing}
               loading={importing}
             >
-              Import {activeRows.length} holdings
+              {t("Import {count} holdings", { count: activeRows.length })}
             </TerminalButton>
             {importResult ? (
               <TerminalButton size="sm" onClick={onClose}>
-                Done
+                {t("Done")}
               </TerminalButton>
             ) : null}
           </div>
@@ -306,23 +308,23 @@ export function PortfolioImportDrawer({ open, onClose, onImported }: Props) {
             <div className="flex flex-col gap-1 rounded border border-terminal-border bg-terminal-panel px-2 py-1.5 text-xs">
               <div className="flex items-center gap-2">
                 <TerminalBadge variant="success">
-                  Imported {importResult.imported}
+                  {t("Imported {count}", { count: importResult.imported })}
                 </TerminalBadge>
                 <TerminalBadge variant="neutral">
-                  Skipped {importResult.skipped}
+                  {t("Skipped {count}", { count: importResult.skipped })}
                 </TerminalBadge>
               </div>
               {importResult.errors.length > 0 && (
                 <div className="mt-1 flex flex-col gap-0.5">
                   {importResult.errors.slice(0, 10).map((err, i) => (
                     <div key={i} className="text-[11px] text-terminal-neg">
-                      Row {err.row}: {err.reason}
+                      {t("Row {row}:", { row: err.row })} {err.reason}
                       {err.ticker ? ` (${err.ticker})` : ""}
                     </div>
                   ))}
                   {importResult.errors.length > 10 && (
                     <div className="text-[11px] text-terminal-muted">
-                      ... and {importResult.errors.length - 10} more errors
+                      {t("... and {count} more errors", { count: importResult.errors.length - 10 })}
                     </div>
                   )}
                 </div>

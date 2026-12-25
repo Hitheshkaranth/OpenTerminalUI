@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { useT } from "../../i18n";
+
 type Orientation = "horizontal" | "vertical";
 
 type Props = {
@@ -33,6 +35,7 @@ export function SplitPane({
   handleClassName = "",
   storageKey,
 }: Props) {
+  const t = useT();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [ratio, setRatio] = useState<number>(() => {
     if (!storageKey) return initialRatio;
@@ -113,7 +116,7 @@ export function SplitPane({
       <div className={`min-h-0 min-w-0 overflow-hidden ${paneClassName}`.trim()}>{primary}</div>
       <button
         type="button"
-        aria-label={`Resize ${vertical ? "columns" : "rows"}`}
+        aria-label={vertical ? t("Resize columns") : t("Resize rows")}
         aria-valuemin={minPrimaryPct}
         aria-valuemax={100 - minSecondaryPct}
         aria-valuenow={Math.round(safeRatio)}

@@ -1,3 +1,5 @@
+import { useT } from "../../i18n";
+
 export type IndicatorId =
   | "sma20"
   | "sma50"
@@ -29,9 +31,10 @@ const OPTIONS: Array<{ id: IndicatorId; label: string }> = [
 ];
 
 export function IndicatorPanel({ selected, onToggle }: Props) {
+  const t = useT();
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-      <div className="mb-2 text-sm font-semibold">Indicators</div>
+      <div className="mb-2 text-sm font-semibold">{t("Indicators")}</div>
       <div className="grid grid-cols-2 gap-2 text-xs">
         {OPTIONS.map((opt) => {
           const active = selected.includes(opt.id);
@@ -45,7 +48,7 @@ export function IndicatorPanel({ selected, onToggle }: Props) {
               }`}
               onClick={() => onToggle(opt.id)}
             >
-              {opt.label}
+              {t(opt.label)}
             </button>
           );
         })}

@@ -1,16 +1,19 @@
+import { useT } from "../../i18n";
+
 type Props = {
   rows: Array<Record<string, string | number | null>>;
 };
 
 export function ScreenerResults({ rows }: Props) {
+  const t = useT();
   const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-      <div className="mb-2 text-sm font-semibold">Screener Results ({rows.length})</div>
+      <div className="mb-2 text-sm font-semibold">{t("Screener Results ({count})", { count: rows.length })}</div>
       {rows.length === 0 && (
         <div className="mb-2 rounded border border-terminal-border/50 bg-terminal-bg p-2 text-xs text-terminal-muted">
-          No companies matched this filter set. Adjust rules and run again.
+          {t("No companies matched this filter set. Adjust rules and run again.")}
         </div>
       )}
       <div className="max-h-[480px] overflow-auto">

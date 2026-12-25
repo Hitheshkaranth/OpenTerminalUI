@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { terminalColors } from "../../../theme/terminal";
+import { useT } from "../../../i18n";
 
 type SweepResult = {
   params: Record<string, number>;
@@ -33,6 +34,7 @@ type SweepData = {
 
 export function SweepPanel(props: { symbol: string; market: string }): JSX.Element {
   const { symbol, market } = props;
+  const t = useT();
 
   const [strategy, setStrategy] = useState("sma_crossover");
   const [sortBy, setSortBy] = useState("sharpe");
@@ -88,7 +90,7 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
       const result = await response.json();
       setData(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sweep failed");
+      setError(err instanceof Error ? err.message : t("Sweep failed"));
     } finally {
       setLoading(false);
     }
@@ -125,7 +127,7 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
     return (
       <div className="mt-4 rounded border border-terminal-border/40 bg-terminal-bg/30 p-3">
         <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-terminal-accent">
-          Parameter Heatmap: {heatmap.metric} ({x_param} vs {y_param})
+          {t("Parameter Heatmap")}: {heatmap.metric} ({x_param} vs {y_param})
         </h3>
         <div className="overflow-auto">
           <div
@@ -183,36 +185,36 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
       {/* Controls */}
       <div className="grid grid-cols-1 gap-3 rounded border border-terminal-border/40 bg-terminal-bg/50 p-3 md:grid-cols-4">
         <div className="space-y-1">
-          <label className="text-[10px] font-bold uppercase text-terminal-muted">Strategy</label>
+          <label className="text-[10px] font-bold uppercase text-terminal-muted">{t("Strategy")}</label>
           <select
             className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
             value={strategy}
             onChange={(e) => setStrategy(e.target.value)}
           >
-            <option value="sma_crossover">SMA Crossover</option>
-            <option value="ema_crossover">EMA Crossover</option>
-            <option value="rsi_threshold">RSI Threshold</option>
+            <option value="sma_crossover">{t("SMA Crossover")}</option>
+            <option value="ema_crossover">{t("EMA Crossover")}</option>
+            <option value="rsi_threshold">{t("RSI Threshold")}</option>
           </select>
         </div>
 
         {(strategy === "sma_crossover" || strategy === "ema_crossover") && (
           <>
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase text-terminal-muted">Fast values</label>
+              <label className="text-[10px] font-bold uppercase text-terminal-muted">{t("Fast values")}</label>
               <input
                 className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
                 value={fastValues}
                 onChange={(e) => setFastValues(e.target.value)}
-                placeholder="e.g. 5,10,20"
+                placeholder={t("e.g. {example}", { example: "5,10,20" })}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase text-terminal-muted">Slow values</label>
+              <label className="text-[10px] font-bold uppercase text-terminal-muted">{t("Slow values")}</label>
               <input
                 className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
                 value={slowValues}
                 onChange={(e) => setSlowValues(e.target.value)}
-                placeholder="e.g. 50,100,200"
+                placeholder={t("e.g. {example}", { example: "50,100,200" })}
               />
             </div>
           </>
@@ -221,7 +223,7 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
         {strategy === "rsi_threshold" && (
           <>
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase text-terminal-muted">Period values</label>
+              <label className="text-[10px] font-bold uppercase text-terminal-muted">{t("Period values")}</label>
               <input
                 className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
                 value={periodValues}
@@ -229,7 +231,7 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase text-terminal-muted">Oversold / Overbought</label>
+              <label className="text-[10px] font-bold uppercase text-terminal-muted">{t("Oversold / Overbought")}</label>
               <div className="flex gap-2">
                 <input
                   className="w-1/2 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
@@ -248,16 +250,16 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
 
         <div className="flex items-end gap-2">
           <div className="flex-1 space-y-1">
-            <label className="text-[10px] font-bold uppercase text-terminal-muted">Sort By</label>
+            <label className="text-[10px] font-bold uppercase text-terminal-muted">{t("Sort By")}</label>
             <select
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
             >
-              <option value="sharpe">Sharpe</option>
-              <option value="total_return">Total Return</option>
-              <option value="calmar">Calmar</option>
-              <option value="cagr">CAGR</option>
+              <option value="sharpe">{t("Sharpe")}</option>
+              <option value="total_return">{t("Total Return")}</option>
+              <option value="calmar">{t("Calmar")}</option>
+              <option value="cagr">{t("CAGR")}</option>
             </select>
           </div>
           <button
@@ -265,7 +267,7 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
             onClick={runSweep}
             disabled={loading}
           >
-            {loading ? "Running..." : "Run Sweep"}
+            {loading ? t("Running...") : t("Run Sweep")}
           </button>
         </div>
       </div>
@@ -276,7 +278,7 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
         <div className="flex h-[40vh] items-center justify-center rounded border border-terminal-border/20 bg-terminal-bg/20">
           <div className="text-center">
             <div className="text-4xl">🚀</div>
-            <div className="mt-2 text-xs text-terminal-muted">Configure params and run sweep</div>
+            <div className="mt-2 text-xs text-terminal-muted">{t("Configure params and run sweep")}</div>
           </div>
         </div>
       )}
@@ -285,7 +287,7 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
         <div className="flex h-[40vh] items-center justify-center rounded border border-terminal-border/20 bg-terminal-bg/20">
           <div className="animate-pulse text-center">
             <div className="text-4xl">⚡</div>
-            <div className="mt-2 text-xs text-terminal-muted">Crunching {strategy} combinations...</div>
+            <div className="mt-2 text-xs text-terminal-muted">{t("Crunching {strategy} combinations...", { strategy })}</div>
           </div>
         </div>
       )}
@@ -295,10 +297,10 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
           {/* Best result card */}
           {data.sweep.best && (
             <div className="rounded border border-terminal-pos/40 bg-terminal-pos/5 p-3">
-              <div className="mb-2 text-xs font-bold uppercase text-terminal-pos">Optimal Configuration</div>
+              <div className="mb-2 text-xs font-bold uppercase text-terminal-pos">{t("Optimal Configuration")}</div>
               <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                 <div>
-                  <div className="text-[10px] uppercase text-terminal-muted">Parameters</div>
+                  <div className="text-[10px] uppercase text-terminal-muted">{t("Parameters")}</div>
                   <div className="text-sm font-mono text-terminal-text">
                     {Object.entries(data.sweep.best.params)
                       .map(([k, v]) => `${k}:${v}`)
@@ -306,15 +308,15 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-terminal-muted">Sharpe</div>
+                  <div className="text-[10px] uppercase text-terminal-muted">{t("Sharpe")}</div>
                   <div className="text-xl font-bold text-terminal-pos">{data.sweep.best.sharpe.toFixed(2)}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-terminal-muted">Total Return</div>
+                  <div className="text-[10px] uppercase text-terminal-muted">{t("Total Return")}</div>
                   <div className="text-xl font-bold text-terminal-pos">{fmtPct(data.sweep.best.total_return)}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-terminal-muted">Max Drawdown</div>
+                  <div className="text-[10px] uppercase text-terminal-muted">{t("Max Drawdown")}</div>
                   <div className="text-xl font-bold text-terminal-neg">{fmtPct(data.sweep.best.max_drawdown)}</div>
                 </div>
               </div>
@@ -332,19 +334,19 @@ export function SweepPanel(props: { symbol: string; market: string }): JSX.Eleme
           {/* Results Table */}
           <div className="rounded border border-terminal-border/40 bg-terminal-bg/50 overflow-hidden">
             <div className="border-b border-terminal-border/40 bg-terminal-panel px-3 py-1 flex justify-between items-center">
-              <span className="text-[10px] font-bold uppercase text-terminal-muted">Full Results ({data.sweep.n_combos} combos)</span>
+              <span className="text-[10px] font-bold uppercase text-terminal-muted">{t("Full Results ({count} combos)", { count: data.sweep.n_combos })}</span>
             </div>
             <div className="max-h-[400px] overflow-auto">
               <table className="w-full text-left text-[11px]">
                 <thead className="sticky top-0 bg-terminal-panel text-terminal-muted">
                   <tr className="border-b border-terminal-border/40">
-                    <th className="px-3 py-2 uppercase">Params</th>
-                    <th className="px-3 py-2 text-right uppercase">Sharpe</th>
-                    <th className="px-3 py-2 text-right uppercase">Ret%</th>
-                    <th className="px-3 py-2 text-right uppercase">CAGR%</th>
-                    <th className="px-3 py-2 text-right uppercase">DD%</th>
-                    <th className="px-3 py-2 text-right uppercase">Win%</th>
-                    <th className="px-3 py-2 text-right uppercase">Calmar</th>
+                    <th className="px-3 py-2 uppercase">{t("Params")}</th>
+                    <th className="px-3 py-2 text-right uppercase">{t("Sharpe")}</th>
+                    <th className="px-3 py-2 text-right uppercase">{t("Ret%")}</th>
+                    <th className="px-3 py-2 text-right uppercase">{t("CAGR%")}</th>
+                    <th className="px-3 py-2 text-right uppercase">{t("DD%")}</th>
+                    <th className="px-3 py-2 text-right uppercase">{t("Win%")}</th>
+                    <th className="px-3 py-2 text-right uppercase">{t("Calmar")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-terminal-border/10">

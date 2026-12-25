@@ -9,6 +9,8 @@ import {
   type ChartWorkspace,
 } from "../../api/client";
 import { useChartWorkstationStore, type ChartSlot } from "../../store/chartWorkstationStore";
+import { useT } from "../../i18n";
+import { formatDate as fmtDate } from "../../i18n/format";
 
 type Props = {
   isOpen: boolean;
@@ -19,6 +21,7 @@ type Props = {
 };
 
 export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: Props) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<"save" | "load">("save");
   const [draftName, setDraftName] = useState("");
@@ -129,13 +132,13 @@ export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: P
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-terminal-text">
-            Save Workspace
+            {t("Save Workspace")}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="text-terminal-muted hover:text-terminal-text transition-colors"
-            aria-label="Close"
+            aria-label={t("Close")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -154,7 +157,7 @@ export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: P
           >
             <span className="flex items-center gap-1.5">
               <Save className="h-3 w-3" />
-              Save
+              {t("Save")}
             </span>
           </button>
           <button
@@ -168,7 +171,7 @@ export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: P
           >
             <span className="flex items-center gap-1.5">
               <FolderOpen className="h-3 w-3" />
-              Load
+              {t("Load")}
             </span>
           </button>
         </div>
@@ -178,14 +181,14 @@ export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: P
           <div className="space-y-4">
             <div>
               <label className="block text-xs text-terminal-muted mb-1.5">
-                Workspace name
+                {t("Workspace name")}
               </label>
               <input
                 type="text"
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSave()}
-                placeholder="e.g. NSE Day Trading"
+                placeholder={t("e.g. NSE Day Trading")}
                 className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-2 text-xs text-terminal-text placeholder:text-terminal-muted/50 focus:outline-none focus:border-terminal-accent transition-colors"
               />
             </div>
@@ -200,12 +203,12 @@ export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: P
               ) : (
                 <Save className="h-3 w-3" />
               )}
-              Save Workspace
+              {t("Save Workspace")}
             </button>
 
             {activeTicker && (
               <div className="rounded bg-terminal-muted/20 px-3 py-2 text-[11px] text-terminal-muted">
-                Will capture {slots.length} pane(s) with ticker: <span className="text-terminal-text">{activeTicker}</span>
+                {t("Will capture {count} pane(s) with ticker:", { count: slots.length })}{" "}<span className="text-terminal-text">{activeTicker}</span>
               </div>
             )}
           </div>
@@ -220,7 +223,7 @@ export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: P
               </div>
             ) : workspaces.length === 0 ? (
               <div className="text-center py-8 text-xs text-terminal-muted">
-                No saved workspaces yet.
+                {t("No saved workspaces yet.")}
               </div>
             ) : (
               <div className="space-y-1.5 max-h-[24rem] overflow-y-auto">
@@ -238,7 +241,7 @@ export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: P
                         {workspace.name}
                       </div>
                       <div className="text-[10px] text-terminal-muted mt-0.5">
-                        {new Date(workspace.created_at).toLocaleDateString()}
+                        {fmtDate(new Date(workspace.created_at))}
                       </div>
                     </button>
                     <button
@@ -249,7 +252,7 @@ export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: P
                           ? "text-red-400 bg-red-400/10"
                           : "text-terminal-muted hover:text-red-400"
                       }`}
-                      title={confirmDeleteId === workspace.id ? "Click to confirm delete" : "Delete workspace"}
+                      title={confirmDeleteId === workspace.id ? t("Click to confirm delete") : t("Delete workspace")}
                     >
                       {deleteMutation.isPending && confirmDeleteId === workspace.id ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -264,7 +267,7 @@ export function WorkspaceSaveDialog({ isOpen, onClose, slots, syncCrosshair }: P
 
             {confirmDeleteId && (
               <div className="rounded bg-red-400/10 border border-red-400/30 px-3 py-2 text-[11px] text-red-400">
-                Click delete again to confirm.
+                {t("Click delete again to confirm.")}
               </div>
             )}
           </div>

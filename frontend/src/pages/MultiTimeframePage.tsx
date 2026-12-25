@@ -26,6 +26,10 @@ import { useStockStore } from "../store/stockStore";
 import { terminalColors } from "../theme/terminal";
 import type { ChartPoint } from "../types";
 import { normalizeTicker } from "../utils/ticker";
+import { useT, type TranslateVars } from "../i18n";
+import { chartLocalization } from "../i18n/format";
+
+type TFn = (text: string, vars?: TranslateVars) => string;
 
 type ChartMode = "candles" | "line";
 type IndicatorPeriod = 20 | 50 | 200;
@@ -156,14 +160,14 @@ function formatDiffPct(value: number | null): string {
   return `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
 }
 
-function formatTrendMessage(summary: TrendSummary): string {
+function formatTrendMessage(summary: TrendSummary, t: TFn): string {
   if (summary.price === null || summary.ema20 === null || summary.diffPct === null) {
-    return "EMA20 unavailable";
+    return t("EMA20 unavailable");
   }
   if (summary.direction === "sideways") {
-    return `Near EMA20 (${formatDiffPct(summary.diffPct)})`;
+    return t("Near EMA20 ({pct})", { pct: formatDiffPct(summary.diffPct) });
   }
-  return `${summary.diffPct >= 0 ? "Above" : "Below"} EMA20 by ${Math.abs(summary.diffPct).toFixed(1)}%`;
+  return t(summary.diffPct >= 0 ? "Above EMA20 by {pct}%" : "Below EMA20 by {pct}%", { pct: Math.abs(summary.diffPct).toFixed(1) });
 }
 
 function trendVisual(direction: TrendDirection): { arrow: string; tone: string } {
@@ -287,6 +291,7 @@ function MtaChartPanel({
   onChartModeChange,
   onIndicatorPeriodChange,
 }: MtaChartPanelProps) {
+  const t = useT();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const chartApiRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -330,6 +335,7 @@ function MtaChartPanel({
     if (!hostRef.current || chartApiRef.current) return;
     const chart = createChart(hostRef.current, {
       ...terminalChartTheme,
+      ...chartLocalization(),
       layout: {
         ...terminalChartTheme.layout,
         background: {
@@ -459,7 +465,7 @@ function MtaChartPanel({
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-terminal-border px-3 py-2">
         <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted">{PANEL_TITLES[panelId]}</div>
+          <div className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted">{t(PANEL_TITLES[panelId])}</div>
           <div className="flex items-center gap-2">
             <span
               data-testid={`mta-interval-${panelId}`}
@@ -482,7 +488,7 @@ function MtaChartPanel({
                 }`}
                 onClick={() => onChartModeChange(mode)}
               >
-                {mode === "candles" ? "Candle" : "Line"}
+                {mode === "candles" ? t("Candle") : t("Line")}
               </button>
             ))}
           </div>
@@ -516,7 +522,7 @@ function MtaChartPanel({
         />
         {loading ? (
           <div className="absolute inset-0 flex items-center justify-center bg-terminal-panel/80 text-xs text-terminal-muted">
-            Loading {intervalLabel}...
+            {t("Loading {interval}...", { interval: intervalLabel })}
           </div>
         ) : null}
         {!loading && error ? (
@@ -526,7 +532,7 @@ function MtaChartPanel({
         ) : null}
         {!loading && !error && data.length === 0 ? (
           <div className="absolute inset-0 flex items-center justify-center bg-terminal-panel/80 text-xs text-terminal-muted">
-            No chart data
+            {t("No chart data")}
           </div>
         ) : null}
       </div>
@@ -535,6 +541,7 @@ function MtaChartPanel({
 }
 
 export function MultiTimeframePage() {
+  const t = useT();
   const selectedMarket = useSettingsStore((state) => state.selectedMarket);
   const persistedTicker = useStockStore((state) => state.ticker);
   const setPersistedTicker = useStockStore((state) => state.setTicker);
@@ -604,7 +611,7 @@ export function MultiTimeframePage() {
             role,
             interval,
             data: [],
-            error: error instanceof Error ? error.message : "Failed to load chart",
+            error: error instanceof Error ? error.message : t("Failed to load chart"),
           };
         }
       }),
@@ -652,18 +659,18 @@ export function MultiTimeframePage() {
         <div className="flex flex-col gap-3 border-b border-terminal-border px-4 py-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h1 className="text-lg font-semibold text-terminal-text">Multi-Timeframe Analysis</h1>
+              <h1 className="text-lg font-semibold text-terminal-text">{t("Multi-Timeframe Analysis")}</h1>
               <p className="text-xs text-terminal-muted">
-                Four linked contexts for structural trend, intermediate setup, lower timeframe timing, and execution.
+                {t("Four linked contexts for structural trend, intermediate setup, lower timeframe timing, and execution.")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex min-w-[220px] items-center gap-2">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted">Symbol</span>
+                <span className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted">{t("Symbol")}</span>
                 <TickerDropdown
                   value={symbol}
                   market={dropdownMarket}
-                  placeholder="Search symbol"
+                  placeholder={t("Search symbol")}
                   inputTestId="mta-symbol-input"
                   className="w-full"
                   inputClassName="w-full min-w-[180px]"
@@ -688,7 +695,7 @@ export function MultiTimeframePage() {
                   }}
                   className="accent-terminal-accent"
                 />
-                Crosshair Sync
+                {t("Crosshair Sync")}
               </label>
             </div>
           </div>
@@ -708,7 +715,7 @@ export function MultiTimeframePage() {
                   setSharedCrosshairTime(null);
                 }}
               >
-                {item.label}
+                {t(item.label)}
                 <span className="ml-2 text-[10px] opacity-70">
                   {item.frames.map((frame) => frame.label).join(" / ")}
                 </span>
@@ -755,13 +762,13 @@ export function MultiTimeframePage() {
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-terminal-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-terminal-text">Trend Summary</h2>
+            <h2 className="text-sm font-semibold text-terminal-text">{t("Trend Summary")}</h2>
             <p className="text-xs text-terminal-muted">
-              Relative position versus EMA20 across the selected preset stack.
+              {t("Relative position versus EMA20 across the selected preset stack.")}
             </p>
           </div>
           <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${alignment.className}`}>
-            {alignment.label}
+            {t(alignment.label)}
           </span>
         </div>
         <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
@@ -783,7 +790,7 @@ export function MultiTimeframePage() {
                   </span>
                 </div>
                 <div className="mt-3 text-sm text-terminal-text">{formatPrice(summary.price)}</div>
-                <div className="mt-1 text-xs text-terminal-muted">{formatTrendMessage(summary)}</div>
+                <div className="mt-1 text-xs text-terminal-muted">{formatTrendMessage(summary, t)}</div>
               </div>
             );
           })}

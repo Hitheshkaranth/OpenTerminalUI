@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TerminalButton } from "./TerminalButton";
+import { useT } from "../../i18n";
 
 type Props = {
   open: boolean;
@@ -27,8 +28,9 @@ export function TerminalModal({
   closeOnOverlayClick = true,
   size = "md",
   busy = false,
-  closeLabel = "Close",
+  closeLabel,
 }: Props) {
+  const t = useT();
   const titleId = useId();
   const subtitleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -124,9 +126,9 @@ export function TerminalModal({
               variant="ghost"
               onClick={onClose}
               disabled={busy}
-              aria-label="Close modal"
+              aria-label={t("Close modal")}
             >
-              {closeLabel}
+              {closeLabel ?? t("Close")}
             </TerminalButton>
           </header>
         )}

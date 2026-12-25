@@ -7,6 +7,8 @@ import { useStockHistory } from "../../hooks/useStocks";
 import { ChartEngine } from "../../shared/chart/ChartEngine";
 import { chartPointsToBars } from "../../shared/chart/chartUtils";
 import { TerminalPanel } from "../terminal/TerminalPanel";
+import { useT } from "../../i18n";
+import { formatDateTime as fmtDateTime } from "../../i18n/format";
 
 type FuturesRow = FuturesChainContract & {
   ltp: number | null;
@@ -21,6 +23,7 @@ function fmtNum(value: number | null, fractionDigits = 2): string {
 }
 
 export function FuturesPanel({ underlying, onUnderlyingChange, showUnderlyingChart = true }: { underlying?: string; onUnderlyingChange?: (symbol: string) => void; showUnderlyingChart?: boolean } = {}) {
+  const t = useT();
   const { formatDisplayMoney } = useDisplayCurrency();
   const { subscribe, unsubscribe, isConnected } = useQuotesStream("NFO");
   const ticksByToken = useQuotesStore((s) => s.ticksByToken);
@@ -90,7 +93,7 @@ export function FuturesPanel({ underlying, onUnderlyingChange, showUnderlyingCha
         setProvenance({ source: payload.contracts?.some((row) => row.source === "nse_snapshot") ? "nse_snapshot" : payload.source, as_of: payload.as_of });
       } catch (e) {
         if (!active) return;
-        setError(e instanceof Error ? e.message : "Failed to load futures chain");
+        setError(e instanceof Error ? e.message : t("Failed to load futures chain"));
         setChainContracts([]);
       } finally {
         if (active) setLoading(false);
@@ -139,18 +142,18 @@ export function FuturesPanel({ underlying, onUnderlyingChange, showUnderlyingCha
 
   return (
     <TerminalPanel
-      title="Futures Chain"
-      subtitle={selectedUnderlying ? `NFO ${selectedUnderlying}` : "Select underlying"}
+      title={t("Futures Chain")}
+      subtitle={selectedUnderlying ? `NFO ${selectedUnderlying}` : t("Select underlying")}
       actions={
         <span className={`rounded border px-2 py-0.5 text-[10px] ${isConnected ? "border-terminal-pos text-terminal-pos" : "border-terminal-border text-terminal-muted"}`}>
-          {isConnected ? "Stream connected" : "Stream offline"}
+          {isConnected ? t("Stream connected") : t("Stream offline")}
         </span>
       }
     >
       <div className="space-y-2">
         <div className="relative">
           <input
-            aria-label="Futures underlying"
+            aria-label={t("Futures underlying")}
             onFocus={() => setSearchOpen(true)}
             onBlur={(event) => { if (!event.currentTarget.parentElement?.contains(event.relatedTarget as Node)) setSearchOpen(false); }}
             onKeyDown={(event) => {
@@ -161,7 +164,7 @@ export function FuturesPanel({ underlying, onUnderlyingChange, showUnderlyingCha
               }
             }}
             className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs uppercase outline-none focus:border-terminal-accent"
-            placeholder="Search underlying (e.g. REL)"
+            placeholder={t("Search underlying (e.g. REL)")}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value.toUpperCase());
@@ -186,8 +189,8 @@ export function FuturesPanel({ underlying, onUnderlyingChange, showUnderlyingCha
           )}
         </div>
 
-        {provenance.source === "nse_snapshot" ? <p role="status" className="text-xs text-terminal-muted">NSE snapshot{provenance.as_of ? ` · As of ${new Date(provenance.as_of).toLocaleString()}` : " · timestamp unavailable"}. Streaming requires a connected broker feed. Volume is in contracts.</p> : null}
-        {loading && <div className="text-xs text-terminal-muted">Loading chain...</div>}
+        {provenance.source === "nse_snapshot" ? <p role="status" className="text-xs text-terminal-muted">{provenance.as_of ? t("NSE snapshot · As of {time}. Streaming requires a connected broker feed. Volume is in contracts.", { time: fmtDateTime(new Date(provenance.as_of)) }) : t("NSE snapshot · timestamp unavailable. Streaming requires a connected broker feed. Volume is in contracts.")}</p> : null}
+        {loading && <div className="text-xs text-terminal-muted">{t("Loading chain...")}</div>}
         {error && <div role="alert" className="text-xs text-terminal-neg">{error}</div>}
 
         <div className={`grid grid-cols-1 gap-4 ${showUnderlyingChart ? "xl:grid-cols-2" : ""}`}>
@@ -200,7 +203,7 @@ export function FuturesPanel({ underlying, onUnderlyingChange, showUnderlyingCha
                 }`}
                 onClick={() => setOrderflow((value) => !value)}
               >
-                ORDERFLOW
+                {t("ORDERFLOW")}
               </button>
               <ChartEngine
                 symbol={selectedUnderlying}
@@ -219,12 +222,12 @@ export function FuturesPanel({ underlying, onUnderlyingChange, showUnderlyingCha
             <table className="min-w-full text-xs">
               <thead className="sticky top-0 bg-terminal-panel">
                 <tr className="border-b border-terminal-border text-terminal-muted">
-                  <th className="px-2 py-1 text-left">Expiry</th>
+                  <th className="px-2 py-1 text-left">{t("Expiry")}</th>
                   <th className="px-2 py-1 text-right">LTP</th>
-                  <th className="px-2 py-1 text-right">Chg%</th>
+                  <th className="px-2 py-1 text-right">{t("Chg%")}</th>
                   <th className="px-2 py-1 text-right">OI</th>
-                  <th className="px-2 py-1 text-right">Vol</th>
-                  <th className="px-2 py-1 text-left">Tradingsymbol</th>
+                  <th className="px-2 py-1 text-right">{t("Vol")}</th>
+                  <th className="px-2 py-1 text-left">{t("Tradingsymbol")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -247,7 +250,7 @@ export function FuturesPanel({ underlying, onUnderlyingChange, showUnderlyingCha
                 {!loading && rows.length === 0 && (
                   <tr>
                     <td className="px-2 py-2 text-center text-terminal-muted" colSpan={6}>
-                      No contracts
+                      {t("No contracts")}
                     </td>
                   </tr>
                 )}

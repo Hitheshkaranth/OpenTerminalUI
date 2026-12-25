@@ -3,8 +3,10 @@ import { useMemo, useState } from "react";
 import { addTaxLot, realizeTaxLots } from "../../api/client";
 import type { TaxLotSummary } from "../../types";
 import { formatInr } from "../../utils/formatters";
+import { useT } from "../../i18n";
 
 export function TaxLotManager({ data, onRefresh }: { data: TaxLotSummary | null; onRefresh: () => Promise<void> }) {
+  const t = useT();
   const [ticker, setTicker] = useState("RELIANCE");
   const [qty, setQty] = useState(10);
   const [buyPrice, setBuyPrice] = useState(1000);
@@ -22,8 +24,8 @@ export function TaxLotManager({ data, onRefresh }: { data: TaxLotSummary | null;
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-3">
       <div className="mb-2 flex items-center justify-between">
-        <div className="text-sm font-semibold text-terminal-accent">Tax Lot Manager</div>
-        <div className="text-xs text-terminal-muted">Unrealized: {formatInr(unrealized)}</div>
+        <div className="text-sm font-semibold text-terminal-accent">{t("Tax Lot Manager")}</div>
+        <div className="text-xs text-terminal-muted">{t("Unrealized:")} {formatInr(unrealized)}</div>
       </div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <input className="rounded border border-terminal-border bg-terminal-bg px-2 py-2 text-xs" value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} />
@@ -38,13 +40,13 @@ export function TaxLotManager({ data, onRefresh }: { data: TaxLotSummary | null;
             try {
               await addTaxLot({ ticker, quantity: qty, buy_price: buyPrice, buy_date: buyDate });
               await onRefresh();
-              setMessage("Tax lot added");
+              setMessage(t("Tax lot added"));
             } catch (e) {
-              setMessage(e instanceof Error ? e.message : "Failed to add tax lot");
+              setMessage(e instanceof Error ? e.message : t("Failed to add tax lot"));
             }
           }}
         >
-          Add Lot
+          {t("Add Lot")}
         </button>
       </div>
 
@@ -55,7 +57,7 @@ export function TaxLotManager({ data, onRefresh }: { data: TaxLotSummary | null;
         <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-2 text-xs" value={method} onChange={(e) => setMethod(e.target.value as "FIFO" | "LIFO" | "SPECIFIC") }>
           <option value="FIFO">FIFO</option>
           <option value="LIFO">LIFO</option>
-          <option value="SPECIFIC">Specific</option>
+          <option value="SPECIFIC">{t("Specific")}</option>
         </select>
         <button
           className="rounded border border-terminal-border px-3 py-2 text-xs text-terminal-text"
@@ -64,13 +66,13 @@ export function TaxLotManager({ data, onRefresh }: { data: TaxLotSummary | null;
               const specific_lot_ids = method === "SPECIFIC" ? lotsByTicker.filter((x) => x.remaining_quantity > 0).slice(0, Math.ceil(sellQty)).map((x) => x.id) : undefined;
               const out = await realizeTaxLots({ ticker, quantity: sellQty, sell_price: sellPrice, sell_date: sellDate, method, specific_lot_ids });
               await onRefresh();
-              setMessage(`Realized gain: ${formatInr(out.realized_gain_total)} | STCG ${formatInr(out.short_term_gain)} | LTCG ${formatInr(out.long_term_gain)}`);
+              setMessage(t("Realized gain: {total} | STCG {stcg} | LTCG {ltcg}", { total: formatInr(out.realized_gain_total), stcg: formatInr(out.short_term_gain), ltcg: formatInr(out.long_term_gain) }));
             } catch (e) {
-              setMessage(e instanceof Error ? e.message : "Failed to realize lots");
+              setMessage(e instanceof Error ? e.message : t("Failed to realize lots"));
             }
           }}
         >
-          Realize
+          {t("Realize")}
         </button>
       </div>
 
@@ -81,12 +83,12 @@ export function TaxLotManager({ data, onRefresh }: { data: TaxLotSummary | null;
           <thead>
             <tr className="border-b border-terminal-border text-terminal-muted">
               <th className="px-2 py-1 text-left">ID</th>
-              <th className="px-2 py-1 text-left">Ticker</th>
-              <th className="px-2 py-1 text-right">Qty</th>
-              <th className="px-2 py-1 text-right">Remain</th>
-              <th className="px-2 py-1 text-right">Buy</th>
-              <th className="px-2 py-1 text-left">Date</th>
-              <th className="px-2 py-1 text-right">Unrealized</th>
+              <th className="px-2 py-1 text-left">{t("Ticker")}</th>
+              <th className="px-2 py-1 text-right">{t("Qty")}</th>
+              <th className="px-2 py-1 text-right">{t("Remain")}</th>
+              <th className="px-2 py-1 text-right">{t("Buy")}</th>
+              <th className="px-2 py-1 text-left">{t("Date")}</th>
+              <th className="px-2 py-1 text-right">{t("Unrealized")}</th>
             </tr>
           </thead>
           <tbody>

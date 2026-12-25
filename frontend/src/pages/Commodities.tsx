@@ -18,6 +18,8 @@ import { PriceOverviewChart } from "../components/security/PriceOverviewChart";
 import { SparklineCell } from "../components/home/SparklineCell";
 import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT, type TranslateVars } from "../i18n";
+import { localizeMonthLabel } from "../i18n/format";
 
 type CommodityCategoryId = "energy" | "metals" | "agriculture";
 
@@ -192,15 +194,15 @@ function normalizeCategories(payload: unknown): CommodityCategory[] {
 }
 
 
-function curveShapeLabel(points: FuturesCurvePoint[]): string {
+function curveShapeLabel(points: FuturesCurvePoint[], t: (text: string, vars?: TranslateVars) => string): string {
   const quoted = points.filter((p) => p.price > 0);
   if (quoted.length < 2) return "";
   const front = quoted[0].price;
   const back = quoted[quoted.length - 1].price;
   const spreadPct = ((back - front) / front) * 100;
-  if (Math.abs(spreadPct) < 0.5) return " · Flat";
-  const projected = points.some((p) => p.source === "projected") ? " · hollow points interpolated" : "";
-  return ` · ${spreadPct < 0 ? "Backwardation" : "Contango"} (${spreadPct >= 0 ? "+" : ""}${spreadPct.toFixed(1)}% front → back)${projected}`;
+  if (Math.abs(spreadPct) < 0.5) return ` · ${t("Flat")}`;
+  const projected = points.some((p) => p.source === "projected") ? ` · ${t("hollow points interpolated")}` : "";
+  return ` · ${spreadPct < 0 ? t("Backwardation") : t("Contango")} (${t("{pct}% front → back", { pct: `${spreadPct >= 0 ? "+" : ""}${spreadPct.toFixed(1)}` })})${projected}`;
 }
 
 function normalizeCurve(payload: unknown): FuturesCurvePoint[] {
@@ -300,6 +302,7 @@ function formatSignedPercent(value: number): string {
 }
 
 export function CommoditiesPage() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState<CommodityCategory[]>(FALLBACK_CATEGORIES);
   const [quotesLoading, setQuotesLoading] = useState(true);
@@ -412,14 +415,14 @@ export function CommoditiesPage() {
 
   return (
     <div className="space-y-4 px-3 py-3">
-      {!quotesLoading && requestedSymbol && !allItems.some((item) => item.symbol === requestedSymbol) && <p role="alert" className="rounded border border-terminal-warn p-3 text-sm text-terminal-warn">{requestedSymbol} is not available in this commodity universe. Showing {selectedCommodity.symbol} for comparison; select a supported contract below.</p>}
+      {!quotesLoading && requestedSymbol && !allItems.some((item) => item.symbol === requestedSymbol) && <p role="alert" className="rounded border border-terminal-warn p-3 text-sm text-terminal-warn">{t("{requested} is not available in this commodity universe. Showing {shown} for comparison; select a supported contract below.", { requested: requestedSymbol, shown: selectedCommodity.symbol })}</p>}
       <TerminalPanel
-        title="Commodities Terminal"
-        subtitle="Energy, metals, and agriculture futures with curve and seasonality context"
+        title={t("Commodities Terminal")}
+        subtitle={t("Energy, metals, and agriculture futures with curve and seasonality context")}
         actions={
           <div className="flex items-center gap-2">
             <TerminalBadge variant={quotesFallback || detailsFallback ? "warn" : "info"} dot>
-              {quotesLoading ? "Loading" : quotesFallback || detailsFallback ? "Synthetic examples · not market data" : "Provider response"}
+              {quotesLoading ? t("Loading") : quotesFallback || detailsFallback ? t("Synthetic examples · not market data") : t("Provider response")}
             </TerminalBadge>
             <TerminalBadge variant="accent">CMDTY</TerminalBadge>
           </div>
@@ -444,12 +447,12 @@ export function CommoditiesPage() {
                     if (next) setSelectedSymbol(next.symbol);
                   }}
                 >
-                  {CATEGORY_LABELS[categoryId]}
+                  {t(CATEGORY_LABELS[categoryId])}
                 </button>
               );
             })}
             <div className="ml-auto flex items-center gap-2 text-[11px] text-terminal-muted">
-              <span>Command aliases:</span>
+              <span>{t("Command aliases:")}</span>
               <span className="rounded border border-terminal-border px-2 py-0.5">COMMODITY</span>
               <span className="rounded border border-terminal-border px-2 py-0.5">GOLD</span>
               <span className="rounded border border-terminal-border px-2 py-0.5">OIL</span>
@@ -458,32 +461,32 @@ export function CommoditiesPage() {
           {(quotesFallback || detailsFallback) ? (
             <div className="rounded border border-terminal-warn/40 bg-terminal-warn/10 px-3 py-2 text-xs text-terminal-warn">
               {quotesFallback
-                ? "Live commodity quotes are unavailable — prices below are seeded sample values, not market data."
-                : "Some commodity details are unavailable. Missing futures quotes are omitted; seasonality may show labeled sample values."}
+                ? t("Live commodity quotes are unavailable — prices below are seeded sample values, not market data.")
+                : t("Some commodity details are unavailable. Missing futures quotes are omitted; seasonality may show labeled sample values.")}
             </div>
           ) : null}
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
             <div className="rounded border border-terminal-border bg-terminal-panel/50">
               <div className="flex items-center justify-between border-b border-terminal-border px-3 py-2">
                 <div>
-                  <div className="text-xs uppercase tracking-[0.16em] text-terminal-muted">{activeCategory.label}</div>
+                  <div className="text-xs uppercase tracking-[0.16em] text-terminal-muted">{t(activeCategory.label)}</div>
                   <div className="mt-1 text-[11px] text-terminal-muted">
-                    Front-month futures (Yahoo continuous contract) with daily move and liquidity
+                    {t("Front-month futures (Yahoo continuous contract) with daily move and liquidity")}
                   </div>
                 </div>
-                {quotesLoading ? <TerminalBadge variant="info" dot>Refreshing</TerminalBadge> : null}
+                {quotesLoading ? <TerminalBadge variant="info" dot>{t("Refreshing")}</TerminalBadge> : null}
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full text-xs">
                   <thead className="bg-terminal-bg/40 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
                     <tr>
-                      <th className="px-3 py-2 text-left">Contract</th>
-                      <th className="px-3 py-2 text-right">Last</th>
-                      <th className="px-3 py-2 text-right">Chg</th>
-                      <th className="px-3 py-2 text-right">Chg%</th>
+                      <th className="px-3 py-2 text-left">{t("Contract")}</th>
+                      <th className="px-3 py-2 text-right">{t("Last")}</th>
+                      <th className="px-3 py-2 text-right">{t("Chg")}</th>
+                      <th className="px-3 py-2 text-right">{t("Chg%")}</th>
                       <th className="px-3 py-2 text-right">1M</th>
-                      <th className="px-3 py-2 text-right">Volume</th>
-                      <th className="px-3 py-2 text-left">1M trend</th>
+                      <th className="px-3 py-2 text-right">{t("Volume")}</th>
+                      <th className="px-3 py-2 text-left">{t("1M trend")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -502,7 +505,7 @@ export function CommoditiesPage() {
                         >
                           <td className="px-3 py-1.5">
                             <div className="font-medium text-terminal-text">{item.symbol}</div>
-                            <div className="text-[11px] text-terminal-muted">{item.name}</div>
+                            <div className="text-[11px] text-terminal-muted">{t(item.name)}</div>
                           </td>
                           <td className="px-3 py-2 text-right ot-type-data text-terminal-text">{item.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td>
                           <td className={`px-3 py-2 text-right ot-type-data ${item.change >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
@@ -523,11 +526,11 @@ export function CommoditiesPage() {
                                 height={28}
                                 color={monthPct != null && monthPct < 0 ? "var(--ot-color-market-down)" : "var(--ot-color-market-up)"}
                                 areaColor="transparent"
-                                ariaLabel={`${item.symbol} last month of daily closes`}
+                                ariaLabel={t("{symbol} last month of daily closes", { symbol: item.symbol })}
                                 className="!min-h-0 w-[120px] [&_svg]:!h-7 [&_svg]:!min-h-0"
                               />
                             ) : (
-                              <span className="text-[11px] text-terminal-muted">No history</span>
+                              <span className="text-[11px] text-terminal-muted">{t("No history")}</span>
                             )}
                           </td>
                         </tr>
@@ -540,15 +543,15 @@ export function CommoditiesPage() {
 
             <div className="grid gap-4">
               <TerminalPanel
-                title={selectedCommodity ? `${selectedCommodity.name} Snapshot` : "Contract Snapshot"}
-                subtitle={selectedCommodity?.symbol || "Select a commodity"}
+                title={selectedCommodity ? t("{name} Snapshot", { name: t(selectedCommodity.name) }) : t("Contract Snapshot")}
+                subtitle={selectedCommodity?.symbol || t("Select a commodity")}
                 actions={
                   selectedCommodity ? (
                     <Link
                       to={`/equity/security/${encodeURIComponent(selectedCommodity.symbol)}?tab=overview`}
                       className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted hover:text-terminal-text"
                     >
-                      Open Security
+                      {t("Open Security")}
                     </Link>
                   ) : null
                 }
@@ -557,17 +560,17 @@ export function CommoditiesPage() {
                   <div className="space-y-3">
                     <dl className="grid grid-cols-3 gap-x-4 gap-y-1 text-xs">
                       <div>
-                        <dt className="ot-type-label text-terminal-muted">Last</dt>
+                        <dt className="ot-type-label text-terminal-muted">{t("Last")}</dt>
                         <dd className="ot-type-data text-base text-terminal-text">{selectedCommodity.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}</dd>
                       </div>
                       <div>
-                        <dt className="ot-type-label text-terminal-muted">Day</dt>
+                        <dt className="ot-type-label text-terminal-muted">{t("Day")}</dt>
                         <dd className={`ot-type-data text-base ${selectedCommodity.change_pct >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
                           {selectedCommodity.change >= 0 ? "+" : ""}{selectedCommodity.change.toFixed(2)} ({formatSignedPercent(selectedCommodity.change_pct)})
                         </dd>
                       </div>
                       <div>
-                        <dt className="ot-type-label text-terminal-muted">Volume</dt>
+                        <dt className="ot-type-label text-terminal-muted">{t("Volume")}</dt>
                         <dd className="ot-type-data text-base text-terminal-text">{formatCompactNumber(selectedCommodity.volume)}</dd>
                       </div>
                     </dl>
@@ -577,19 +580,20 @@ export function CommoditiesPage() {
               </TerminalPanel>
 
               <TerminalPanel
-                title="Term Structure"
-                subtitle={selectedCommodity ? `${selectedCommodity.symbol} futures curve${curveShapeLabel(curvePoints)}` : "Select a contract"}
-                actions={detailsLoading ? <TerminalBadge variant="info" dot>Updating</TerminalBadge> : null}
+                title={t("Term Structure")}
+                subtitle={selectedCommodity ? `${t("{symbol} futures curve", { symbol: selectedCommodity.symbol })}${curveShapeLabel(curvePoints, t)}` : t("Select a contract")}
+                actions={detailsLoading ? <TerminalBadge variant="info" dot>{t("Updating")}</TerminalBadge> : null}
                 bodyClassName="h-[260px]"
               >
-                {curvePoints.length < 2 ? <p className="text-sm text-terminal-muted">Fewer than two observed contract quotes are available. A futures curve cannot be inferred from a single price.</p> : <ResponsiveContainer width="100%" height="85%">
+                {curvePoints.length < 2 ? <p className="text-sm text-terminal-muted">{t("Fewer than two observed contract quotes are available. A futures curve cannot be inferred from a single price.")}</p> : <ResponsiveContainer width="100%" height="85%">
                   <LineChart data={curvePoints} margin={{ top: 12, right: 18, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
-                    <XAxis dataKey="contract" stroke="#94A3B8" tickLine={false} axisLine={false} fontSize={10} />
+                    <XAxis dataKey="contract" stroke="#94A3B8" tickLine={false} axisLine={false} fontSize={10} tickFormatter={(value) => t(localizeMonthLabel(value))} />
                     <YAxis stroke="#94A3B8" tickLine={false} axisLine={false} fontSize={10} domain={["dataMin - 2", "dataMax + 2"]} />
                     <Tooltip
                       contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", fontSize: "11px" }}
-                      formatter={(value) => formatChartTooltipValue(value, "Price")}
+                      formatter={(value) => formatChartTooltipValue(value, t("Price"))}
+                      labelFormatter={(label) => localizeMonthLabel(label)}
                     />
                     <Line
                       type="monotone"
@@ -615,7 +619,7 @@ export function CommoditiesPage() {
                     />
                   </LineChart>
                 </ResponsiveContainer>}
-                <p className="mt-2 text-xs text-terminal-muted">Observed quotes only. Missing delivery months are omitted; expiry dates are unavailable unless reported by the provider.</p>
+                <p className="mt-2 text-xs text-terminal-muted">{t("Observed quotes only. Missing delivery months are omitted; expiry dates are unavailable unless reported by the provider.")}</p>
               </TerminalPanel>
             </div>
           </div>
@@ -625,8 +629,8 @@ export function CommoditiesPage() {
       {selectedCommodity ? <LinkedCompanies commoditySymbol={selectedCommodity.symbol} /> : null}
 
       <TerminalPanel
-        title="Seasonality"
-        subtitle={selectedCommodity ? `${selectedCommodity.symbol} monthly average profile over ${seasonalData.years} years` : "Monthly average returns"}
+        title={t("Seasonality")}
+        subtitle={selectedCommodity ? t("{symbol} monthly average profile over {years} years", { symbol: selectedCommodity.symbol, years: seasonalData.years }) : t("Monthly average returns")}
         bodyClassName="h-[320px]"
       >
         <ResponsiveContainer width="100%" height="100%">
@@ -638,11 +642,12 @@ export function CommoditiesPage() {
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
-            <XAxis dataKey="month" stroke="#94A3B8" tickLine={false} axisLine={false} fontSize={10} />
+            <XAxis dataKey="month" stroke="#94A3B8" tickLine={false} axisLine={false} fontSize={10} tickFormatter={(value) => t(localizeMonthLabel(value))} />
             <YAxis stroke="#94A3B8" tickLine={false} axisLine={false} fontSize={10} />
             <Tooltip
               contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", fontSize: "11px" }}
-              formatter={(value) => formatPercentTooltipValue(value, "Avg return")}
+              formatter={(value) => formatPercentTooltipValue(value, t("Avg return"))}
+              labelFormatter={(label) => localizeMonthLabel(label)}
             />
             <Area
               type="monotone"

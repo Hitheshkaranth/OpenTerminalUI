@@ -8,6 +8,8 @@ import {
   YAxis,
 } from "recharts";
 
+import { useT } from "../../../i18n";
+
 type WalkForwardWindow = {
   window: string;
   train_start: string;
@@ -24,10 +26,11 @@ type Props = {
 };
 
 export function WalkForwardTimeline({ windows }: Props) {
+  const t = useT();
   if (!windows.length) {
     return (
       <div className="rounded border border-terminal-border/40 bg-terminal-bg/40 p-3 text-xs text-terminal-muted">
-        No walk-forward windows available.
+        {t("No walk-forward windows available.")}
       </div>
     );
   }
@@ -44,11 +47,11 @@ export function WalkForwardTimeline({ windows }: Props) {
               contentStyle={{ background: "#0c0f14", border: "1px solid #2a2f3a", fontSize: 12 }}
               formatter={(v, name) => {
                 const num = typeof v === "number" ? v : Number(v);
-                if (!Number.isFinite(num)) return ["-", String(name)];
+                if (!Number.isFinite(num)) return ["-", t(String(name))];
                 if (name === "total_return" || name === "max_drawdown") {
-                  return [`${(num * 100).toFixed(2)}%`, String(name)];
+                  return [`${(num * 100).toFixed(2)}%`, t(String(name))];
                 }
-                return [num.toFixed(3), String(name)];
+                return [num.toFixed(3), t(String(name))];
               }}
             />
             <Line type="monotone" dataKey="sharpe" stroke="#38bdf8" strokeWidth={2} dot={false} />
@@ -61,12 +64,12 @@ export function WalkForwardTimeline({ windows }: Props) {
         <table className="min-w-full text-[11px]">
           <thead className="sticky top-0 bg-terminal-panel text-terminal-muted">
             <tr>
-              <th className="px-2 py-1 text-left">Window</th>
-              <th className="px-2 py-1 text-left">Train</th>
-              <th className="px-2 py-1 text-left">Test</th>
-              <th className="px-2 py-1 text-right">Sharpe</th>
-              <th className="px-2 py-1 text-right">Return</th>
-              <th className="px-2 py-1 text-right">Max DD</th>
+              <th className="px-2 py-1 text-left">{t("Window")}</th>
+              <th className="px-2 py-1 text-left">{t("Train")}</th>
+              <th className="px-2 py-1 text-left">{t("Test")}</th>
+              <th className="px-2 py-1 text-right">{t("Sharpe")}</th>
+              <th className="px-2 py-1 text-right">{t("Return")}</th>
+              <th className="px-2 py-1 text-right">{t("Max DD")}</th>
             </tr>
           </thead>
           <tbody>

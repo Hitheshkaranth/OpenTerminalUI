@@ -4,6 +4,7 @@ import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, Responsi
 
 import { fetchStockIdeas, fetchSymbolFactors, type BackendFactorScores, type FactorMarket, type FactorScores, type StockIdea } from "../api/client";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
 
 const SECTORS = ["All", "Technology", "Financials", "Consumer", "Industrials", "Healthcare", "Energy", "Materials"];
 
@@ -51,6 +52,7 @@ function factorChips(row?: StockIdea | null, factors?: FactorScores): string[] {
 }
 
 export function FactorDashboardPage() {
+  const t = useT();
   const [market, setMarket] = useState<FactorMarket>("India");
   const [sector, setSector] = useState("All");
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
@@ -74,39 +76,39 @@ export function FactorDashboardPage() {
 
   const activeFactors = normalizeFactors(activeIdea, factorQuery.data?.factors || fromBackendScores(factorQuery.data?.scores));
   const radarRows = [
-    { factor: "Value", score: score(activeFactors.value) },
-    { factor: "Momentum", score: score(activeFactors.momentum) },
-    { factor: "Quality", score: score(activeFactors.quality) },
-    { factor: "Low-Vol", score: score(activeFactors.low_vol) },
-    { factor: "Composite", score: activeIdea ? compositeOf(activeIdea) : score(activeFactors.composite) },
+    { factor: t("Value"), score: score(activeFactors.value) },
+    { factor: t("Momentum"), score: score(activeFactors.momentum) },
+    { factor: t("Quality"), score: score(activeFactors.quality) },
+    { factor: t("Low-Vol"), score: score(activeFactors.low_vol) },
+    { factor: t("Composite"), score: activeIdea ? compositeOf(activeIdea) : score(activeFactors.composite) },
   ];
   const whyRanked = factorQuery.data?.why_ranked || activeIdea?.why_ranked || [];
 
   return (
     <div className="space-y-3 p-3">
-      <TerminalPanel title="Factor Dashboard" subtitle="Top-quintile stock-picking ideas">
+      <TerminalPanel title={t("Factor Dashboard")} subtitle={t("Top-quintile stock-picking ideas")}>
         <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-[220px_260px_1fr]">
           <div className="flex gap-1">
             {(["India", "US"] as const).map((item) => (
               <button key={item} type="button" className={`rounded border px-3 py-1 ${market === item ? "border-terminal-accent bg-terminal-accent/10 text-terminal-accent" : "border-terminal-border text-terminal-muted"}`} onClick={() => { setMarket(item); setSelectedSymbol(null); }}>
-                {item}
+                {t(item)}
               </button>
             ))}
           </div>
           <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={sector} onChange={(event) => { setSector(event.target.value); setSelectedSymbol(null); }}>
-            {SECTORS.map((item) => <option key={item} value={item}>{item}</option>)}
+            {SECTORS.map((item) => <option key={item} value={item}>{t(`${item}@@sector`)}</option>)}
           </select>
-          <div className="text-terminal-muted">Market and sector filters are passed through to the stock-picking API.</div>
+          <div className="text-terminal-muted">{t("Market and sector filters are passed through to the stock-picking API.")}</div>
         </div>
       </TerminalPanel>
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.15fr_0.85fr]">
-        <TerminalPanel title="Idea List" subtitle={`${market} / ${sector} / top quintile`}>
+        <TerminalPanel title={t("Idea List")} subtitle={t("{market} / {sector} / top quintile", { market: t(market), sector: t(`${sector}@@sector`) })}>
           <div className="max-h-[62vh] overflow-auto">
             <table className="min-w-full text-[11px]">
               <thead>
                 <tr className="border-b border-terminal-border/50 text-terminal-muted">
-                  {["Rank", "Symbol", "Name", "Sector", "Composite", "Factors"].map((header) => <th key={header} className="px-2 py-1 text-left">{header}</th>)}
+                  {["Rank", "Symbol", "Name", "Sector", "Composite", "Factors"].map((header) => <th key={header} className="px-2 py-1 text-left">{t(header)}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -115,22 +117,22 @@ export function FactorDashboardPage() {
                     <td className="px-2 py-1">{row.rank ?? index + 1}</td>
                     <td className="px-2 py-1 font-semibold text-terminal-accent">{row.symbol}</td>
                     <td className="px-2 py-1">{row.name || row.company_name || "-"}</td>
-                    <td className="px-2 py-1 text-terminal-muted">{row.sector || "-"}</td>
-                    <td className="px-2 py-1 text-right" title="Composite factor percentile within the universe">{compositeOf(row).toFixed(1)}</td>
+                    <td className="px-2 py-1 text-terminal-muted">{row.sector ? t(`${row.sector}@@sector`) : "-"}</td>
+                    <td className="px-2 py-1 text-right" title={t("Composite factor percentile within the universe")}>{compositeOf(row).toFixed(1)}</td>
                     <td className="px-2 py-1">
                       <div className="flex flex-wrap gap-1">
-                        {factorChips(row).slice(0, 4).map((chip) => <span key={`${row.symbol}-${chip}`} className="rounded border border-terminal-border px-1 py-0.5 text-[10px] text-terminal-muted">{chip}</span>)}
+                        {factorChips(row).slice(0, 4).map((chip) => <span key={`${row.symbol}-${chip}`} className="rounded border border-terminal-border px-1 py-0.5 text-[10px] text-terminal-muted">{t(chip)}</span>)}
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {!ideas.length && <div className="p-3 text-xs text-terminal-muted" role={ideasQuery.isError ? "alert" : "status"}>{ideasQuery.isLoading ? "Loading ideas..." : ideasQuery.isError ? "Factor data could not be loaded. Check the provider and retry." : "No supported top-quintile ideas. Missing observations are excluded, and tied scores do not create an alphabetical ranking."}</div>}
+            {!ideas.length && <div className="p-3 text-xs text-terminal-muted" role={ideasQuery.isError ? "alert" : "status"}>{ideasQuery.isLoading ? t("Loading ideas...") : ideasQuery.isError ? t("Factor data could not be loaded. Check the provider and retry.") : t("No supported top-quintile ideas. Missing observations are excluded, and tied scores do not create an alphabetical ranking.")}</div>}
           </div>
         </TerminalPanel>
 
-        <TerminalPanel title={activeIdea?.symbol || "Factor Radar"} subtitle={activeIdea?.name || activeIdea?.company_name || "Select an idea"}>
+        <TerminalPanel title={activeIdea?.symbol || t("Factor Radar")} subtitle={activeIdea?.name || activeIdea?.company_name || t("Select an idea")}>
           <div className="h-72">
             {activeIdea ? <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radarRows} outerRadius="72%">
@@ -138,16 +140,16 @@ export function FactorDashboardPage() {
                 <PolarAngleAxis dataKey="factor" />
                 <PolarRadiusAxis domain={[0, 100]} />
                 <Tooltip />
-                <Radar dataKey="score" stroke="#22c55e" fill="#22c55e" fillOpacity={0.22} />
+                <Radar dataKey="score" name={t("score")} stroke="#22c55e" fill="#22c55e" fillOpacity={0.22} />
               </RadarChart>
-            </ResponsiveContainer> : <p className="p-4 text-sm leading-6 text-terminal-muted">No ranked factor observations are available for this selection.</p>}
+            </ResponsiveContainer> : <p className="p-4 text-sm leading-6 text-terminal-muted">{t("No ranked factor observations are available for this selection.")}</p>}
           </div>
           <div className="mt-2 flex flex-wrap gap-1">
-            {factorChips(activeIdea, activeFactors).map((chip) => <span key={chip} className="rounded border border-terminal-accent/50 bg-terminal-accent/10 px-2 py-0.5 text-[10px] text-terminal-accent">{chip}</span>)}
+            {factorChips(activeIdea, activeFactors).map((chip) => <span key={chip} className="rounded border border-terminal-accent/50 bg-terminal-accent/10 px-2 py-0.5 text-[10px] text-terminal-accent">{t(chip)}</span>)}
           </div>
           <div className="mt-3 rounded border border-terminal-border bg-terminal-bg p-2 text-xs text-terminal-muted">
-            <div className="mb-1 font-semibold uppercase tracking-wide text-terminal-text">Why Ranked</div>
-            {whyRanked.length ? whyRanked.map((item) => <div key={String(item)}>{String(item)}</div>) : <div>{activeIdea ? "Composite factor score ranks in the top quintile for the selected market universe. Inspect available component metrics before relying on the comparison." : "No ranking explanation is available without supported factor observations."}</div>}
+            <div className="mb-1 font-semibold uppercase tracking-wide text-terminal-text">{t("Why Ranked")}</div>
+            {whyRanked.length ? whyRanked.map((item) => <div key={String(item)}>{String(item)}</div>) : <div>{activeIdea ? t("Composite factor score ranks in the top quintile for the selected market universe. Inspect available component metrics before relying on the comparison.") : t("No ranking explanation is available without supported factor observations.")}</div>}
           </div>
         </TerminalPanel>
       </div>

@@ -18,6 +18,7 @@ import { terminalChartTheme } from "../../shared/chart/chartTheme";
 import { useIndicators } from "../../shared/chart/useIndicators";
 import type { ChartKind, IndicatorConfig } from "../../shared/chart/types";
 import { terminalColors } from "../../theme/terminal";
+import { useT } from "../../i18n";
 
 type TradeMarker = {
   date: string;
@@ -77,6 +78,7 @@ export function BacktestingTradingChart({
   onBrushRangeChange,
   onBrushPreviewRangeChange,
 }: Props) {
+  const tr = useT();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const [chartApi, setChartApi] = useState<IChartApi | null>(null);
@@ -99,12 +101,12 @@ export function BacktestingTradingChart({
             position: t.action === "BUY" ? "belowBar" : "aboveBar",
             color: t.action === "BUY" ? terminalColors.positive : terminalColors.negative,
             shape: t.action === "BUY" ? "arrowUp" : "arrowDown",
-            text: t.action === "BUY" ? "BUY" : "SELL",
+            text: t.action === "BUY" ? tr("BUY") : tr("SELL"),
           } as const;
         })
         .filter((m): m is NonNullable<typeof m> => Boolean(m))
         .sort((a, b) => Number(a.time) - Number(b.time)),
-    [trades],
+    [trades, tr],
   );
   const executionWindows = useMemo<ExecutionWindow[]>(() => {
     const sorted = [...trades]
@@ -439,12 +441,12 @@ export function BacktestingTradingChart({
             <div>O:{crosshair.open.toFixed(2)} H:{crosshair.high.toFixed(2)} L:{crosshair.low.toFixed(2)} C:{crosshair.close.toFixed(2)}</div>
             {activeExecution && (
               <div className={activeExecution.pnl >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
-                Exec: {safeIsoDateFromUnixSeconds(activeExecution.entryTime) ?? "-"} to {safeIsoDateFromUnixSeconds(activeExecution.exitTime) ?? "-"} ({activeExecution.pnl >= 0 ? "+" : ""}{activeExecution.pnl.toFixed(2)})
+                {tr("Exec: {from} to {to}", { from: safeIsoDateFromUnixSeconds(activeExecution.entryTime) ?? "-", to: safeIsoDateFromUnixSeconds(activeExecution.exitTime) ?? "-" })} ({activeExecution.pnl >= 0 ? "+" : ""}{activeExecution.pnl.toFixed(2)})
               </div>
             )}
           </div>
         ) : (
-          <div>Move crosshair for OHLC</div>
+          <div>{tr("Move crosshair for OHLC")}</div>
         )}
       </div>
       <div className="pointer-events-none absolute inset-0 z-[1]">
@@ -466,24 +468,24 @@ export function BacktestingTradingChart({
         <button
           className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text"
           onClick={() => handleZoom(0.8)}
-          title="Zoom in"
+          title={tr("Zoom in")}
         >
           +
         </button>
         <button
           className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text"
           onClick={() => handleZoom(1.25)}
-          title="Zoom out"
+          title={tr("Zoom out")}
         >
           -
         </button>
       </div>
       <div className="pointer-events-none absolute bottom-2 left-2 z-10 rounded border border-terminal-border bg-terminal-panel/95 px-2 py-1 text-[11px] text-terminal-muted">
-        Trade windows: {executionWindows.length}
+        {tr("Trade windows: {count}", { count: executionWindows.length })}
       </div>
       {!!referenceLines.length && (
         <div className="pointer-events-none absolute bottom-2 right-2 z-10 rounded border border-terminal-border bg-terminal-panel/95 px-2 py-1 text-[10px] text-terminal-muted">
-          {referenceLines.map((line) => `${line.label}: ${line.price.toFixed(2)}`).join(" | ")}
+          {referenceLines.map((line) => `${tr(line.label)}: ${line.price.toFixed(2)}`).join(" | ")}
         </div>
       )}
       {enableBrushSelection && (

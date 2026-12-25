@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { terminalColors } from "../../../theme/terminal";
+import { useT } from "../../../i18n";
 
 export type RobustnessData = {
   permutation_test: {
@@ -38,13 +39,14 @@ export function RobustnessPanel(props: {
   loading?: boolean;
 }): JSX.Element {
   const { data, loading } = props;
+  const t = useT();
 
   if (loading) {
     return (
       <div className="flex h-[56vh] min-h-[360px] items-center justify-center rounded border border-terminal-border/40 bg-terminal-bg/50 text-center">
         <div>
           <div className="animate-pulse text-3xl">🎲</div>
-          <div className="mt-2 text-xs text-terminal-muted">Running permutation test...</div>
+          <div className="mt-2 text-xs text-terminal-muted">{t("Running permutation test...")}</div>
         </div>
       </div>
     );
@@ -55,7 +57,7 @@ export function RobustnessPanel(props: {
       <div className="flex h-[56vh] min-h-[360px] items-center justify-center rounded border border-terminal-border/40 bg-terminal-bg/50 text-center">
         <div>
           <div className="text-3xl">🛡️</div>
-          <div className="mt-2 text-xs text-terminal-muted">Run a backtest to assess robustness</div>
+          <div className="mt-2 text-xs text-terminal-muted">{t("Run a backtest to assess robustness")}</div>
         </div>
       </div>
     );
@@ -98,7 +100,7 @@ export function RobustnessPanel(props: {
         <div className="flex flex-col rounded border border-terminal-border/40 bg-terminal-bg/50 p-3">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-terminal-accent">
-              Permutation Test (p-value)
+              {t("Permutation Test (p-value)")}
             </h3>
             <span className="text-[10px] text-terminal-muted">n={permutation_test.n_permutations}</span>
           </div>
@@ -114,21 +116,21 @@ export function RobustnessPanel(props: {
 
           <div className="grid grid-cols-2 gap-2 mb-4 text-[11px]">
             <div className="rounded border border-terminal-border/30 bg-terminal-bg/30 p-2">
-              <div className="text-terminal-muted uppercase text-[9px]">Observed {permutation_test.metric}</div>
+              <div className="text-terminal-muted uppercase text-[9px]">{t("Observed {metric}", { metric: permutation_test.metric })}</div>
               <div className="text-terminal-text font-mono">{permutation_test.observed.toFixed(4)}</div>
             </div>
             <div className="rounded border border-terminal-border/30 bg-terminal-bg/30 p-2">
-              <div className="text-terminal-muted uppercase text-[9px]">Null Distribution</div>
+              <div className="text-terminal-muted uppercase text-[9px]">{t("Null Distribution")}</div>
               <div className="text-terminal-text font-mono">
                 {permutation_test.null_mean.toFixed(3)} ± {permutation_test.null_std.toFixed(3)}
               </div>
             </div>
             <div className="rounded border border-terminal-border/30 bg-terminal-bg/30 p-2">
-              <div className="text-terminal-muted uppercase text-[9px]">Percentile</div>
+              <div className="text-terminal-muted uppercase text-[9px]">{t("Percentile")}</div>
               <div className="text-terminal-text font-mono">{permutation_test.percentile.toFixed(1)}th</div>
             </div>
             <div className="rounded border border-terminal-border/30 bg-terminal-bg/30 p-2">
-              <div className="text-terminal-muted uppercase text-[9px]">Metric</div>
+              <div className="text-terminal-muted uppercase text-[9px]">{t("Metric")}</div>
               <div className="text-terminal-text">{permutation_test.metric}</div>
             </div>
           </div>
@@ -136,8 +138,8 @@ export function RobustnessPanel(props: {
           {/* Histogram */}
           <div className="mt-auto">
             <div className="mb-1 flex justify-between text-[9px] uppercase text-terminal-muted">
-              <span>Null Distribution</span>
-              <span>Observed marked with |</span>
+              <span>{t("Null Distribution")}</span>
+              <span>{t("Observed marked with |")}</span>
             </div>
             <div className="relative flex h-20 items-end gap-[1px]">
               {histogram &&
@@ -153,7 +155,7 @@ export function RobustnessPanel(props: {
                         backgroundColor: isObserved ? terminalColors.accent : terminalColors.border,
                         opacity: isObserved ? 1 : 0.4,
                       }}
-                      title={`Bin ${i}: ${count} samples`}
+                      title={t("Bin {bin}: {count} samples", { bin: i, count })}
                     />
                   );
                 })}
@@ -169,7 +171,7 @@ export function RobustnessPanel(props: {
             </div>
             <div className="mt-1 flex justify-between text-[9px] font-mono text-terminal-muted">
               <span>{histogram?.min.toFixed(2)}</span>
-              <span className="text-terminal-accent">Obs: {permutation_test.observed.toFixed(3)}</span>
+              <span className="text-terminal-accent">{t("Obs")}: {permutation_test.observed.toFixed(3)}</span>
               <span>{histogram?.max.toFixed(2)}</span>
             </div>
           </div>
@@ -179,9 +181,9 @@ export function RobustnessPanel(props: {
         <div className="flex flex-col rounded border border-terminal-border/40 bg-terminal-bg/50 p-3">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-terminal-accent">
-              Multi-Window Stability
+              {t("Multi-Window Stability")}
             </h3>
-            <span className="text-[10px] text-terminal-muted">Score: {multi_window.consistency_score.toFixed(2)}</span>
+            <span className="text-[10px] text-terminal-muted">{t("Score")}: {multi_window.consistency_score.toFixed(2)}</span>
           </div>
 
           <div className="mb-4 flex items-baseline gap-4">
@@ -189,13 +191,13 @@ export function RobustnessPanel(props: {
               <div className={`text-2xl font-mono font-bold ${multi_window.coverage.profitable_pct > 70 ? 'text-terminal-pos' : 'text-terminal-warning'}`}>
                 {multi_window.coverage.profitable_pct.toFixed(0)}%
               </div>
-              <div className="text-[9px] uppercase text-terminal-muted">Profitable</div>
+              <div className="text-[9px] uppercase text-terminal-muted">{t("Profitable")}</div>
             </div>
             <div className="text-center">
               <div className={`text-2xl font-mono font-bold ${multi_window.coverage.positive_sharpe_pct > 70 ? 'text-terminal-pos' : 'text-terminal-warning'}`}>
                 {multi_window.coverage.positive_sharpe_pct.toFixed(0)}%
               </div>
-              <div className="text-[9px] uppercase text-terminal-muted">Pos. Sharpe</div>
+              <div className="text-[9px] uppercase text-terminal-muted">{t("Pos. Sharpe")}</div>
             </div>
             <div className="ml-2 flex-1 text-[11px] leading-tight text-terminal-text">
               {multi_window.interpretation}
@@ -206,10 +208,10 @@ export function RobustnessPanel(props: {
             <table className="w-full text-left text-[10px] font-mono">
               <thead className="sticky top-0 bg-terminal-panel text-terminal-muted">
                 <tr className="border-b border-terminal-border/40">
-                  <th className="px-2 py-1 uppercase">Window</th>
-                  <th className="px-2 py-1 text-right uppercase">Return</th>
-                  <th className="px-2 py-1 text-right uppercase">Sharpe</th>
-                  <th className="px-2 py-1 text-right uppercase">MaxDD</th>
+                  <th className="px-2 py-1 uppercase">{t("Window")}</th>
+                  <th className="px-2 py-1 text-right uppercase">{t("Return")}</th>
+                  <th className="px-2 py-1 text-right uppercase">{t("Sharpe")}</th>
+                  <th className="px-2 py-1 text-right uppercase">{t("MaxDD")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-terminal-border/20">

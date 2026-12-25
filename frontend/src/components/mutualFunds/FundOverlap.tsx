@@ -1,4 +1,7 @@
+import { useT } from "../../i18n";
+
 export function FundOverlap() {
+  const t = useT();
   const data = [
     { stock: "HDFC Bank", fundA: "9.5", fundB: "8.2", overlap: "8.2" },
     { stock: "ICICI Bank", fundA: "7.2", fundB: "6.5", overlap: "6.5" },
@@ -11,17 +14,17 @@ export function FundOverlap() {
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-4">
-      <div className="mb-4 text-sm font-semibold uppercase tracking-wide text-terminal-accent">Fund Overlap Analysis</div>
+      <div className="mb-4 text-sm font-semibold uppercase tracking-wide text-terminal-accent">{t("Fund Overlap Analysis")}</div>
       <div className="mb-2 text-[11px] text-terminal-muted">
-        Comparing Fund A vs Fund B: <span className="text-terminal-accent font-semibold">{totalOverlap}%</span> Total Overlap
+        {t("Comparing Fund A vs Fund B:")} <span className="text-terminal-accent font-semibold">{totalOverlap}%</span> {t("Total Overlap")}
       </div>
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-terminal-border text-left text-[10px] uppercase text-terminal-muted">
-            <th className="px-2 py-1">Common Stock</th>
-            <th className="px-2 py-1 text-right">Fund A (%)</th>
-            <th className="px-2 py-1 text-right">Fund B (%)</th>
-            <th className="px-2 py-1 text-right">Overlap</th>
+            <th className="px-2 py-1">{t("Common Stock")}</th>
+            <th className="px-2 py-1 text-right">{t("Fund A (%)")}</th>
+            <th className="px-2 py-1 text-right">{t("Fund B (%)")}</th>
+            <th className="px-2 py-1 text-right">{t("Overlap")}</th>
           </tr>
         </thead>
         <tbody>

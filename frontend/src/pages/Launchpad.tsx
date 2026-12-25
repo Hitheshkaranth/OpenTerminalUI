@@ -13,6 +13,7 @@ import { TerminalButton } from "../components/terminal";
 import { inferTemplateGridCols, type WorkspaceTemplate } from "../data/workspaceTemplates";
 import { useWorkspaceTemplateStore } from "../store/workspaceTemplateStore";
 import { useLaunchpad } from "../components/layout/LaunchpadContext";
+import { useT } from "../i18n";
 
 function makePanelId(templateId: string, panelId: string) {
   return `${templateId}-${panelId}-${Math.random().toString(36).slice(2, 8)}`;
@@ -35,6 +36,7 @@ function materializeTemplatePanels(template: WorkspaceTemplate): LaunchpadPanelC
 }
 
 function LaunchpadScreen() {
+  const t = useT();
   const [galleryOpen, setGalleryOpen] = useState(false);
   const {
     activeLayout,
@@ -64,7 +66,7 @@ function LaunchpadScreen() {
               leftIcon={<RectangleStackIcon className="h-4 w-4" />}
               onClick={() => setGalleryOpen(true)}
             >
-              Templates
+              {t("Templates")}
             </TerminalButton>
           }
         />

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { createAlert } from "../../api/client";
+import { useT } from "../../i18n";
 
 type Props = {
   onCreated: () => void;
@@ -16,6 +17,7 @@ const CONDITION_OPTIONS = [
 ];
 
 export function AlertCreateForm({ onCreated }: Props) {
+  const t = useT();
   const [symbol, setSymbol] = useState("NSE:RELIANCE");
   const [conditionType, setConditionType] = useState("price_above");
   const [threshold, setThreshold] = useState(3000);
@@ -51,7 +53,7 @@ export function AlertCreateForm({ onCreated }: Props) {
       });
       onCreated();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to create alert");
+      setError(e instanceof Error ? e.message : t("Failed to create alert"));
     } finally {
       setLoading(false);
     }
@@ -59,7 +61,7 @@ export function AlertCreateForm({ onCreated }: Props) {
 
   return (
     <div className="space-y-2 rounded border border-terminal-border bg-terminal-panel p-3">
-      <div className="text-sm font-semibold text-terminal-accent">Create Alert</div>
+      <div className="text-sm font-semibold text-terminal-accent">{t("Create Alert")}</div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-5">
         <input
           className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs uppercase"
@@ -74,7 +76,7 @@ export function AlertCreateForm({ onCreated }: Props) {
         >
           {CONDITION_OPTIONS.map((row) => (
             <option key={row.value} value={row.value}>
-              {row.label}
+              {t(row.label)}
             </option>
           ))}
         </select>
@@ -91,7 +93,7 @@ export function AlertCreateForm({ onCreated }: Props) {
             className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
             value={threshold}
             onChange={(e) => setThreshold(Number(e.target.value))}
-            placeholder="Threshold"
+            placeholder={t("Threshold")}
           />
         )}
         <input
@@ -99,14 +101,14 @@ export function AlertCreateForm({ onCreated }: Props) {
           className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs"
           value={cooldownSeconds}
           onChange={(e) => setCooldownSeconds(Math.max(0, Number(e.target.value)))}
-          placeholder="Cooldown sec"
+          placeholder={t("Cooldown sec")}
         />
         <button
           className="rounded border border-terminal-accent bg-terminal-accent/20 px-2 py-1 text-xs text-terminal-accent"
           onClick={() => void submit()}
           disabled={loading}
         >
-          {loading ? "Creating..." : "Create"}
+          {loading ? t("Creating...") : t("Create")}
         </button>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -125,7 +127,7 @@ export function AlertCreateForm({ onCreated }: Props) {
                 active ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
               }`}
             >
-              {ch}
+              {t(ch)}
             </button>
           );
         })}

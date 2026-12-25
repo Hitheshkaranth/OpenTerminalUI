@@ -23,6 +23,7 @@ import { getModelRunReport } from "../api/client";
 import { api } from "../api/base";
 import { RobustnessPanel } from "../components/modellab/RobustnessPanel";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { useT } from "../i18n";
 
 type ReportTab = "summary" | "robustness";
 type MonteCarloJob = {
@@ -41,6 +42,7 @@ function pct(value: number | undefined): string {
 }
 
 export function ModelLabRunReportPage() {
+  const t = useT();
   const { runId = "" } = useParams();
   const [tab, setTab] = useState<ReportTab>("summary");
   const [mcJobId, setMcJobId] = useState<string | null>(null);
@@ -153,20 +155,20 @@ export function ModelLabRunReportPage() {
     window.open(`/api/reports/tearsheets/model-lab/${encodeURIComponent(runId)}?download=false`, "_blank", "noopener,noreferrer");
   };
 
-  if (!runId) return <div className="p-3 text-sm text-terminal-neg">Missing run id.</div>;
+  if (!runId) return <div className="p-3 text-sm text-terminal-neg">{t("Missing run id.")}</div>;
 
   return (
     <div className="space-y-3 p-3">
-      <TerminalPanel title="Model Lab / Report" subtitle={runId}>
-        {reportQuery.isLoading && <div className="text-xs text-terminal-muted">Loading report...</div>}
-        {reportQuery.isError && <div className="text-xs text-terminal-neg">Failed to load report.</div>}
+      <TerminalPanel title={t("Model Lab / Report")} subtitle={runId}>
+        {reportQuery.isLoading && <div className="text-xs text-terminal-muted">{t("Loading report...")}</div>}
+        {reportQuery.isError && <div className="text-xs text-terminal-neg">{t("Failed to load report.")}</div>}
         {reportQuery.data && (
           <div className="flex items-center justify-between text-xs">
-            <div>Status: <span className="text-terminal-accent">{reportQuery.data.status}</span></div>
+            <div>{t("Status")}: <span className="text-terminal-accent">{reportQuery.data.status}</span></div>
             <div className="flex gap-2">
-              {reportQuery.data.status === "succeeded" && <button type="button" className="rounded border border-terminal-border px-2 py-1" onClick={openTearSheet}>Tear-sheet</button>}
-              {reportQuery.data.experiment_id && <Link className="rounded border border-terminal-border px-2 py-1" to={`/backtesting/model-lab/experiments/${reportQuery.data.experiment_id}`}>Experiment</Link>}
-              <Link className="rounded border border-terminal-border px-2 py-1" to={`/backtesting/model-lab/compare?runs=${runId}`}>Compare</Link>
+              {reportQuery.data.status === "succeeded" && <button type="button" className="rounded border border-terminal-border px-2 py-1" onClick={openTearSheet}>{t("Tear-sheet")}</button>}
+              {reportQuery.data.experiment_id && <Link className="rounded border border-terminal-border px-2 py-1" to={`/backtesting/model-lab/experiments/${reportQuery.data.experiment_id}`}>{t("Experiment")}</Link>}
+              <Link className="rounded border border-terminal-border px-2 py-1" to={`/backtesting/model-lab/compare?runs=${runId}`}>{t("Compare")}</Link>
             </div>
           </div>
         )}
@@ -180,7 +182,7 @@ export function ModelLabRunReportPage() {
               ["robustness", "Robustness"],
             ].map(([id, label]) => (
               <button key={id} type="button" className={`rounded border px-3 py-1 ${tab === id ? "border-terminal-accent bg-terminal-accent/10 text-terminal-accent" : "border-terminal-border text-terminal-muted"}`} onClick={() => setTab(id as ReportTab)}>
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
@@ -188,18 +190,18 @@ export function ModelLabRunReportPage() {
           {tab === "summary" && (
             <>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8 text-xs">
-            <div className="rounded border border-terminal-border p-2">CAGR<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.cagr)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Sharpe<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sharpe || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Sortino<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sortino || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">MaxDD<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.max_drawdown)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Vol<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.vol_annual)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Calmar<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.calmar || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">WinRate<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.win_rate)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Turnover<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.turnover || 0).toFixed(4)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("CAGR")}<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.cagr)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Sharpe")}<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sharpe || 0).toFixed(2)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Sortino")}<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sortino || 0).toFixed(2)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("MaxDD")}<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.max_drawdown)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Vol@@volatility")}<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.vol_annual)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Calmar")}<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.calmar || 0).toFixed(2)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("WinRate")}<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.win_rate)}</span></div>
+            <div className="rounded border border-terminal-border p-2">{t("Turnover")}<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.turnover || 0).toFixed(4)}</span></div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <TerminalPanel title="Equity vs Benchmark" subtitle="Line chart">
+            <TerminalPanel title={t("Equity vs Benchmark")} subtitle={t("Line chart")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={mergedEquity}>
@@ -208,14 +210,14 @@ export function ModelLabRunReportPage() {
                     <YAxis />
                     <Tooltip />
                     <Legend />
-                    <Line dataKey="equity" stroke="#34d399" dot={false} strokeWidth={2} />
-                    <Line dataKey="benchmark" stroke="#60a5fa" dot={false} strokeWidth={1.5} />
+                    <Line dataKey="equity" name={t("equity")} stroke="#34d399" dot={false} strokeWidth={2} />
+                    <Line dataKey="benchmark" name={t("benchmark")} stroke="#60a5fa" dot={false} strokeWidth={1.5} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Drawdown" subtitle="Area/line">
+            <TerminalPanel title={t("Drawdown")} subtitle={t("Area/line")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={drawdownRows}>
@@ -223,13 +225,13 @@ export function ModelLabRunReportPage() {
                     <XAxis dataKey="date" hide />
                     <YAxis />
                     <Tooltip />
-                    <Area dataKey="value" stroke="#f87171" fill="#f87171" fillOpacity={0.3} />
+                    <Area dataKey="value" name={t("value")} stroke="#f87171" fill="#f87171" fillOpacity={0.3} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Underwater" subtitle="Drawdown over time">
+            <TerminalPanel title={t("Underwater")} subtitle={t("Drawdown over time")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={drawdownRows}>
@@ -237,13 +239,13 @@ export function ModelLabRunReportPage() {
                     <XAxis dataKey="date" hide />
                     <YAxis />
                     <Tooltip />
-                    <Line dataKey="value" stroke="#fb923c" dot={false} />
+                    <Line dataKey="value" name={t("value")} stroke="#fb923c" dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Rolling Sharpe" subtitle="30/90 day">
+            <TerminalPanel title={t("Rolling Sharpe")} subtitle={t("30/90 day")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={rollingRows}>
@@ -252,20 +254,20 @@ export function ModelLabRunReportPage() {
                     <YAxis />
                     <Tooltip />
                     <Legend />
-                    <Line dataKey="sharpe30" stroke="#a78bfa" dot={false} />
-                    <Line dataKey="sharpe90" stroke="#38bdf8" dot={false} />
+                    <Line dataKey="sharpe30" name={t("sharpe30")} stroke="#a78bfa" dot={false} />
+                    <Line dataKey="sharpe90" name={t("sharpe90")} stroke="#38bdf8" dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Monthly Returns Heatmap" subtitle="Simple grid">
+            <TerminalPanel title={t("Monthly Returns Heatmap")} subtitle={t("Simple grid")}>
               <div className="overflow-auto">
                 <table className="min-w-full text-[11px]">
                   <thead>
                     <tr>
-                      <th className="px-1 py-1 text-left">Year</th>
-                      {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => <th key={m} className="px-1 py-1">{m}</th>)}
+                      <th className="px-1 py-1 text-left">{t("Year")}</th>
+                      {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => <th key={m} className="px-1 py-1">{t(m)}</th>)}
                     </tr>
                   </thead>
                   <tbody>
@@ -288,7 +290,7 @@ export function ModelLabRunReportPage() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Returns Histogram" subtitle="Distribution">
+            <TerminalPanel title={t("Returns Histogram")} subtitle={t("Distribution")}>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={histogramRows}>
@@ -296,7 +298,7 @@ export function ModelLabRunReportPage() {
                     <XAxis dataKey="bin" hide />
                     <YAxis />
                     <Tooltip />
-                    <Bar dataKey="count" fill="#22c55e" />
+                    <Bar dataKey="count" name={t("count")} fill="#22c55e" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -304,12 +306,12 @@ export function ModelLabRunReportPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <TerminalPanel title="Worst Drawdowns" subtitle="Top N">
+            <TerminalPanel title={t("Worst Drawdowns")} subtitle={t("Top N")}>
               <table className="min-w-full text-[11px]">
                 <thead>
                   <tr className="border-b border-terminal-border/40">
-                    <th className="px-1 py-1 text-left">Date</th>
-                    <th className="px-1 py-1 text-right">Drawdown</th>
+                    <th className="px-1 py-1 text-left">{t("Date")}</th>
+                    <th className="px-1 py-1 text-right">{t("Drawdown")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -323,14 +325,14 @@ export function ModelLabRunReportPage() {
               </table>
             </TerminalPanel>
 
-            <TerminalPanel title="Trades" subtitle="Audit table">
+            <TerminalPanel title={t("Trades")} subtitle={t("Audit table")}>
               <table className="min-w-full text-[11px]">
                 <thead>
                   <tr className="border-b border-terminal-border/40">
-                    <th className="px-1 py-1 text-left">Date</th>
-                    <th className="px-1 py-1 text-left">Action</th>
-                    <th className="px-1 py-1 text-right">Qty</th>
-                    <th className="px-1 py-1 text-right">Price</th>
+                    <th className="px-1 py-1 text-left">{t("Date")}</th>
+                    <th className="px-1 py-1 text-left">{t("Action")}</th>
+                    <th className="px-1 py-1 text-right">{t("Qty")}</th>
+                    <th className="px-1 py-1 text-right">{t("Price")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -347,17 +349,17 @@ export function ModelLabRunReportPage() {
             </TerminalPanel>
           </div>
 
-          <TerminalPanel title="Return vs MaxDD" subtitle="Risk-return scatter">
+          <TerminalPanel title={t("Return vs MaxDD")} subtitle={t("Risk-return scatter")}>
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" dataKey="x" name="Return" />
-                  <YAxis type="number" dataKey="y" name="MaxDD" />
+                  <XAxis type="number" dataKey="x" name={t("Return")} />
+                  <YAxis type="number" dataKey="y" name={t("MaxDD")} />
                   <ZAxis type="number" dataKey="z" range={[100, 100]} />
                   <Tooltip cursor={{ strokeDasharray: "3 3" }} />
                   <Scatter
-                    name="Run"
+                    name={t("Run")}
                     data={[{ x: Number(reportQuery.data.metrics.total_return || 0), y: Number(reportQuery.data.metrics.max_drawdown || 0), z: 1 }]}
                     fill="#facc15"
                   />
@@ -373,18 +375,18 @@ export function ModelLabRunReportPage() {
               <RobustnessPanel runId={runId} />
               <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.2fr_0.8fr]">
                 <TerminalPanel
-                  title="Monte Carlo Robustness"
-                  subtitle={mcJobId ? `Job ${mcJobId}` : "1000 simulations / 252 sessions"}
+                  title={t("Monte Carlo Robustness")}
+                  subtitle={mcJobId ? t("Job {id}", { id: mcJobId }) : t("1000 simulations / 252 sessions")}
                   actions={
                     <button type="button" className="rounded border border-terminal-accent bg-terminal-accent/10 px-2 py-1 text-xs text-terminal-accent disabled:opacity-50" onClick={() => startMonteCarlo.mutate()} disabled={startMonteCarlo.isPending || !runId}>
-                      {startMonteCarlo.isPending ? "Starting..." : "Run MC"}
+                      {startMonteCarlo.isPending ? t("Starting...") : t("Run MC")}
                     </button>
                   }
                 >
                   <div className="mb-2 grid grid-cols-3 gap-2 text-xs">
-                    <div className="rounded border border-terminal-border bg-terminal-bg p-2">Status<br /><span className="text-terminal-accent">{monteCarloQuery.data?.status || (mcJobId ? "polling" : "idle")}</span></div>
-                    <div className="rounded border border-terminal-border bg-terminal-bg p-2">Progress<br /><span className="text-terminal-accent">{Number(monteCarloQuery.data?.progress || 0).toFixed(0)}%</span></div>
-                    <div className="rounded border border-terminal-border bg-terminal-bg p-2">Profit Prob<br /><span className="text-terminal-accent">{pct(mcProfitPct)}</span></div>
+                    <div className="rounded border border-terminal-border bg-terminal-bg p-2">{t("Status")}<br /><span className="text-terminal-accent">{monteCarloQuery.data?.status || (mcJobId ? t("polling") : t("idle"))}</span></div>
+                    <div className="rounded border border-terminal-border bg-terminal-bg p-2">{t("Progress")}<br /><span className="text-terminal-accent">{Number(monteCarloQuery.data?.progress || 0).toFixed(0)}%</span></div>
+                    <div className="rounded border border-terminal-border bg-terminal-bg p-2">{t("Profit Prob")}<br /><span className="text-terminal-accent">{pct(mcProfitPct)}</span></div>
                   </div>
                   <div className="h-80">
                     <ResponsiveContainer width="100%" height="100%">
@@ -396,7 +398,7 @@ export function ModelLabRunReportPage() {
                         <Legend />
                         <Area dataKey="p95" name="P95" stroke="#38bdf8" fill="#38bdf8" fillOpacity={0.08} dot={false} />
                         <Area dataKey="p75" name="P75" stroke="#60a5fa" fill="#60a5fa" fillOpacity={0.16} dot={false} />
-                        <Area dataKey="p50" name="Median" stroke="#34d399" fill="#34d399" fillOpacity={0.08} dot={false} />
+                        <Area dataKey="p50" name={t("Median")} stroke="#34d399" fill="#34d399" fillOpacity={0.08} dot={false} />
                         <Area dataKey="p25" name="P25" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.12} dot={false} />
                         <Area dataKey="p05" name="P05" stroke="#f87171" fill="#f87171" fillOpacity={0.08} dot={false} />
                       </AreaChart>
@@ -404,7 +406,7 @@ export function ModelLabRunReportPage() {
                   </div>
                 </TerminalPanel>
 
-                <TerminalPanel title="Terminal Wealth" subtitle="Distribution histogram">
+                <TerminalPanel title={t("Terminal Wealth")} subtitle={t("Distribution histogram")}>
                   <div className="h-80">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={mcHistogramRows}>
@@ -412,11 +414,11 @@ export function ModelLabRunReportPage() {
                         <XAxis dataKey="bucket" hide />
                         <YAxis />
                         <Tooltip />
-                        <Bar dataKey="count" fill="#22c55e" />
+                        <Bar dataKey="count" name={t("count")} fill="#22c55e" />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
-                  {!mcHistogramRows.length && <div className="text-xs text-terminal-muted">Run Monte Carlo to populate terminal-wealth buckets.</div>}
+                  {!mcHistogramRows.length && <div className="text-xs text-terminal-muted">{t("Run Monte Carlo to populate terminal-wealth buckets.")}</div>}
                 </TerminalPanel>
               </div>
             </div>

@@ -6,6 +6,8 @@ import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { AsciiHero } from "../home/AsciiHero";
+import { useT } from "../i18n";
+import { formatDateTime as fmtDateTime } from "../i18n/format";
 
 const REPO_URL = "https://github.com/Hitheshkaranth/OpenTerminalUI";
 const STAR_URL = `${REPO_URL}/stargazers`;
@@ -191,7 +193,7 @@ const CHANGELOG_COLORS: Record<(typeof CHANGELOG_ITEMS)[number]["kind"], string>
 function buildDateLabel(value: string): string {
   const ts = Date.parse(value);
   if (!Number.isFinite(ts)) return "unknown";
-  return new Date(ts).toLocaleString();
+  return fmtDateTime(new Date(ts));
 }
 
 function commitLabel(value: string): string {
@@ -214,20 +216,22 @@ function StatBadge({
       : tone === "info"
         ? "border-terminal-border text-terminal-text bg-terminal-bg/60"
         : "border-terminal-accent text-terminal-accent bg-terminal-accent/10";
+  const t = useT();
 
   return (
     <li className={`min-w-[132px] rounded-sm border px-3 py-2 ${toneClass}`}>
       <div className="text-base font-semibold tracking-[0.12em] [font-variant-numeric:tabular-nums]">{value}</div>
-      <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{label}</div>
+      <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t(label)}</div>
     </li>
   );
 }
 
 function RegistryGroup({ title, items }: { title: string; items: readonly string[] }) {
+  const t = useT();
   return (
-    <section className="rounded-sm border border-terminal-border/70 bg-terminal-bg/50 p-3" aria-label={title}>
+    <section className="rounded-sm border border-terminal-border/70 bg-terminal-bg/50 p-3" aria-label={t(title)}>
       <div className="border-l-2 border-terminal-accent pl-2 text-[11px] uppercase tracking-[0.14em] text-terminal-accent">
-        {title}
+        {t(title)}
       </div>
       <ul className="mt-3 space-y-1.5 text-xs text-terminal-text">
         {items.map((item) => (
@@ -235,7 +239,7 @@ function RegistryGroup({ title, items }: { title: string; items: readonly string
             <span aria-hidden="true" className="mt-0.5 text-terminal-accent">
               *
             </span>
-            <span>{item}</span>
+            <span>{t(item)}</span>
           </li>
         ))}
       </ul>
@@ -244,13 +248,14 @@ function RegistryGroup({ title, items }: { title: string; items: readonly string
 }
 
 function QuickNavLink({ label, to, badge }: { label: string; to: string; badge: string }) {
+  const t = useT();
   return (
     <Link
       to={to}
       className="group flex items-center justify-between rounded-sm border border-terminal-border bg-terminal-bg/40 px-3 py-2 text-left text-xs text-terminal-text transition-colors hover:border-terminal-accent hover:bg-terminal-accent/10"
-      aria-label={label}
+      aria-label={t(label)}
     >
-      <span>{label}</span>
+      <span>{t(label)}</span>
       <span className="rounded-sm border border-terminal-border bg-terminal-panel px-1.5 py-0.5 text-[10px] uppercase tracking-[0.14em] text-terminal-muted group-hover:border-terminal-accent group-hover:text-terminal-accent">
         {badge}
       </span>
@@ -259,10 +264,11 @@ function QuickNavLink({ label, to, badge }: { label: string; to: string; badge: 
 }
 
 function BrandValueCard({ label, detail }: { label: string; detail: string }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 p-3">
-      <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-accent">{label}</div>
-      <p className="mt-2 text-xs leading-5 text-terminal-muted">{detail}</p>
+      <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-accent">{t(label)}</div>
+      <p className="mt-2 text-xs leading-5 text-terminal-muted">{t(detail)}</p>
     </div>
   );
 }
@@ -272,6 +278,7 @@ export interface AboutProps {
 }
 
 export function AboutPage({ terminalType = "market" }: AboutProps) {
+  const t = useT();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
 
@@ -303,30 +310,30 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
     }
   };
 
-  const deskLabel = terminalType === "fno" ? "Derivatives Desk" : "Market Desk";
+  const deskLabel = terminalType === "fno" ? t("Derivatives Desk") : t("Market Desk");
   const descriptor =
     terminalType === "fno"
-      ? "Derivatives workflows, strategy tooling, and cross-desk charting in one terminal dossier."
-      : "Analyze. Trade. Optimize. Open-source Indian and US market analytics with shared terminal routing.";
+      ? t("Derivatives workflows, strategy tooling, and cross-desk charting in one terminal dossier.")
+      : t("Analyze. Trade. Optimize. Open-source Indian and US market analytics with shared terminal routing.");
   const returnRoute = terminalType === "fno" ? "/fno" : "/equity/stocks";
 
   return (
     <div className="space-y-3 p-3 font-mono">
       <header className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-terminal-border bg-terminal-panel px-3 py-2">
         <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-terminal-muted">
-          <span>About | OpenTerminalUI</span>
+          <span>{t("About | OpenTerminalUI")}</span>
           <TerminalBadge variant="accent">{deskLabel}</TerminalBadge>
-          <TerminalBadge variant="info">Product Dossier</TerminalBadge>
+          <TerminalBadge variant="info">{t("Product Dossier")}</TerminalBadge>
         </div>
         <div className="flex items-center gap-2">
           <TerminalBadge variant="neutral">Esc</TerminalBadge>
-          <TerminalButton type="button" size="sm" onClick={() => navigate(-1)} aria-label="Go back">
-            Back
+          <TerminalButton type="button" size="sm" onClick={() => navigate(-1)} aria-label={t("Go back")}>
+            {t("Back")}
           </TerminalButton>
         </div>
       </header>
 
-      <section aria-label="Product dossier header" className="rounded-sm border border-terminal-border bg-terminal-panel p-2">
+      <section aria-label={t("Product dossier header")} className="rounded-sm border border-terminal-border bg-terminal-panel p-2">
         <div className="relative overflow-hidden rounded-sm border border-terminal-border/70">
           <AsciiHero className="h-[340px] w-full" palette="amber" quality="med" glow={0.55} />
           <div className="absolute inset-0 z-10 bg-[radial-gradient(circle_at_top,rgba(255,184,77,0.16),transparent_42%),linear-gradient(135deg,rgba(7,12,16,0.16),rgba(7,12,16,0.9))]" />
@@ -334,13 +341,13 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
             <div className="flex min-w-0 flex-col justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2">
                 <TerminalBadge variant="accent">{deskLabel}</TerminalBadge>
-                <TerminalBadge variant="info">Product Dossier</TerminalBadge>
+                <TerminalBadge variant="info">{t("Product Dossier")}</TerminalBadge>
                 <TerminalBadge variant="live">v{appVersion}</TerminalBadge>
               </div>
 
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                 <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-sm border border-terminal-accent/60 bg-terminal-panel/85 p-4 shadow-[0_0_40px_rgba(255,184,77,0.12)] lg:h-36 lg:w-36">
-                  <img src={logo} alt="OpenTerminalUI logo" className="h-full w-full object-contain" />
+                  <img src={logo} alt={t("OpenTerminalUI logo")} className="h-full w-full object-contain" />
                 </div>
                 <div className="min-w-0 space-y-3">
                   <div className="text-[11px] uppercase tracking-[0.24em] text-terminal-muted">OpenTerminal UI</div>
@@ -348,13 +355,13 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
                   <p className="max-w-3xl text-sm leading-6 text-terminal-text">{descriptor}</p>
                   <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
                     <span className="rounded-sm border border-terminal-border/70 bg-terminal-panel/70 px-2 py-1">
-                      Built {builtDate}
+                      {t("Built {date}", { date: builtDate === "unknown" ? t("unknown") : builtDate })}
                     </span>
                     <span className="rounded-sm border border-terminal-border/70 bg-terminal-panel/70 px-2 py-1">
-                      Commit {shortCommit}
+                      {t("Commit {commit}", { commit: shortCommit === "unknown" ? t("unknown") : shortCommit })}
                     </span>
                     <span className="rounded-sm border border-terminal-border/70 bg-terminal-panel/70 px-2 py-1">
-                      Docker Ready
+                      {t("Docker Ready")}
                     </span>
                   </div>
                 </div>
@@ -369,15 +376,15 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
 
             <aside className="flex min-w-0 flex-col gap-3 rounded-sm border border-terminal-border/70 bg-terminal-panel/82 p-4 backdrop-blur-sm">
               <div>
-                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">Brand Signal</div>
-                <div className="mt-2 text-lg uppercase tracking-[0.16em] text-terminal-accent">One terminal, many desks</div>
+                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">{t("Brand Signal")}</div>
+                <div className="mt-2 text-lg uppercase tracking-[0.16em] text-terminal-accent">{t("One terminal, many desks")}</div>
                 <p className="mt-2 text-xs leading-5 text-terminal-muted">
-                  Shared navigation, charting infrastructure, and keyboard workflows keep the product consistent from equity to F&O.
+                  {t("Shared navigation, charting infrastructure, and keyboard workflows keep the product consistent from equity to F&O.")}
                 </p>
               </div>
 
               <div className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 p-3">
-                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">Fast Access</div>
+                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">{t("Fast Access")}</div>
                 <div className="mt-3 grid gap-2">
                   <QuickNavLink label="Return To Desk" to={returnRoute} badge={terminalType === "fno" ? "F&O" : "EQ"} />
                   <QuickNavLink label="Open Home" to="/" badge="HOME" />
@@ -386,18 +393,18 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
               </div>
 
               <div className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 p-3">
-                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">Build Identity</div>
+                <div className="text-[10px] uppercase tracking-[0.16em] text-terminal-muted">{t("Build Identity")}</div>
                 <dl className="mt-3 grid gap-2 text-xs">
                   <div className="flex items-center justify-between gap-3">
-                    <dt className="text-terminal-muted">Surface</dt>
-                    <dd className="text-terminal-text">Terminal Web App</dd>
+                    <dt className="text-terminal-muted">{t("Surface")}</dt>
+                    <dd className="text-terminal-text">{t("Terminal Web App")}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <dt className="text-terminal-muted">Version</dt>
+                    <dt className="text-terminal-muted">{t("Version")}</dt>
                     <dd className="text-terminal-text">{appVersion}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <dt className="text-terminal-muted">Desk</dt>
+                    <dt className="text-terminal-muted">{t("Desk")}</dt>
                     <dd className="text-terminal-text">{deskLabel}</dd>
                   </div>
                 </dl>
@@ -407,15 +414,15 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
         </div>
       </section>
 
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6" aria-label="Platform stats">
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6" aria-label={t("Platform stats")}>
         {PLATFORM_STATS.map((item) => (
           <StatBadge key={item.label} value={item.value} label={item.label} tone={item.tone} />
         ))}
       </ul>
 
       <div className="grid gap-3 xl:grid-cols-[1.05fr_0.95fr]">
-        <TerminalPanel title="What's New" actions={<TerminalBadge variant="live">Release</TerminalBadge>}>
-          <section aria-label="What's New" className="space-y-2">
+        <TerminalPanel title={t("What's New")} actions={<TerminalBadge variant="live">{t("Release")}</TerminalBadge>}>
+          <section aria-label={t("What's New")} className="space-y-2">
             {CHANGELOG_ITEMS.map((item) => (
               <article
                 key={`${item.kind}-${item.title}`}
@@ -431,30 +438,30 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
                       backgroundColor: "var(--ot-color-surface-2)",
                     }}
                   >
-                    {item.kind}
+                    {t(item.kind)}
                   </span>
-                  <span className="text-[11px] uppercase tracking-[0.14em] text-terminal-text">{item.title}</span>
+                  <span className="text-[11px] uppercase tracking-[0.14em] text-terminal-text">{t(item.title)}</span>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-terminal-text">{item.detail}</p>
+                <p className="mt-2 text-xs leading-5 text-terminal-text">{t(item.detail)}</p>
               </article>
             ))}
           </section>
         </TerminalPanel>
 
-        <TerminalPanel title="Tech Stack" actions={<TerminalBadge variant="info">Stack</TerminalBadge>}>
-          <section aria-label="Tech Stack" className="grid gap-2 sm:grid-cols-2">
+        <TerminalPanel title={t("Tech Stack")} actions={<TerminalBadge variant="info">{t("Stack")}</TerminalBadge>}>
+          <section aria-label={t("Tech Stack")} className="grid gap-2 sm:grid-cols-2">
             {TECH_STACK.map((item) => (
               <div key={item.label} className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 p-3">
-                <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{item.label}</div>
-                <div className="mt-1 text-xs leading-5 text-terminal-text">{item.value}</div>
+                <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t(item.label)}</div>
+                <div className="mt-1 text-xs leading-5 text-terminal-text">{t(item.value)}</div>
               </div>
             ))}
           </section>
         </TerminalPanel>
       </div>
 
-      <TerminalPanel title="Module Registry" actions={<TerminalBadge variant="accent">Indexed</TerminalBadge>}>
-        <section aria-label="Module Registry" className="grid gap-3 lg:grid-cols-2">
+      <TerminalPanel title={t("Module Registry")} actions={<TerminalBadge variant="accent">{t("Indexed")}</TerminalBadge>}>
+        <section aria-label={t("Module Registry")} className="grid gap-3 lg:grid-cols-2">
           {MODULE_GROUPS.map((group) => (
             <RegistryGroup key={group.title} title={group.title} items={group.items} />
           ))}
@@ -462,39 +469,39 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
       </TerminalPanel>
 
       <div className="grid gap-3 xl:grid-cols-[1.1fr_0.9fr]">
-        <TerminalPanel title="Quick Navigation" actions={<TerminalBadge variant="info">Routes</TerminalBadge>}>
-          <section aria-label="Quick Navigation" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <TerminalPanel title={t("Quick Navigation")} actions={<TerminalBadge variant="info">{t("Routes")}</TerminalBadge>}>
+          <section aria-label={t("Quick Navigation")} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {QUICK_LINKS.map((item) => (
               <QuickNavLink key={item.label} label={item.label} to={item.to} badge={item.badge} />
             ))}
           </section>
         </TerminalPanel>
 
-        <TerminalPanel title="Command Surfaces" actions={<TerminalBadge variant="accent">Prompt</TerminalBadge>}>
-          <section aria-label="Command Surfaces" className="space-y-2">
+        <TerminalPanel title={t("Command Surfaces")} actions={<TerminalBadge variant="accent">{t("Prompt")}</TerminalBadge>}>
+          <section aria-label={t("Command Surfaces")} className="space-y-2">
             {COMMAND_SURFACES.map((item) => (
               <article key={item.keycap} className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-sm border border-terminal-border bg-terminal-panel px-1.5 py-0.5 text-[10px] uppercase tracking-[0.14em] text-terminal-accent">
                     {item.keycap}
                   </span>
-                  <span className="text-[11px] uppercase tracking-[0.14em] text-terminal-text">{item.title}</span>
+                  <span className="text-[11px] uppercase tracking-[0.14em] text-terminal-text">{t(item.title)}</span>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-terminal-muted">{item.detail}</p>
+                <p className="mt-2 text-xs leading-5 text-terminal-muted">{t(item.detail)}</p>
               </article>
             ))}
           </section>
         </TerminalPanel>
       </div>
 
-      <TerminalPanel title="Repository Intelligence" actions={<TerminalBadge variant="live">GitHub</TerminalBadge>}>
-        <section aria-label="Repository Intelligence" className="space-y-3">
+      <TerminalPanel title={t("Repository Intelligence")} actions={<TerminalBadge variant="live">GitHub</TerminalBadge>}>
+        <section aria-label={t("Repository Intelligence")} className="space-y-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
             <div className="min-w-0">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">Origin</div>
+              <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t("Origin")}</div>
               <div className="mt-1 break-all text-xs text-terminal-text">{REPO_URL}</div>
               <p className="mt-2 text-[11px] text-terminal-muted">
-                Repo snapshot aligns the client dossier with GitHub metadata indexed on March 11, 2026.
+                {t("Repo snapshot aligns the client dossier with GitHub metadata indexed on March 11, 2026.")}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -503,39 +510,39 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-8 items-center justify-center rounded-sm border border-terminal-accent bg-terminal-accent/20 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-accent"
-                aria-label="Open GitHub"
+                aria-label={t("Open GitHub")}
               >
-                Open GitHub
+                {t("Open GitHub")}
               </a>
               <a
                 href={STAR_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-8 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-text"
-                aria-label="Star on GitHub"
+                aria-label={t("Star on GitHub")}
               >
-                Star on GitHub
+                {t("Star on GitHub")}
               </a>
-              <TerminalButton type="button" size="sm" onClick={() => void onCopy()} aria-label="Copy repository URL">
-                Copy URL
+              <TerminalButton type="button" size="sm" onClick={() => void onCopy()} aria-label={t("Copy repository URL")}>
+                {t("Copy URL")}
               </TerminalButton>
-              {copied ? <TerminalBadge variant="live">Copied</TerminalBadge> : null}
+              {copied ? <TerminalBadge variant="live">{t("Copied")}</TerminalBadge> : null}
             </div>
           </div>
 
           <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {REPO_FACTS.map((item) => (
               <div key={item.label} className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 p-3">
-                <dt className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{item.label}</dt>
-                <dd className="mt-1 text-sm text-terminal-text [font-variant-numeric:tabular-nums]">{item.value}</dd>
+                <dt className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t(item.label)}</dt>
+                <dd className="mt-1 text-sm text-terminal-text [font-variant-numeric:tabular-nums]">{t(item.value)}</dd>
               </div>
             ))}
           </dl>
 
           <div className="rounded-sm border border-terminal-border/70 bg-terminal-bg/45 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">Language Breakdown</div>
-              <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">Python 56.2% | TypeScript 42.4% | Other 1.4%</div>
+              <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t("Language Breakdown")}</div>
+              <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t("Python 56.2% | TypeScript 42.4% | Other 1.4%")}</div>
             </div>
             <div className="mt-3 h-2 overflow-hidden rounded-sm border border-terminal-border bg-terminal-panel" aria-hidden="true">
               <div className="flex h-full">
@@ -549,7 +556,7 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
                 <li key={segment.label} className="flex items-center gap-1.5">
                   <span aria-hidden="true" className="inline-block h-2 w-2 rounded-[2px]" style={{ backgroundColor: segment.color }} />
                   <span>
-                    {segment.label} {segment.share.toFixed(1)}%
+                    {t(segment.label)} {segment.share.toFixed(1)}%
                   </span>
                 </li>
               ))}
@@ -558,7 +565,7 @@ export function AboutPage({ terminalType = "market" }: AboutProps) {
         </section>
       </TerminalPanel>
 
-      <div className="text-[11px] uppercase tracking-[0.18em] text-terminal-muted">Esc: Back</div>
+      <div className="text-[11px] uppercase tracking-[0.18em] text-terminal-muted">{t("Esc: Back")}</div>
     </div>
   );
 }

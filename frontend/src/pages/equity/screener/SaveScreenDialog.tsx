@@ -4,9 +4,11 @@ import { createSavedScreenV3, publishScreenV3, updateSavedScreenV3 } from "../..
 import { TerminalButton } from "../../../components/terminal/TerminalButton";
 import { TerminalInput } from "../../../components/terminal/TerminalInput";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 import { useScreenerContext } from "./ScreenerContext";
 
 export function SaveScreenDialog() {
+  const t = useT();
   const { query, refreshScreens, savedScreens, activeSavedScreenId, setActiveSavedScreenId } = useScreenerContext();
   const [name, setName] = useState("My Screen");
   const [description, setDescription] = useState("");
@@ -27,13 +29,13 @@ export function SaveScreenDialog() {
   }, [activeScreen]);
 
   return (
-    <TerminalPanel title="Save Screen" subtitle="Persist Current Query" bodyClassName="space-y-2">
-      {error ? <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">{error}</div> : null}
-      <TerminalInput value={name} onChange={(event) => setName(event.target.value)} placeholder="Name" />
-      <TerminalInput value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Description" />
+    <TerminalPanel title={t("Save Screen")} subtitle={t("Persist Current Query")} bodyClassName="space-y-2">
+      {error ? <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-2 py-1 text-xs text-terminal-neg">{t(error)}</div> : null}
+      <TerminalInput value={name} onChange={(event) => setName(event.target.value)} placeholder={t("Name")} />
+      <TerminalInput value={description} onChange={(event) => setDescription(event.target.value)} placeholder={t("Description")} />
       <label className="flex items-center gap-2 text-xs text-terminal-muted">
         <input type="checkbox" checked={publicMode} onChange={(event) => setPublicMode(event.target.checked)} />
-        Publish after save
+        {t("Publish after save")}
       </label>
       <div className="flex flex-wrap gap-2">
         <TerminalButton
@@ -68,7 +70,7 @@ export function SaveScreenDialog() {
             }
           }}
         >
-          Save New
+          {t("Save New")}
         </TerminalButton>
         <TerminalButton
           variant="default"
@@ -103,7 +105,7 @@ export function SaveScreenDialog() {
             }
           }}
         >
-          Update Current
+          {t("Update Current")}
         </TerminalButton>
       </div>
     </TerminalPanel>

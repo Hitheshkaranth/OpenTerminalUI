@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { fetchLatestResults } from "../../api/resultsTracker";
 import type { ResultsRow } from "../../api/resultsTracker";
 import { colorClassFor, formatPct, scorecardLabel, scorecardVariant } from "./helpers";
+import { useT } from "../../i18n";
 import { TerminalBadge } from "../terminal/TerminalBadge";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { TerminalTabs } from "../terminal/TerminalTabs";
@@ -17,24 +18,27 @@ type Props = {
 };
 
 function LoadingState() {
+  const t = useT();
   return (
     <div className="flex h-28 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg">
-      <div className="text-xs text-terminal-muted">Loading results…</div>
+      <div className="text-xs text-terminal-muted">{t("Loading results…")}</div>
     </div>
   );
 }
 
 function EmptyState() {
+  const t = useT();
   return (
     <div className="flex h-28 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg">
       <div className="text-center">
-        <div className="text-sm text-terminal-muted">No results reported in the last 14 days</div>
+        <div className="text-sm text-terminal-muted">{t("No results reported in the last 14 days")}</div>
       </div>
     </div>
   );
 }
 
 export function ResultsLatest({ market, onOpen }: Props) {
+  const t = useT();
   const navigate = useNavigate();
   const [term, setTerm] = useState("");
 
@@ -62,7 +66,7 @@ export function ResultsLatest({ market, onOpen }: Props) {
   }, [market]);
 
   return (
-    <TerminalPanel title="Latest quarterly results" subtitle="Symbols that reported in the last 14 days" className="w-full">
+    <TerminalPanel title={t("Latest quarterly results")} subtitle={t("Symbols that reported in the last 14 days")} className="w-full">
       <div className="space-y-3">
         <div className="relative w-56 sm:w-64">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-terminal-muted" aria-hidden="true" />
@@ -70,8 +74,8 @@ export function ResultsLatest({ market, onOpen }: Props) {
             className="h-8 w-full rounded-sm border border-terminal-border bg-terminal-bg pl-8 pr-7 font-sans text-xs text-terminal-text outline-none transition-colors placeholder:text-terminal-muted focus:border-terminal-accent"
             value={term}
             onChange={(e) => setTerm(e.target.value.toUpperCase())}
-            placeholder="Filter by symbol…"
-            aria-label="Filter results by symbol"
+            placeholder={t("Filter by symbol…")}
+            aria-label={t("Filter results by symbol")}
           />
         </div>
 
@@ -84,13 +88,13 @@ export function ResultsLatest({ market, onOpen }: Props) {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-terminal-border text-[10px] uppercase text-terminal-muted">
-                  <th className="px-3 py-1.5 text-left font-medium">Symbol</th>
-                  <th className="px-3 py-1.5 text-left font-medium">Company</th>
-                  <th className="px-3 py-1.5 text-left font-medium">Period</th>
-                  <th className="px-3 py-1.5 text-right font-medium">Rev YoY</th>
-                  <th className="px-3 py-1.5 text-right font-medium">Profit YoY</th>
-                  <th className="hidden px-3 py-1.5 text-right font-medium text-terminal-muted sm:table-cell">Surprise %</th>
-                  <th className="px-3 py-1.5 text-right font-medium text-terminal-muted">Score</th>
+                  <th className="px-3 py-1.5 text-left font-medium">{t("Symbol")}</th>
+                  <th className="px-3 py-1.5 text-left font-medium">{t("Company")}</th>
+                  <th className="px-3 py-1.5 text-left font-medium">{t("Period")}</th>
+                  <th className="px-3 py-1.5 text-right font-medium">{t("Rev YoY")}</th>
+                  <th className="px-3 py-1.5 text-right font-medium">{t("Profit YoY")}</th>
+                  <th className="hidden px-3 py-1.5 text-right font-medium text-terminal-muted sm:table-cell">{t("Surprise %")}</th>
+                  <th className="px-3 py-1.5 text-right font-medium text-terminal-muted">{t("Score")}</th>
                   <th className="px-3 py-1.5 text-right font-medium text-terminal-muted" />
                 </tr>
               </thead>
@@ -120,6 +124,7 @@ export function ResultsLatest({ market, onOpen }: Props) {
 }
 
 function Row({ row, index, onOpen, onSecurity }: { row: ResultsRow; index: number; onOpen: () => void; onSecurity: () => void }) {
+  const t = useT();
   const variant = scorecardVariant(row.scorecard);
   return (
     <tr
@@ -149,7 +154,7 @@ function Row({ row, index, onOpen, onSecurity }: { row: ResultsRow; index: numbe
           dot
           className="font-sans text-[10px]"
         >
-          {scorecardLabel(row.scorecard)}
+          {t(scorecardLabel(row.scorecard))}
         </TerminalBadge>
       </td>
       <td className="px-3 py-1.5 text-right">
@@ -158,7 +163,7 @@ function Row({ row, index, onOpen, onSecurity }: { row: ResultsRow; index: numbe
           onClick={onOpen}
           className="rounded-sm border border-terminal-border px-2 py-0.5 font-sans text-[10px] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
         >
-          View ▾
+          {t("View ▾")}
         </button>
       </td>
     </tr>

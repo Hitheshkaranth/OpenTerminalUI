@@ -14,6 +14,7 @@ import {
 import { deployBacktestToPaper, runBacktest, type BacktestPayload, type BacktestResponse } from "../../api/client";
 import { MOMENTUM_ROTATION_BASKET_CSV } from "../../utils/constants";
 import { formatPct } from "../../utils/formatters";
+import { useT } from "../../i18n";
 
 const DEFAULT_TICKERS = MOMENTUM_ROTATION_BASKET_CSV;
 
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export function BacktestResults({ initialTickers }: Props) {
+  const t = useT();
   const [tickers, setTickers] = useState(DEFAULT_TICKERS);
   const [lookback, setLookback] = useState(63);
   const [topN, setTopN] = useState(5);
@@ -56,9 +58,9 @@ export function BacktestResults({ initialTickers }: Props) {
     } catch (e) {
       if (axios.isAxiosError(e)) {
         const detail = e.response?.data?.detail;
-        setError(typeof detail === "string" ? detail : e.message || "Backtest failed");
+        setError(typeof detail === "string" ? detail : e.message || t("Backtest failed"));
       } else {
-        setError(e instanceof Error ? e.message : "Backtest failed");
+        setError(e instanceof Error ? e.message : t("Backtest failed"));
       }
     } finally {
       setLoading(false);
@@ -69,11 +71,11 @@ export function BacktestResults({ initialTickers }: Props) {
     <div className="space-y-4">
       <div className="rounded border border-terminal-border bg-terminal-panel p-4">
         <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-terminal-accent">
-          Momentum Rotation Backtest
+          {t("Momentum Rotation Backtest")}
         </h3>
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
           <div className="lg:col-span-2">
-            <label className="mb-1 block text-xs text-terminal-muted">Tickers (comma separated)</label>
+            <label className="mb-1 block text-xs text-terminal-muted">{t("Tickers (comma separated)")}</label>
             <input
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1.5 text-xs"
               value={tickers}
@@ -81,7 +83,7 @@ export function BacktestResults({ initialTickers }: Props) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-terminal-muted">Lookback (days)</label>
+            <label className="mb-1 block text-xs text-terminal-muted">{t("Lookback (days)")}</label>
             <input
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1.5 text-xs"
               type="number"
@@ -90,7 +92,7 @@ export function BacktestResults({ initialTickers }: Props) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-terminal-muted">Top N picks</label>
+            <label className="mb-1 block text-xs text-terminal-muted">{t("Top N picks")}</label>
             <input
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1.5 text-xs"
               type="number"
@@ -104,7 +106,7 @@ export function BacktestResults({ initialTickers }: Props) {
           onClick={() => void handleRun()}
           disabled={loading}
         >
-          {loading ? "Running..." : "Run Backtest"}
+          {loading ? t("Running...") : t("Run Backtest")}
         </button>
         {result && (
           <button
@@ -122,14 +124,14 @@ export function BacktestResults({ initialTickers }: Props) {
                     strategy: "momentum_rotation",
                     context: { lookback_days: lookback, top_n: topN, tickers: tickersList },
                   });
-                  setDeployMessage(`Deployed to paper portfolio ${deployed.portfolio_id}`);
+                  setDeployMessage(t("Deployed to paper portfolio {id}", { id: deployed.portfolio_id }));
                 } catch (e) {
-                  setDeployMessage(e instanceof Error ? e.message : "Deploy failed");
+                  setDeployMessage(e instanceof Error ? e.message : t("Deploy failed"));
                 }
               })();
             }}
           >
-            Deploy To Paper
+            {t("Deploy To Paper")}
           </button>
         )}
         {deployMessage && <div className="mt-2 text-xs text-terminal-muted">{deployMessage}</div>}
@@ -145,31 +147,31 @@ export function BacktestResults({ initialTickers }: Props) {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">Strategy Return</div>
+              <div className="text-xs text-terminal-muted">{t("Strategy Return")}</div>
               <div className="mt-1 text-sm font-semibold text-terminal-pos">
                 {formatPct((result.summary.strategy.total_return ?? 0) * 100)}
               </div>
             </div>
             <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">Benchmark Return</div>
+              <div className="text-xs text-terminal-muted">{t("Benchmark Return")}</div>
               <div className="mt-1 text-sm font-semibold text-terminal-text">
                 {formatPct((result.summary.benchmark.total_return ?? 0) * 100)}
               </div>
             </div>
             <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">Alpha</div>
+              <div className="text-xs text-terminal-muted">{t("Alpha")}</div>
               <div className={`mt-1 text-sm font-semibold ${(result.summary.alpha_total_return ?? 0) > 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
                 {formatPct((result.summary.alpha_total_return ?? 0) * 100)}
               </div>
             </div>
             <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">Sharpe</div>
+              <div className="text-xs text-terminal-muted">{t("Sharpe")}</div>
               <div className="mt-1 text-sm font-semibold text-terminal-text">
                 {(result.summary.strategy.sharpe ?? 0).toFixed(2)}
               </div>
             </div>
             <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">Max Drawdown</div>
+              <div className="text-xs text-terminal-muted">{t("Max Drawdown")}</div>
               <div className="mt-1 text-sm font-semibold text-terminal-neg">
                 {formatPct((result.summary.strategy.max_drawdown ?? 0) * 100)}
               </div>
@@ -178,7 +180,7 @@ export function BacktestResults({ initialTickers }: Props) {
 
           {result.equity_curve.length > 0 && (
             <div className="rounded border border-terminal-border bg-terminal-panel p-4">
-              <h4 className="mb-3 text-sm font-semibold text-terminal-accent">Equity Curve</h4>
+              <h4 className="mb-3 text-sm font-semibold text-terminal-accent">{t("Equity Curve")}</h4>
               <div className="h-80 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={result.equity_curve}>
@@ -189,8 +191,8 @@ export function BacktestResults({ initialTickers }: Props) {
                       contentStyle={{ borderRadius: "4px", border: "1px solid #2a2f3a", background: "#0c0f14", color: "#d8dde7" }}
                     />
                     <Legend wrapperStyle={{ color: "#d8dde7" }} />
-                    <Line type="monotone" dataKey="strategy" name="Strategy" stroke="#ff9f1a" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="benchmark" name="Benchmark" stroke="#8e98a8" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="strategy" name={t("Strategy")} stroke="#ff9f1a" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="benchmark" name={t("Benchmark")} stroke="#8e98a8" strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -199,15 +201,15 @@ export function BacktestResults({ initialTickers }: Props) {
 
           {result.holdings.length > 0 && (
             <div className="rounded border border-terminal-border bg-terminal-panel p-4">
-              <h4 className="mb-3 text-sm font-semibold text-terminal-accent">Rebalance History</h4>
+              <h4 className="mb-3 text-sm font-semibold text-terminal-accent">{t("Rebalance History")}</h4>
               <div className="overflow-auto">
                 <table className="min-w-full text-xs">
                   <thead>
                     <tr className="border-b border-terminal-border text-terminal-muted">
-                      <th className="px-2 py-1 text-left">Date</th>
-                      <th className="px-2 py-1 text-left">Holdings</th>
-                      <th className="px-2 py-1 text-right">Turnover</th>
-                      <th className="px-2 py-1 text-right">Cost</th>
+                      <th className="px-2 py-1 text-left">{t("Date")}</th>
+                      <th className="px-2 py-1 text-left">{t("Holdings")}</th>
+                      <th className="px-2 py-1 text-right">{t("Turnover")}</th>
+                      <th className="px-2 py-1 text-right">{t("Cost")}</th>
                     </tr>
                   </thead>
                   <tbody>

@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { useT } from "../../i18n";
+
 export type DepthLevel = {
   price: number;
   bidSize: number;
@@ -68,10 +70,11 @@ function buildDepthRows(levels: DepthLevel[]): DepthRow[] {
 function formatDepthTooltipValue(
   value: number | string | readonly (number | string)[] | undefined,
   name: string | number | undefined,
+  t: (text: string) => string,
 ): [string, string] {
   const raw = Array.isArray(value) ? value[0] : value;
   const numeric = typeof raw === "number" ? raw : Number(raw);
-  const label = name === "bid" ? "Bid depth" : "Ask depth";
+  const label = name === "bid" ? t("Bid depth") : t("Ask depth");
   return [
     Number.isFinite(numeric) ? numeric.toLocaleString("en-US", { maximumFractionDigits: 0 }) : "--",
     label,
@@ -79,13 +82,14 @@ function formatDepthTooltipValue(
 }
 
 export function DepthChart({ levels, midPrice, compact = false }: Props) {
+  const t = useT();
   const rows = buildDepthRows(levels);
   const gradientId = useId().replace(/:/g, "");
 
   if (!rows.length) {
     return (
       <div className="flex h-full min-h-[220px] items-center justify-center rounded border border-terminal-border bg-terminal-bg text-[11px] text-terminal-muted">
-        Depth unavailable
+        {t("Depth unavailable")}
       </div>
     );
   }
@@ -136,8 +140,8 @@ export function DepthChart({ levels, midPrice, compact = false }: Props) {
               borderColor: "rgba(255,255,255,0.14)",
               fontSize: compact ? "10px" : "11px",
             }}
-            formatter={(value, name) => formatDepthTooltipValue(value, name)}
-            labelFormatter={(label) => `Price ${formatAxisPrice(label)}`}
+            formatter={(value, name) => formatDepthTooltipValue(value, name, t)}
+            labelFormatter={(label) => t("Price {price}", { price: formatAxisPrice(label) })}
           />
           {Number.isFinite(midPrice) && Number(midPrice) > 0 ? (
             <ReferenceLine
@@ -145,7 +149,7 @@ export function DepthChart({ levels, midPrice, compact = false }: Props) {
               stroke="rgba(255,255,255,0.28)"
               strokeDasharray="4 4"
               label={{
-                value: "Mid",
+                value: t("Mid"),
                 fill: "#94A3B8",
                 fontSize: compact ? 9 : 10,
                 position: "insideTop",

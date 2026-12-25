@@ -5,6 +5,7 @@ import { readActions, validateActions } from "../../api/alertActions";
 import type { AlertAction } from "../../api/alertActions";
 import { TerminalModal } from "../terminal/TerminalModal";
 import { AlertActionsEditor } from "./AlertActionsEditor";
+import { useT } from "../../i18n";
 
 type Props = {
   open: boolean;
@@ -45,10 +46,10 @@ const DELIVERY_CHANNELS = [
 
 const DEFAULT_CONDITION: AlertCondition = { field: "price", operator: "above", value: 2500, params: {} };
 
-function conditionLabel(condition: AlertCondition): string {
+function conditionLabel(condition: AlertCondition, t: (text: string) => string): string {
   const field = FIELD_OPTIONS.find((option) => option.value === condition.field);
   const op = String(condition.operator || "").replace(/_/g, " ");
-  return `${field?.label || condition.field} ${op} ${condition.value ?? ""}`.trim();
+  return `${t(field?.label || condition.field)} ${t(op)} ${condition.value ?? ""}`.trim();
 }
 
 // The API returns UTC ISO timestamps (often without an offset); datetime-local inputs are local wall-clock.
@@ -93,6 +94,7 @@ export function AlertBuilder({
   onSave,
   onTestChannel,
 }: Props) {
+  const t = useT();
   const [symbol, setSymbol] = useState("NSE:RELIANCE");
   const [conditions, setConditions] = useState<AlertCondition[]>([DEFAULT_CONDITION]);
   const [logic, setLogic] = useState("AND");
@@ -126,14 +128,14 @@ export function AlertBuilder({
   }, [defaultDeliveryConfig, initialAlert, open]);
 
   const preview = useMemo(() => {
-    const joined = conditions.map(conditionLabel).join(` ${logic} `);
-    return `Alert when ${symbol || "SYMBOL"} ${joined}`;
-  }, [conditions, logic, symbol]);
+    const joined = conditions.map((condition) => conditionLabel(condition, t)).join(` ${logic} `);
+    return t("Alert when {symbol} {conditions}", { symbol: symbol || t("SYMBOL"), conditions: joined });
+  }, [conditions, logic, symbol, t]);
 
   async function handleSave() {
     const actionError = validateActions(actions);
     if (actionError) {
-      setError(actionError);
+      setError(t(actionError));
       return;
     }
     setSaving(true);
@@ -154,7 +156,7 @@ export function AlertBuilder({
         max_triggers: Math.max(0, maxTriggers),
       } as unknown as Parameters<typeof onSave>[0]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save alert");
+      setError(err instanceof Error ? err.message : t("Failed to save alert"));
       return;
     } finally {
       setSaving(false);
@@ -165,29 +167,29 @@ export function AlertBuilder({
     <TerminalModal
       open={open}
       onClose={onClose}
-      title={mode === "edit" ? "Edit Alert" : "Create Alert"}
-      subtitle="Multi-condition rule builder"
+      title={mode === "edit" ? t("Edit Alert") : t("Create Alert")}
+      subtitle={t("Multi-condition rule builder")}
       size="lg"
       busy={saving}
       footer={
         <div className="flex items-center justify-end gap-2">
           <button className="rounded border border-terminal-border px-3 py-1 text-xs text-terminal-muted" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             className="rounded border border-terminal-accent bg-terminal-accent/15 px-3 py-1 text-xs text-terminal-accent"
             onClick={() => void handleSave()}
           >
-            {saving ? "Saving..." : "Save"}
+            {saving ? t("Saving...") : t("Save")}
           </button>
         </div>
       }
     >
       <div className="space-y-4 text-xs">
         <section className="space-y-2">
-          <div className="font-semibold text-terminal-accent">Symbol</div>
+          <div className="font-semibold text-terminal-accent">{t("Symbol")}</div>
           <input
-            aria-label="Symbol"
+            aria-label={t("Symbol")}
             className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-2 uppercase"
             value={symbol}
             onChange={(event) => setSymbol(event.target.value)}
@@ -197,13 +199,13 @@ export function AlertBuilder({
 
         <section className="space-y-2">
           <div className="flex items-center justify-between">
-            <div className="font-semibold text-terminal-accent">Conditions</div>
+            <div className="font-semibold text-terminal-accent">{t("Conditions")}</div>
             <button
               type="button"
               className="rounded border border-terminal-border px-2 py-1 text-terminal-muted"
               onClick={() => setConditions((prev) => [...prev, { ...DEFAULT_CONDITION, params: {} }])}
             >
-              Add Condition
+              {t("Add Condition")}
             </button>
           </div>
           <div className="space-y-2">
@@ -212,7 +214,7 @@ export function AlertBuilder({
               return (
                 <div key={`${condition.field}-${index}`} className="grid grid-cols-1 gap-2 rounded border border-terminal-border bg-terminal-bg p-2 md:grid-cols-12">
                   <select
-                    aria-label={`Condition field ${index + 1}`}
+                    aria-label={t("Condition field {n}", { n: index + 1 })}
                     className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 md:col-span-3"
                     value={condition.field}
                     onChange={(event) => {
@@ -227,12 +229,12 @@ export function AlertBuilder({
                   >
                     {FIELD_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
-                        {option.label}
+                        {t(option.label)}
                       </option>
                     ))}
                   </select>
                   <select
-                    aria-label={`Condition operator ${index + 1}`}
+                    aria-label={t("Condition operator {n}", { n: index + 1 })}
                     className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 md:col-span-2"
                     value={condition.operator}
                     onChange={(event) =>
@@ -243,12 +245,12 @@ export function AlertBuilder({
                   >
                     {fieldMeta.operators.map((operator) => (
                       <option key={operator} value={operator}>
-                        {operator.replace(/_/g, " ")}
+                        {t(operator.replace(/_/g, " "))}
                       </option>
                     ))}
                   </select>
                   <input
-                    aria-label={`Condition value ${index + 1}`}
+                    aria-label={t("Condition value {n}", { n: index + 1 })}
                     type="number"
                     className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 md:col-span-2"
                     value={String(condition.value ?? "")}
@@ -263,7 +265,7 @@ export function AlertBuilder({
                   {condition.field === "ema_cross" ? (
                     <>
                       <input
-                        aria-label={`EMA fast ${index + 1}`}
+                        aria-label={t("EMA fast {n}", { n: index + 1 })}
                         type="number"
                         className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 md:col-span-2"
                         value={String(condition.params?.fast_period || 9)}
@@ -278,7 +280,7 @@ export function AlertBuilder({
                         }
                       />
                       <input
-                        aria-label={`EMA slow ${index + 1}`}
+                        aria-label={t("EMA slow {n}", { n: index + 1 })}
                         type="number"
                         className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 md:col-span-2"
                         value={String(condition.params?.slow_period || 21)}
@@ -295,7 +297,7 @@ export function AlertBuilder({
                     </>
                   ) : condition.field === "volume" && condition.operator === "spike" ? (
                     <input
-                      aria-label={`Volume multiplier ${index + 1}`}
+                      aria-label={t("Volume multiplier {n}", { n: index + 1 })}
                       type="number"
                       className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 md:col-span-4"
                       value={String(condition.params?.multiplier || 2)}
@@ -314,7 +316,7 @@ export function AlertBuilder({
                   )}
                   <button
                     type="button"
-                    aria-label={`Remove condition ${index + 1}`}
+                    aria-label={t("Remove condition {n}", { n: index + 1 })}
                     className="rounded border border-terminal-neg px-2 py-1 text-terminal-neg md:col-span-1"
                     onClick={() => setConditions((prev) => (prev.length > 1 ? prev.filter((_, rowIndex) => rowIndex !== index) : prev))}
                   >
@@ -325,7 +327,7 @@ export function AlertBuilder({
             })}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-terminal-muted">Logic</span>
+            <span className="text-terminal-muted">{t("Logic")}</span>
             <button
               type="button"
               className={`rounded border px-2 py-1 ${logic === "AND" ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
@@ -345,7 +347,7 @@ export function AlertBuilder({
         </section>
 
         <section className="space-y-2">
-          <div className="font-semibold text-terminal-accent">Delivery</div>
+          <div className="font-semibold text-terminal-accent">{t("Delivery")}</div>
           <div className="flex flex-wrap gap-2">
             {DELIVERY_CHANNELS.map((channel) => {
               const active = deliveryChannels.includes(channel.value);
@@ -360,14 +362,14 @@ export function AlertBuilder({
                       )
                     }
                   />
-                  <span>{channel.label}</span>
+                  <span>{t(channel.label)}</span>
                   {active && initialAlert?.id && onTestChannel ? (
                     <button
                       type="button"
                       className="rounded border border-terminal-border px-1.5 py-0.5 text-[10px] text-terminal-muted"
                       onClick={() => void onTestChannel(channel.value)}
                     >
-                      Test
+                      {t("Test")}
                     </button>
                   ) : null}
                 </label>
@@ -376,7 +378,7 @@ export function AlertBuilder({
           </div>
           {deliveryChannels.includes("webhook") ? (
             <input
-              aria-label="Webhook URL"
+              aria-label={t("Webhook URL")}
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-2"
               value={deliveryConfig.webhook_url || ""}
               onChange={(event) => setDeliveryConfig((prev) => ({ ...prev, webhook_url: event.target.value }))}
@@ -386,24 +388,24 @@ export function AlertBuilder({
           {deliveryChannels.includes("telegram") ? (
             <div className="grid gap-2 md:grid-cols-2">
               <input
-                aria-label="Telegram Bot Token"
+                aria-label={t("Telegram Bot Token")}
                 className="rounded border border-terminal-border bg-terminal-bg px-2 py-2"
                 value={deliveryConfig.telegram_token || ""}
                 onChange={(event) => setDeliveryConfig((prev) => ({ ...prev, telegram_token: event.target.value }))}
-                placeholder="Bot Token"
+                placeholder={t("Bot Token")}
               />
               <input
-                aria-label="Telegram Chat ID"
+                aria-label={t("Telegram Chat ID")}
                 className="rounded border border-terminal-border bg-terminal-bg px-2 py-2"
                 value={deliveryConfig.telegram_chat_id || ""}
                 onChange={(event) => setDeliveryConfig((prev) => ({ ...prev, telegram_chat_id: event.target.value }))}
-                placeholder="Chat ID"
+                placeholder={t("Chat ID")}
               />
             </div>
           ) : null}
           {deliveryChannels.includes("discord") ? (
             <input
-              aria-label="Discord Webhook URL"
+              aria-label={t("Discord Webhook URL")}
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-2"
               value={deliveryConfig.discord_webhook_url || ""}
               onChange={(event) => setDeliveryConfig((prev) => ({ ...prev, discord_webhook_url: event.target.value }))}
@@ -416,9 +418,9 @@ export function AlertBuilder({
 
         <section className="grid gap-2 md:grid-cols-3">
           <div className="space-y-1">
-            <div className="font-semibold text-terminal-accent">Cooldown</div>
+            <div className="font-semibold text-terminal-accent">{t("Cooldown")}</div>
             <input
-              aria-label="Cooldown Minutes"
+              aria-label={t("Cooldown Minutes")}
               type="number"
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-2"
               value={cooldownMinutes}
@@ -426,9 +428,9 @@ export function AlertBuilder({
             />
           </div>
           <div className="space-y-1">
-            <div className="font-semibold text-terminal-accent">Expiry</div>
+            <div className="font-semibold text-terminal-accent">{t("Expiry")}</div>
             <input
-              aria-label="Expiry Date"
+              aria-label={t("Expiry Date")}
               type="datetime-local"
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-2"
               value={expiryDate}
@@ -436,9 +438,9 @@ export function AlertBuilder({
             />
           </div>
           <div className="space-y-1">
-            <div className="font-semibold text-terminal-accent">Max Triggers</div>
+            <div className="font-semibold text-terminal-accent">{t("Max Triggers")}</div>
             <input
-              aria-label="Max Triggers"
+              aria-label={t("Max Triggers")}
               type="number"
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-2"
               value={maxTriggers}

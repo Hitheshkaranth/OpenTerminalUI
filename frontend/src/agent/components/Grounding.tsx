@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { GroundingClaim, GroundingReport, GroundingSource, GroundingStatement } from "../types";
+import { useT } from "../../i18n";
 
 /**
  * Ground-truth display for agent answers. The backend checks every figure in an
@@ -17,16 +18,17 @@ const COLOR = {
   unsourced: "var(--ot-color-text-muted)",
 } as const;
 
-function describeSource(src: GroundingSource | undefined): string {
+function describeSource(src: GroundingSource | undefined, t: (text: string, vars?: Record<string, string | number>) => string): string {
   if (!src) return "";
   const subject = (src.args.ticker ?? src.args.symbol ?? "") as string;
   const parts = [`${src.tool}${subject ? `(${subject})` : ""}`, src.provider, src.quality];
-  if (src.as_of) parts.push(`as of ${src.as_of}`);
+  if (src.as_of) parts.push(t("as of {date}", { date: src.as_of }));
   return parts.join(" · ");
 }
 
 export function SourceChip({ kind, sourceId, expected }: { kind: string; sourceId?: string; expected?: string }) {
   const report = useContext(GroundingContext);
+  const t = useT();
   const src = report?.sources.find((s) => s.id === sourceId);
   let label: string;
   let color: string;
@@ -34,15 +36,15 @@ export function SourceChip({ kind, sourceId, expected }: { kind: string; sourceI
   if (kind === "v" || kind === "w") {
     label = sourceId ?? "";
     color = kind === "w" ? COLOR.warn : COLOR.verified;
-    title = `Matches ${sourceId}: ${describeSource(src)}${kind === "w" ? " (low-quality source)" : ""}`;
+    title = `${t("Matches {id}: {source}", { id: sourceId ?? "", source: describeSource(src, t) })}${kind === "w" ? t(" (low-quality source)") : ""}`;
   } else if (kind === "x") {
     label = `≠${sourceId}`;
     color = COLOR.mismatch;
-    title = `Does not match ${sourceId}, which reports ${expected}: ${describeSource(src)}`;
+    title = t("Does not match {id}, which reports {expected}: {source}", { id: sourceId ?? "", expected: expected ?? "", source: describeSource(src, t) });
   } else {
     label = "?";
     color = COLOR.unsourced;
-    title = "Not found in any tool result for this run (computed or unsupported)";
+    title = t("Not found in any tool result for this run (computed or unsupported)");
   }
   return (
     <sup
@@ -87,6 +89,7 @@ function fmtChange(c: { from: string; to: string; source_id: string }): string {
 }
 
 export function SourcesPanel({ report }: { report: GroundingReport }) {
+  const t = useT();
   const { summary, claims, sources } = report;
   const conflicts = report.conflicts ?? [];
   const stale = report.stale ?? [];
@@ -115,46 +118,46 @@ export function SourcesPanel({ report }: { report: GroundingReport }) {
             className="cursor-help rounded-sm border px-1 text-[9.5px] uppercase tracking-[0.08em]"
             style={{ color: COLOR.verified, borderColor: COLOR.verified }}
           >
-            auto-corrected {repairCount}
+            {t("auto-corrected {count}", { count: repairCount })}
           </span>
         ) : null}
-        <span className="uppercase tracking-[0.12em] text-terminal-accent">Ground truth</span>
+        <span className="uppercase tracking-[0.12em] text-terminal-accent">{t("Ground truth")}</span>
         {summary.total ? (
           <>
             <span style={{ color: issues ? COLOR.warn : COLOR.verified }}>
-              {summary.verified}/{summary.total} figures verified
+              {t("{verified}/{total} figures verified", { verified: summary.verified, total: summary.total })}
             </span>
-            {summary.mismatch ? <span style={{ color: COLOR.mismatch }}>· {summary.mismatch} mismatch</span> : null}
-            {summary.unsourced ? <span>· {summary.unsourced} unsourced</span> : null}
+            {summary.mismatch ? <span style={{ color: COLOR.mismatch }}>{t("· {count} mismatch", { count: summary.mismatch })}</span> : null}
+            {summary.unsourced ? <span>{t("· {count} unsourced", { count: summary.unsourced })}</span> : null}
             {summary.low_quality ? (
-              <span style={{ color: COLOR.warn }}>· {summary.low_quality} from low-quality data</span>
+              <span style={{ color: COLOR.warn }}>{t("· {count} from low-quality data", { count: summary.low_quality })}</span>
             ) : null}
           </>
         ) : (
-          <span>no figures to check</span>
+          <span>{t("no figures to check")}</span>
         )}
         {nStatements ? (
           <span>
-            · {nStatements} statement{nStatements === 1 ? "" : "s"} checked
-            {nContradicted ? <span style={{ color: COLOR.mismatch }}> ({nContradicted} contradicted)</span> : null}
+            {nStatements === 1 ? t("· {count} statement checked", { count: nStatements }) : t("· {count} statements checked", { count: nStatements })}
+            {nContradicted ? <span style={{ color: COLOR.mismatch }}>{t(" ({count} contradicted)", { count: nContradicted })}</span> : null}
           </span>
         ) : null}
         {nConflicts ? (
           <span style={{ color: COLOR.mismatch }}>
-            · {nConflicts} source conflict{nConflicts === 1 ? "" : "s"}
+            {nConflicts === 1 ? t("· {count} source conflict", { count: nConflicts }) : t("· {count} source conflicts", { count: nConflicts })}
           </span>
         ) : null}
         {nStale ? (
           <span style={{ color: COLOR.warn }}>
-            · {nStale} stale source{nStale === 1 ? "" : "s"}
+            {nStale === 1 ? t("· {count} stale source", { count: nStale }) : t("· {count} stale sources", { count: nStale })}
           </span>
         ) : null}
-        <span className="ml-auto">{sources.length} source{sources.length === 1 ? "" : "s"}</span>
+        <span className="ml-auto">{sources.length === 1 ? t("{count} source", { count: sources.length }) : t("{count} sources", { count: sources.length })}</span>
       </summary>
       <div className="flex flex-col gap-2 border-t border-terminal-border/60 px-2.5 py-2">
         {conflicts.length > 0 && (
           <div className="flex flex-col gap-0.5 font-mono text-[10.5px]">
-            <div className="uppercase tracking-[0.1em] text-terminal-muted">Sources disagree</div>
+            <div className="uppercase tracking-[0.1em] text-terminal-muted">{t("Sources disagree")}</div>
             {conflicts.map((c, i) => (
               <div key={i} style={{ color: c.severity === "high" ? COLOR.mismatch : COLOR.warn }}>
                 <span className="text-terminal-text">
@@ -166,7 +169,7 @@ export function SourcesPanel({ report }: { report: GroundingReport }) {
                     <span className="text-terminal-accent">{v.source_id}</span> {fmtValue(v.value)} ({v.provider}, {v.quality})
                   </span>
                 ))}
-                <span> · {c.spread_pct}% apart</span>
+                <span>{t(" · {pct}% apart", { pct: c.spread_pct })}</span>
               </div>
             ))}
           </div>
@@ -176,9 +179,9 @@ export function SourcesPanel({ report }: { report: GroundingReport }) {
             <table className="w-full border-collapse font-mono text-[10.5px]">
               <thead>
                 <tr className="text-left text-terminal-muted">
-                  <th className="py-0.5 pr-2 font-normal">Statement</th>
-                  <th className="py-0.5 pr-2 font-normal">Check</th>
-                  <th className="py-0.5 font-normal">Evidence</th>
+                  <th className="py-0.5 pr-2 font-normal">{t("Statement")}</th>
+                  <th className="py-0.5 pr-2 font-normal">{t("Check")}</th>
+                  <th className="py-0.5 font-normal">{t("Evidence")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,7 +189,7 @@ export function SourcesPanel({ report }: { report: GroundingReport }) {
                   <tr key={i} className="border-t border-terminal-border/40 align-top">
                     <td className="py-0.5 pr-2 text-terminal-text">{st.text}</td>
                     <td className="py-0.5 pr-2" style={{ color: STATEMENT_COLOR[st.status] }}>
-                      {st.status}
+                      {t(st.status)}
                     </td>
                     <td className="py-0.5 text-terminal-muted">
                       {st.explanation}
@@ -210,11 +213,11 @@ export function SourcesPanel({ report }: { report: GroundingReport }) {
             <table className="w-full border-collapse font-mono text-[10.5px]">
               <thead>
                 <tr className="text-left text-terminal-muted">
-                  <th className="py-0.5 pr-2 font-normal">Figure</th>
-                  <th className="py-0.5 pr-2 font-normal">Check</th>
-                  <th className="py-0.5 pr-2 font-normal">Source</th>
-                  <th className="py-0.5 pr-2 font-normal">Field</th>
-                  <th className="py-0.5 font-normal">Source value</th>
+                  <th className="py-0.5 pr-2 font-normal">{t("Figure")}</th>
+                  <th className="py-0.5 pr-2 font-normal">{t("Check")}</th>
+                  <th className="py-0.5 pr-2 font-normal">{t("Source")}</th>
+                  <th className="py-0.5 pr-2 font-normal">{t("Field")}</th>
+                  <th className="py-0.5 font-normal">{t("Source value")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -222,7 +225,7 @@ export function SourcesPanel({ report }: { report: GroundingReport }) {
                   <tr key={i} className="border-t border-terminal-border/40 align-top">
                     <td className="py-0.5 pr-2 text-terminal-text">{c.text}</td>
                     <td className="py-0.5 pr-2" style={{ color: claimColor(c) }} title={c.warning}>
-                      {STATUS_LABEL[c.status]}
+                      {t(STATUS_LABEL[c.status])}
                       {c.warning ? " ⚠" : ""}
                     </td>
                     <td className="py-0.5 pr-2 text-terminal-accent">{c.source_id ?? "—"}</td>
@@ -248,24 +251,24 @@ export function SourcesPanel({ report }: { report: GroundingReport }) {
                 <span style={{ color: ["synthetic", "unavailable", "unreported"].includes(s.quality) ? COLOR.warn : undefined }}>
                   {s.quality}
                 </span>
-                {s.as_of ? ` · as of ${s.as_of}` : ""}
+                {s.as_of ? ` · ${t("as of {date}", { date: s.as_of })}` : ""}
                 {s.note ? ` · ${s.note}` : ""}
-                {staleIds.has(s.id) ? <span style={{ color: COLOR.warn }}> · stale</span> : null}
+                {staleIds.has(s.id) ? <span style={{ color: COLOR.warn }}>{t(" · stale")}</span> : null}
               </li>
             ))}
           </ul>
         )}
         {stale.map((st) => (
           <div key={st.source_id} className="font-mono text-[10.5px]" style={{ color: COLOR.warn }}>
-            {st.source_id} {st.tool} — as of {st.as_of} ({fmtHours(st.age_hours)} old; budget {fmtHours(st.threshold_hours)})
+            {st.source_id} {st.tool} — {t("as of {date} ({age} old; budget {budget})", { date: st.as_of, age: fmtHours(st.age_hours), budget: fmtHours(st.threshold_hours) })}
           </div>
         ))}
         {repair?.attempted && !repair.applied ? (
-          <div className="font-mono text-[10.5px] text-terminal-muted">Auto-correction not applied: {repair.reason}</div>
+          <div className="font-mono text-[10.5px] text-terminal-muted">{t("Auto-correction not applied:")} {repair.reason}</div>
         ) : null}
         {repair?.applied && repair.changes.length > 0 ? (
           <div className="font-mono text-[10.5px] text-terminal-muted">
-            <span style={{ color: COLOR.verified }}>Auto-corrected:</span> {repair.changes.map(fmtChange).join(", ")}
+            <span style={{ color: COLOR.verified }}>{t("Auto-corrected:")}</span> {repair.changes.map(fmtChange).join(", ")}
           </div>
         ) : null}
       </div>

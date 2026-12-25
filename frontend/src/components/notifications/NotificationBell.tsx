@@ -3,8 +3,10 @@ import { BellAlertIcon, BellIcon } from "@heroicons/react/24/outline";
 
 import { NotificationPanel } from "./NotificationPanel";
 import { useNotificationStore } from "../../store/notificationStore";
+import { useT } from "../../i18n";
 
 export function NotificationBell() {
+  const t = useT();
   const unreadCount = useNotificationStore((s) => s.unreadCount);
   const isOpen = useNotificationStore((s) => s.isOpen);
   const togglePanel = useNotificationStore((s) => s.togglePanel);
@@ -51,7 +53,7 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={togglePanel}
-        aria-label="Notifications"
+        aria-label={t("Notifications")}
         className={`relative inline-flex h-7 w-7 items-center justify-center rounded border border-terminal-border bg-terminal-bg ${
           unreadCount > 0 ? "text-terminal-text" : "text-terminal-muted"
         }`}

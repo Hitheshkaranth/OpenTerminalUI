@@ -59,6 +59,8 @@ import { formatCompactMoney, formatMoney } from "../utils/formatters";
 import { consumePendingSavedView } from "../workspace/savedViewRestore";
 import { PortfolioImportDrawer } from "../components/portfolio/PortfolioImportDrawer";
 import type { ImportResponse } from "../api/portfolioImport";
+import { useT } from "../i18n";
+import { formatDate as fmtDate, formatDateTime as fmtDateTime } from "../i18n/format";
 
 const AttributionPanel = lazy(() => import("../components/portfolio/AttributionPanel"));
 
@@ -116,7 +118,7 @@ function buildMonthSlots(items: PortfolioResponse["items"]): MonthSlot[] {
     const monthEnd = new Date(Date.UTC(year, month + 1, 1) - 1);
     months.push({
       key: `${year}-${String(month + 1).padStart(2, "0")}`,
-      label: cursor.toLocaleString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" }),
+      label: fmtDateTime(cursor, { month: "short", year: "2-digit", timeZone: "UTC" }, "en-US"),
       endTs: Math.floor(monthEnd.getTime() / 1000),
     });
   }
@@ -142,7 +144,7 @@ function computePortfolioTrend(
     const buyDateSafe = new Date(`${row.buy_date}T00:00:00Z`);
     if (Number.isFinite(buyDateSafe.getTime())) {
       const eventKey = `${buyDateSafe.getUTCFullYear()}-${String(buyDateSafe.getUTCMonth() + 1).padStart(2, "0")}`;
-      const dateLabel = buyDateSafe.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+      const dateLabel = fmtDate(buyDateSafe, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }, "en-US");
       investmentEventsByMonth[eventKey] = investmentEventsByMonth[eventKey] ?? [];
       investmentEventsByMonth[eventKey].push({ ticker: row.ticker, date: dateLabel });
     }
@@ -195,6 +197,9 @@ function daysSince(dateString: string): number | null {
 }
 
 export function PortfolioPage() {
+  const t = useT();
+  // Context-specific keys whose English text differs from the key; falls back to `en` when untranslated.
+  const tx = (key: string, en: string) => { const v = t(key); return v === key ? en : v; };
   const [searchParams, setSearchParams] = useSearchParams();
   const [portfolioView, setPortfolioView] = useState<"legacy" | "manager">(
     () => (searchParams.get("view") === "manager" ? "manager" : "legacy"),
@@ -371,7 +376,7 @@ export function PortfolioPage() {
       setTaxLots(taxRes);
       setBenchmarkOverlay(benchRes);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load portfolio");
+      setError(e instanceof Error ? e.message : t("Failed to load portfolio"));
       setPortfolioTrend([]);
     } finally {
       setLoading(false);
@@ -409,7 +414,7 @@ export function PortfolioPage() {
   const fmtBook = (value?: number | null) => formatMoney(value, bookCurrency);
   const fmtTotal = (value: number, key: "total_cost" | "total_value" | "overall_pnl") =>
     mixedCurrency
-      ? Object.entries(totalsByCurrency).map(([ccy, t]) => formatMoney(t[key] ?? 0, ccy)).join(" + ") || "-"
+      ? Object.entries(totalsByCurrency).map(([ccy, tot]) => formatMoney(tot[key] ?? 0, ccy)).join(" + ") || "-"
       : fmtBook(value);
   const mom = calcGrowth("1m");
   const yoy = calcGrowth("1y");
@@ -538,29 +543,29 @@ export function PortfolioPage() {
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <TerminalBadge variant="accent">Portfolio</TerminalBadge>
-            <TerminalBadge variant="neutral">{portfolioMode === "mutual_funds" ? "Mutual Funds" : "Equity"}</TerminalBadge>
-            {(searchParams.get("view") === "legacy" || portfolioView === "manager") && <TerminalBadge variant="info">{portfolioView === "manager" ? "Portfolio Manager" : "Legacy"}</TerminalBadge>}
+            <TerminalBadge variant="accent">{t("Portfolio")}</TerminalBadge>
+            <TerminalBadge variant="neutral">{portfolioMode === "mutual_funds" ? t("Mutual Funds") : tx("Equity (asset class)", "Equity")}</TerminalBadge>
+            {(searchParams.get("view") === "legacy" || portfolioView === "manager") && <TerminalBadge variant="info">{portfolioView === "manager" ? t("Portfolio Manager") : t("Legacy")}</TerminalBadge>}
           </div>
           <h1 className="max-w-4xl font-sans text-2xl font-semibold tracking-normal text-terminal-text md:text-3xl">
-            Your holdings, positioned and monitored.
+            {t("Your holdings, positioned and monitored.")}
           </h1>
           <p className="mt-2 max-w-3xl font-sans text-sm leading-6 text-terminal-muted">
-            Track allocation, risk, returns, and upcoming portfolio events from one focused workspace.
+            {t("Track allocation, risk, returns, and upcoming portfolio events from one focused workspace.")}
           </p>
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-xs md:min-w-[420px]">
           <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-            <div className="font-sans text-[11px] text-terminal-muted">Portfolio value</div>
+            <div className="font-sans text-[11px] text-terminal-muted">{t("Portfolio value")}</div>
             <div className="mt-1 text-xl font-semibold text-terminal-text">{fmtTotal(totalValue, "total_value")}</div>
           </div>
           <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-            <div className="font-sans text-[11px] text-terminal-muted">Return</div>
+            <div className="font-sans text-[11px] text-terminal-muted">{t("Return")}</div>
             <div className={`mt-1 text-xl font-semibold ${performanceToneClass}`}>{mixedCurrency ? "-" : formatPctValue(lifetimePct)}</div>
           </div>
           <div className="rounded-md border border-terminal-border bg-terminal-bg/70 p-3">
-            <div className="font-sans text-[11px] text-terminal-muted">Holdings</div>
+            <div className="font-sans text-[11px] text-terminal-muted">{t("Holdings")}</div>
             <div className="mt-1 text-xl font-semibold text-terminal-text">{holdingsCount.toLocaleString("en-IN")}</div>
           </div>
         </div>
@@ -569,21 +574,21 @@ export function PortfolioPage() {
       <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
         <div className="flex flex-wrap items-center gap-2">
           <TerminalButton size="sm" variant={portfolioMode === "equity" ? "accent" : "default"} onClick={() => switchPortfolioMode("equity")}>
-            Equity
+            {tx("Equity (asset class)", "Equity")}
           </TerminalButton>
           <TerminalButton size="sm" variant={portfolioMode === "mutual_funds" ? "accent" : "default"} onClick={() => switchPortfolioMode("mutual_funds")}>
-            Mutual Funds
+            {t("Mutual Funds")}
           </TerminalButton>
           <TerminalButton size="sm" variant={portfolioView === "manager" ? "accent" : "default"} onClick={() => switchPortfolioView("manager")}>
-            Portfolio Manager
+            {t("Portfolio Manager")}
           </TerminalButton>
           {(searchParams.get("view") === "legacy" || portfolioView === "manager") && (
             <TerminalButton size="sm" variant={portfolioView === "legacy" ? "accent" : "default"} onClick={() => switchPortfolioView("legacy")}>
-              Legacy View
+              {t("Legacy View")}
             </TerminalButton>
           )}
           <Link className="inline-flex min-h-8 items-center justify-center rounded-sm border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-wide text-terminal-muted transition-colors hover:text-terminal-text" to="/equity/portfolio/lab">
-            Open Portfolio Lab
+            {t("Open Portfolio Lab")}
           </Link>
         </div>
         <SavedViewsControl
@@ -600,10 +605,10 @@ export function PortfolioPage() {
       {portfolioMode === "equity" && portfolioView === "legacy" ? (
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
           <TerminalButton size="sm" variant={portfolioSection === "overview" ? "accent" : "ghost"} onClick={() => setPortfolioSection("overview")}>
-            Overview
+            {t("Overview")}
           </TerminalButton>
           <TerminalButton size="sm" variant={portfolioSection === "attribution" ? "accent" : "ghost"} onClick={() => setPortfolioSection("attribution")}>
-            Attribution
+            {t("Attribution")}
           </TerminalButton>
         </div>
       ) : null}
@@ -615,10 +620,10 @@ export function PortfolioPage() {
       <div className="min-h-full bg-[radial-gradient(circle_at_top_left,rgba(255,107,0,0.08),transparent_34rem)] p-3 md:p-5">
         <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-4">
           {renderPortfolioHero("mutual-funds-default")}
-          <TerminalPanel title="Add Mutual Fund Holding" subtitle="Portfolio: Mutual Funds">
+          <TerminalPanel title={t("Add Mutual Fund Holding")} subtitle={t("Portfolio: Mutual Funds")}>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
             <div>
-              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Scheme Code</label>
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Scheme Code")}</label>
               <div className="relative">
                 <TerminalInput
                   className="w-full text-xs"
@@ -646,7 +651,7 @@ export function PortfolioPage() {
                           {item.scheme_code} | {item.scheme_name}
                         </div>
                         <div className="text-[10px] text-terminal-muted">
-                          {item.fund_house || "Unknown Fund House"} | {item.scheme_sub_category || item.scheme_category || "Other"}
+                          {item.fund_house || t("Unknown Fund House")} | {item.scheme_sub_category || item.scheme_category || t("Other")}
                         </div>
                       </button>
                     ))}
@@ -655,29 +660,29 @@ export function PortfolioPage() {
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Scheme Name</label>
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Scheme Name")}</label>
               <TerminalInput className="w-full text-xs" value={mfSchemeName} onChange={(e) => setMfSchemeName(e.target.value)} />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Fund House</label>
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Fund House")}</label>
               <TerminalInput className="w-full text-xs" value={mfFundHouse} onChange={(e) => setMfFundHouse(e.target.value)} />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Category</label>
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Category")}</label>
               <TerminalInput className="w-full text-xs" value={mfCategory} onChange={(e) => setMfCategory(e.target.value)} />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Units</label>
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Units")}</label>
               <TerminalInput className="w-full text-xs" type="number" value={mfUnits} onChange={(e) => setMfUnits(Number(e.target.value))} />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Avg NAV</label>
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Avg NAV")}</label>
               <TerminalInput className="w-full text-xs" type="number" value={mfAvgNav} onChange={(e) => setMfAvgNav(Number(e.target.value))} />
             </div>
           </div>
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
             <div>
-              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Action</label>
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Action")}</label>
               <TerminalButton
                 variant="accent"
                 className="w-full justify-center"
@@ -685,11 +690,11 @@ export function PortfolioPage() {
                   setMfError(null);
                   setMfMessage(null);
                   if (!mfSchemeCode.trim() || !/^\d+$/.test(mfSchemeCode.trim())) {
-                    setMfError("Enter a valid numeric scheme code.");
+                    setMfError(t("Enter a valid numeric scheme code."));
                     return;
                   }
                   if (!Number.isFinite(mfUnits) || mfUnits <= 0 || !Number.isFinite(mfAvgNav) || mfAvgNav <= 0) {
-                    setMfError("Units and Avg NAV must be greater than 0.");
+                    setMfError(t("Units and Avg NAV must be greater than 0."));
                     return;
                   }
                   try {
@@ -714,7 +719,7 @@ export function PortfolioPage() {
                       }
                     }
                     if (!resolvedName) {
-                      setMfError("Could not resolve scheme details from scheme code. Pick a suggestion first.");
+                      setMfError(t("Could not resolve scheme details from scheme code. Pick a suggestion first."));
                       return;
                     }
                     await addMutualFundHolding({
@@ -725,14 +730,14 @@ export function PortfolioPage() {
                       units: mfUnits,
                       avg_nav: resolvedAvgNav,
                     });
-                    setMfMessage("Mutual fund holding added.");
+                    setMfMessage(t("Mutual fund holding added."));
                     setMfRefreshToken((n) => n + 1);
                   } catch (e) {
-                    setMfError(e instanceof Error ? e.message : "Failed to add mutual fund holding");
+                    setMfError(e instanceof Error ? e.message : t("Failed to add mutual fund holding"));
                   }
                 }}
               >
-                Add Holding
+                {t("Add Holding")}
               </TerminalButton>
             </div>
             <div />
@@ -754,7 +759,7 @@ export function PortfolioPage() {
       <div className="min-h-full bg-[radial-gradient(circle_at_top_left,rgba(255,107,0,0.08),transparent_34rem)] p-3 md:p-5">
         <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-4">
           {renderPortfolioHero("portfolio-manager-default")}
-          <TerminalPanel title="Portfolio Manager" subtitle="Manage holdings, allocations, and portfolio workflows" bodyClassName="p-0">
+          <TerminalPanel title={t("Portfolio Manager")} subtitle={t("Manage holdings, allocations, and portfolio workflows")} bodyClassName="p-0">
             <PortfolioManager />
           </TerminalPanel>
         </main>
@@ -767,55 +772,55 @@ export function PortfolioPage() {
       <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-4">
       {renderPortfolioHero("portfolio-overview-default")}
       {portfolioSection === "attribution" ? (
-        <Suspense fallback={<div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">Loading attribution panel...</div>}>
+        <Suspense fallback={<div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">{t("Loading attribution panel...")}</div>}>
           <AttributionPanel portfolioId={attributionPortfolioId} />
         </Suspense>
       ) : (
         <>
-      <TerminalPanel title="Holdings" subtitle={`${holdingsCount} positions`} actions={<div className="flex items-center gap-1.5"><ExportButton source="portfolio" data={data.items} /><TerminalButton size="sm" onClick={() => setShowAddHolding(true)}>Add holding</TerminalButton><TerminalButton size="sm" onClick={() => setShowImportDrawer(true)}>Import</TerminalButton></div>}>
+      <TerminalPanel title={t("Holdings")} subtitle={t("{count} positions", { count: holdingsCount })} actions={<div className="flex items-center gap-1.5"><ExportButton source="portfolio" data={data.items} /><TerminalButton size="sm" onClick={() => setShowAddHolding(true)}>{t("Add holding")}</TerminalButton><TerminalButton size="sm" onClick={() => setShowImportDrawer(true)}>{t("Import")}</TerminalButton></div>}>
         {holdingsCount === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8">
-            <div className="text-sm text-terminal-muted">No holdings yet.</div>
+            <div className="text-sm text-terminal-muted">{t("No holdings yet.")}</div>
             <div className="flex items-center gap-2">
-              <TerminalButton size="sm" onClick={() => setShowImportDrawer(true)}>Import CSV / Kite</TerminalButton>
-              <TerminalButton size="sm" onClick={() => setShowAddHolding(true)}>Add manually</TerminalButton>
+              <TerminalButton size="sm" onClick={() => setShowImportDrawer(true)}>{t("Import CSV / Kite")}</TerminalButton>
+              <TerminalButton size="sm" onClick={() => setShowAddHolding(true)}>{t("Add manually")}</TerminalButton>
             </div>
           </div>
         ) : (
           <>
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px]">
                   <span className="rounded border border-terminal-accent/40 bg-terminal-bg px-2 py-1 text-terminal-text">
-                    Total Holdings: <span className="text-terminal-text">{holdingsCount}</span>
+                    {t("Total Holdings:")} <span className="text-terminal-text">{holdingsCount}</span>
                   </span>
                   <span className="rounded border border-terminal-border/80 bg-terminal-bg px-2 py-1 text-terminal-text">
-                    Net Invested: <span className="text-terminal-text">{fmtTotal(totalCost, "total_cost")}</span>
+                    {t("Net Invested:")} <span className="text-terminal-text">{fmtTotal(totalCost, "total_cost")}</span>
                   </span>
                   <span className="rounded border border-terminal-border/80 bg-terminal-bg px-2 py-1 text-terminal-text">
-                    Net Current: <span className="text-terminal-text">{fmtTotal(totalValue, "total_value")}</span>
+                    {t("Net Current:")} <span className="text-terminal-text">{fmtTotal(totalValue, "total_value")}</span>
                   </span>
                   <span className={`rounded border px-2 py-1 ${overallPnl >= 0 ? "border-terminal-pos/60 bg-terminal-pos/10 text-terminal-pos" : "border-terminal-neg/60 bg-terminal-neg/10 text-terminal-neg"}`}>
-                    Net P&L: {fmtTotal(overallPnl, "overall_pnl")} ({mixedCurrency ? "-" : `${lifetimePct.toFixed(2)}%`})
+                    {t("Net P&L:")} {fmtTotal(overallPnl, "overall_pnl")} ({mixedCurrency ? "-" : `${lifetimePct.toFixed(2)}%`})
                   </span>
                 </div>
                 <div className="overflow-auto">
                   <table className="min-w-full text-xs">
                 <thead>
                   <tr className="border-b border-terminal-border text-terminal-muted">
-                    <th className="px-2 py-1 text-left">Flag</th>
-                    <th className="px-2 py-1 text-left">Ticker</th>
-                    <th className="px-2 py-1 text-left">Next Earnings</th>
-                    <th className="px-2 py-1 text-left">F&O</th>
-                    <th className="px-2 py-1 text-right">Qty</th>
-                    <th className="px-2 py-1 text-right">Avg Buy</th>
-                    <th className="px-2 py-1 text-left">Sector</th>
-                    <th className="px-2 py-1 text-right">Days Held</th>
-                    <th className="px-2 py-1 text-right">Current</th>
-                    <th className="px-2 py-1 text-right">Value</th>
-                    <th className="px-2 py-1 text-right">Weight</th>
-                    <th className="px-2 py-1 text-right">% Change</th>
-                    <th className="px-2 py-1 text-right">P&L Contrib</th>
-                    <th className="px-2 py-1 text-right">P&L</th>
-                    <th className="px-2 py-1 text-right">Action</th>
+                    <th className="px-2 py-1 text-left">{t("Flag")}</th>
+                    <th className="px-2 py-1 text-left">{t("Ticker")}</th>
+                    <th className="px-2 py-1 text-left">{t("Next Earnings")}</th>
+                    <th className="px-2 py-1 text-left">{t("F&O")}</th>
+                    <th className="px-2 py-1 text-right">{t("Qty")}</th>
+                    <th className="px-2 py-1 text-right">{t("Avg Buy")}</th>
+                    <th className="px-2 py-1 text-left">{t("Sector")}</th>
+                    <th className="px-2 py-1 text-right">{t("Days Held")}</th>
+                    <th className="px-2 py-1 text-right">{t("Current")}</th>
+                    <th className="px-2 py-1 text-right">{t("Value")}</th>
+                    <th className="px-2 py-1 text-right">{t("Weight")}</th>
+                    <th className="px-2 py-1 text-right">{t("% Change")}</th>
+                    <th className="px-2 py-1 text-right">{t("P&L Contrib")}</th>
+                    <th className="px-2 py-1 text-right">{t("P&L")}</th>
+                    <th className="px-2 py-1 text-right">{t("Action")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -869,11 +874,11 @@ export function PortfolioPage() {
                                 await deleteHolding(row.id);
                                 await load();
                               } catch (e) {
-                                setError(e instanceof Error ? e.message : "Failed to delete holding");
+                                setError(e instanceof Error ? e.message : t("Failed to delete holding"));
                               }
                             }}
                           >
-                            Delete
+                            {t("Delete")}
                           </button>
                         </td>
                       </tr>
@@ -888,18 +893,18 @@ export function PortfolioPage() {
 
       {showAddHolding && (
         <TerminalPanel
-          title="Add Holding"
-          subtitle={`Market: ${selectedMarket}`}
-          actions={<TerminalButton size="sm" onClick={() => setShowAddHolding(false)}>Hide</TerminalButton>}
+          title={t("Add Holding")}
+          subtitle={t("Market: {market}", { market: selectedMarket })}
+          actions={<TerminalButton size="sm" onClick={() => setShowAddHolding(false)}>{t("Hide")}</TerminalButton>}
         >
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
           <div>
-            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Ticker</label>
+            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Ticker")}</label>
             <div className="relative">
               <TerminalInput
                 className="w-full text-xs"
                 value={ticker}
-                placeholder={`Search ${selectedMarket} ticker`}
+                placeholder={t("Search {market} ticker", { market: selectedMarket })}
                 onChange={(e) => {
                   const next = e.target.value.toUpperCase();
                   setTicker(next);
@@ -947,7 +952,7 @@ export function PortfolioPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Qty</label>
+            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Qty")}</label>
             <TerminalInput
               className={`w-full text-xs ${fieldErrors.quantity ? "border-terminal-neg" : ""}`}
               type="number"
@@ -959,7 +964,7 @@ export function PortfolioPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Avg Buy</label>
+            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Avg Buy")}</label>
             <TerminalInput
               className={`w-full text-xs ${fieldErrors.avgBuyPrice ? "border-terminal-neg" : ""}`}
               type="number"
@@ -971,7 +976,7 @@ export function PortfolioPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Buy Date</label>
+            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">{t("Buy Date")}</label>
             <TerminalInput
               className={`w-full text-xs ${fieldErrors.buyDate ? "border-terminal-neg" : ""}`}
               type="date"
@@ -989,10 +994,10 @@ export function PortfolioPage() {
               disabled={submitting}
               onClick={async () => {
                 const errors: Record<string, string> = {};
-                if (!ticker || !ticker.trim()) errors.ticker = "Ticker is required";
-                if (quantity <= 0) errors.quantity = "Qty > 0 required";
-                if (avgBuyPrice <= 0) errors.avgBuyPrice = "Price > 0 required";
-                if (!buyDate) errors.buyDate = "Date required";
+                if (!ticker || !ticker.trim()) errors.ticker = t("Ticker is required");
+                if (quantity <= 0) errors.quantity = t("Qty > 0 required");
+                if (avgBuyPrice <= 0) errors.avgBuyPrice = t("Price > 0 required");
+                if (!buyDate) errors.buyDate = t("Date required");
 
                 if (Object.keys(errors).length > 0) {
                   setFieldErrors(errors);
@@ -1012,21 +1017,21 @@ export function PortfolioPage() {
                 } catch (e: any) {
                   const status = e.response?.status;
                   if (status === 401 || status === 403) {
-                    setError("Session expired. Please sign in again.");
+                    setError(t("Session expired. Please sign in again."));
                   } else {
-                    setError(extractApiErrorMessage(e, "Failed to add holding"));
+                    setError(extractApiErrorMessage(e, t("Failed to add holding")));
                   }
                 } finally {
                   setSubmitting(false);
                 }
               }}
             >
-              {submitting ? "Adding..." : "Add Holding"}
+              {submitting ? t("Adding...") : t("Add Holding")}
             </TerminalButton>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] uppercase tracking-wide text-terminal-muted">Quick Picks:</span>
+          <span className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Quick Picks:")}</span>
           {MOMENTUM_ROTATION_BASKET.map((symbol) => (
             <TerminalButton
               key={symbol}
@@ -1044,44 +1049,44 @@ export function PortfolioPage() {
       </TerminalPanel>
             )}
 
-      {loading && <div className="text-xs text-terminal-muted">Loading portfolio...</div>}
+      {loading && <div className="text-xs text-terminal-muted">{t("Loading portfolio...")}</div>}
       {error && <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-3 text-xs text-terminal-neg">{error}</div>}
       {(
         <>
-          <TerminalPanel title="Portfolio Summary" subtitle="Value, returns, win rate, and holding age">
+          <TerminalPanel title={t("Portfolio Summary")} subtitle={t("Value, returns, win rate, and holding age")}>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
               <div className="rounded border border-terminal-accent/50 bg-terminal-bg px-3 py-2">
-                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Portfolio Value</div>
+                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Portfolio Value")}</div>
                 <div className="mt-1 text-sm font-semibold leading-none text-terminal-text md:text-base [font-variant-numeric:tabular-nums]">
                   {fmtTotal(totalValue, "total_value")}
                 </div>
               </div>
               <div className="rounded border border-terminal-border/80 bg-terminal-bg px-3 py-2">
-                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Invested</div>
+                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Invested")}</div>
                 <div className="mt-1 text-sm font-semibold leading-none text-terminal-text md:text-base [font-variant-numeric:tabular-nums]">
                   {fmtTotal(totalCost, "total_cost")}
                 </div>
               </div>
               <div className={`rounded border bg-terminal-bg px-3 py-2 ${overallPnl >= 0 ? "border-terminal-pos/60" : "border-terminal-neg/60"}`}>
-                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Unrealized P&L</div>
+                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Unrealized P&L")}</div>
                 <div className={`mt-1 text-sm font-semibold leading-none md:text-base [font-variant-numeric:tabular-nums] ${performanceToneClass}`}>
                   {fmtTotal(overallPnl, "overall_pnl")}
                 </div>
               </div>
               <div className={`rounded border bg-terminal-bg px-3 py-2 ${lifetimePct >= 0 ? "border-terminal-pos/60" : "border-terminal-neg/60"}`}>
-                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Total Return</div>
+                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Total Return")}</div>
                 <div className={`mt-1 text-sm font-semibold leading-none md:text-base [font-variant-numeric:tabular-nums] ${performanceToneClass}`}>
                   {formatPctValue(lifetimePct)}
                 </div>
               </div>
               <div className="rounded border border-terminal-border/80 bg-terminal-bg px-3 py-2">
-                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Win Rate</div>
+                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Win Rate")}</div>
                 <div className="mt-1 text-sm font-semibold leading-none text-terminal-text md:text-base [font-variant-numeric:tabular-nums]">
                   {holdingsCount > 0 ? formatPctValue((winnersCount / holdingsCount) * 100) : "-"}
                 </div>
               </div>
               <div className="rounded border border-terminal-border/80 bg-terminal-bg px-3 py-2">
-                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Avg Days Held</div>
+                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Avg Days Held")}</div>
                 <div className="mt-1 text-sm font-semibold leading-none text-terminal-text md:text-base [font-variant-numeric:tabular-nums]">
                   {avgHoldingDays || 0}
                 </div>
@@ -1089,30 +1094,30 @@ export function PortfolioPage() {
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Portfolio Leaders" subtitle="Best, worst, concentration, and winners split">
+          <TerminalPanel title={t("Portfolio Leaders")} subtitle={t("Best, worst, concentration, and winners split")}>
             <div className="grid grid-cols-1 gap-2 lg:grid-cols-4">
               <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-terminal-muted">
-                Best Contributor:{" "}
+                {t("Best Contributor:")}{" "}
                 <span className="text-terminal-pos">
                   {bestHolding ? `${bestHolding.ticker} (${formatMoney(bestHolding.pnl ?? 0, bestHolding.currency)})` : "-"}
                 </span>
               </div>
               <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-terminal-muted">
-                Worst Contributor:{" "}
+                {t("Worst Contributor:")}{" "}
                 <span className="text-terminal-neg">
                   {worstHolding ? `${worstHolding.ticker} (${formatMoney(worstHolding.pnl ?? 0, worstHolding.currency)})` : "-"}
                 </span>
               </div>
               <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-terminal-muted">
-                Top Concentration:{" "}
+                {t("Top Concentration:")}{" "}
                 <span className="text-terminal-text">
                   {topWeight ? `${topWeight.ticker} (${formatPctValue(topWeight.weightPct, 1)})` : "-"}
                 </span>
               </div>
               <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-terminal-muted">
-                Holdings Split:{" "}
-                <span className="text-terminal-pos">{winnersCount} winners</span> /{" "}
-                <span className="text-terminal-neg">{losersCount} losers</span>
+                {t("Holdings Split:")}{" "}
+                <span className="text-terminal-pos">{t("{count} winners", { count: winnersCount })}</span> /{" "}
+                <span className="text-terminal-neg">{t("{count} losers", { count: losersCount })}</span>
               </div>
             </div>
           </TerminalPanel>
@@ -1121,8 +1126,8 @@ export function PortfolioPage() {
             <div className="space-y-3">
               <RiskMetricsPanel metrics={riskMetrics} />
               <AiInsightCard
-                title="AI Risk Assessment"
-                description="Narrative interpretation of portfolio risk, concentration, and tail-risk posture"
+                title={t("AI Risk Assessment")}
+                description={t("Narrative interpretation of portfolio risk, concentration, and tail-risk posture")}
                 fetcher={() => fetchAiRiskInsights(riskMetrics || {}, "portfolio")}
               />
             </div>
@@ -1138,7 +1143,7 @@ export function PortfolioPage() {
                 }}
               />
             </div>
-            <TerminalPanel title="Upcoming Earnings" subtitle="Next scheduled reports">
+            <TerminalPanel title={t("Upcoming Earnings")} subtitle={t("Next scheduled reports")}>
               <div className="space-y-2">
                 {portfolioEarnings.slice(0, 5).map((row) => (
                   <div key={`${row.symbol}-${row.earnings_date}`} className="flex items-center justify-between rounded border border-terminal-border bg-terminal-bg px-2 py-1">
@@ -1146,7 +1151,7 @@ export function PortfolioPage() {
                     <EarningsDateBadge event={row} />
                   </div>
                 ))}
-                {portfolioEarnings.length === 0 ? <div className="text-xs text-terminal-muted">No upcoming earnings.</div> : null}
+                {portfolioEarnings.length === 0 ? <div className="text-xs text-terminal-muted">{t("No upcoming earnings.")}</div> : null}
               </div>
             </TerminalPanel>
             <EarningsCalendar symbols={portfolioSymbols} />
@@ -1157,8 +1162,8 @@ export function PortfolioPage() {
           <div className="grid gap-3 xl:grid-cols-12">
             <TerminalPanel
               className="xl:col-span-12"
-              title="Portfolio Movement & Historical Return"
-              subtitle="Monthly value, invested baseline, and return percentage"
+              title={t("Portfolio Movement & Historical Return")}
+              subtitle={t("Monthly value, invested baseline, and return percentage")}
               actions={
                 <div className="flex items-center gap-1 text-[11px]">
                   {(["1Y", "3Y", "5Y", "ALL"] as const).map((r) => (
@@ -1171,7 +1176,7 @@ export function PortfolioPage() {
                       }`}
                       onClick={() => setTrendRange(r)}
                     >
-                      {r}
+                      {r === "ALL" ? t("ALL") : r}
                     </button>
                   ))}
                 </div>
@@ -1191,9 +1196,9 @@ export function PortfolioPage() {
                 }}
               >
                 {portfolioTrendLoading ? (
-                  <div className="text-xs text-terminal-muted">Loading monthly portfolio movement...</div>
+                  <div className="text-xs text-terminal-muted">{t("Loading monthly portfolio movement...")}</div>
                 ) : trendSlice.length === 0 ? (
-                  <div className="text-xs text-terminal-muted">No monthly portfolio movement data available.</div>
+                  <div className="text-xs text-terminal-muted">{t("No monthly portfolio movement data available.")}</div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={trendSlice}>
@@ -1222,10 +1227,10 @@ export function PortfolioPage() {
                       <Tooltip
                         contentStyle={{ border: "1px solid #2a2f3a", background: "#0c0f14", color: "#d8dde7" }}
                         formatter={(value: number | string | undefined, name: string | undefined) =>
-                          name === "Portfolio Value" || name === "Invested Baseline"
+                          name === t("Portfolio Value") || name === t("Invested Baseline")
                             ? [fmtBook(Number(value ?? 0)), name]
-                            : name === "Return %"
-                            ? [`${Number(value ?? 0).toFixed(2)}%`, "Return %"]
+                            : name === t("Return %")
+                            ? [`${Number(value ?? 0).toFixed(2)}%`, t("Return %")]
                             : [String(value ?? "-"), name ?? "Value"]
                         }
                         content={({ active, payload, label }) => {
@@ -1233,28 +1238,28 @@ export function PortfolioPage() {
                           const row = payload[0]?.payload as PortfolioTrendPoint | undefined;
                           return (
                             <div className="rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs text-terminal-text">
-                              <div className="mb-1 font-semibold">Month: {label}</div>
-                              <div>Portfolio Value: {fmtBook(row?.value ?? 0)}</div>
-                              <div>Invested Baseline: {fmtBook(row?.invested ?? 0)}</div>
+                              <div className="mb-1 font-semibold">{t("Month: {month}", { month: String(label ?? "") })}</div>
+                              <div>{t("Portfolio Value: {value}", { value: fmtBook(row?.value ?? 0) })}</div>
+                              <div>{t("Invested Baseline: {value}", { value: fmtBook(row?.invested ?? 0) })}</div>
                               <div className={row && row.pnl >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
-                                Return: {fmtBook(row?.pnl ?? 0)} ({row?.pct == null ? "-" : `${row.pct.toFixed(2)}%`})
+                                {t("Return: {value}", { value: fmtBook(row?.pnl ?? 0) })} ({row?.pct == null ? "-" : `${row.pct.toFixed(2)}%`})
                               </div>
                               {row && row.investments.length > 0 && (
                                 <div className="mt-1 border-t border-terminal-border pt-1 text-terminal-accent">
-                                  Invested: {row.investments.map((x) => `${x.ticker} (${x.date})`).join(", ")}
+                                  {t("Invested: {items}", { items: row.investments.map((x) => `${x.ticker} (${x.date})`).join(", ") })}
                                 </div>
                               )}
                             </div>
                           );
                         }}
-                        labelFormatter={(label) => `Month: ${label}`}
+                        labelFormatter={(label) => t("Month: {month}", { month: String(label ?? "") })}
                       />
                       <Legend wrapperStyle={{ color: "#d8dde7", fontSize: "11px" }} />
                       <Area
                         yAxisId="value"
                         type="monotone"
                         dataKey="value"
-                        name="Portfolio Value"
+                        name={t("Portfolio Value")}
                         fill="#00c176"
                         fillOpacity={0.22}
                         stroke="#00c176"
@@ -1266,7 +1271,7 @@ export function PortfolioPage() {
                         yAxisId="value"
                         type="monotone"
                         dataKey="invested"
-                        name="Invested Baseline"
+                        name={t("Invested Baseline")}
                         fill="#5aa9ff"
                         fillOpacity={0.09}
                         stroke="#5aa9ff"
@@ -1278,7 +1283,7 @@ export function PortfolioPage() {
                         yAxisId="return"
                         type="monotone"
                         dataKey="pct"
-                        name="Return %"
+                        name={t("Return %")}
                         stroke="#fbbf24"
                         strokeWidth={1.8}
                         dot={false}
@@ -1321,45 +1326,45 @@ export function PortfolioPage() {
                 )}
               </div>
               <div className="mt-2 text-[11px] text-terminal-muted">
-                Historical monthly returns are now derived from full available price history and shown as Return % (right axis).
+                {t("Historical monthly returns are now derived from full available price history and shown as Return % (right axis).")}
               </div>
             </TerminalPanel>
 
             <div className="grid gap-3 xl:col-span-12 xl:grid-cols-2">
-              <TerminalPanel title="Portfolio Signals" subtitle="Momentum and concentration markers">
+              <TerminalPanel title={t("Portfolio Signals")} subtitle={t("Momentum and concentration markers")}>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                    <div className="text-terminal-muted">MoM</div>
+                    <div className="text-terminal-muted">{t("MoM")}</div>
                     <div className={mom.growth >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
                       {fmtBook(mom.growth)} ({formatPctValue(mom.pct)})
                     </div>
                   </div>
                   <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                    <div className="text-terminal-muted">YoY</div>
+                    <div className="text-terminal-muted">{t("YoY")}</div>
                     <div className={yoy.growth >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>
                       {fmtBook(yoy.growth)} ({formatPctValue(yoy.pct)})
                     </div>
                   </div>
                   <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                    <div className="text-terminal-muted">Best</div>
+                    <div className="text-terminal-muted">{t("Best")}</div>
                     <div className="text-terminal-pos">{bestHolding ? bestHolding.ticker : "-"}</div>
                   </div>
                   <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                    <div className="text-terminal-muted">Worst</div>
+                    <div className="text-terminal-muted">{t("Worst")}</div>
                     <div className="text-terminal-neg">{worstHolding ? worstHolding.ticker : "-"}</div>
                   </div>
                   <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                    <div className="text-terminal-muted">Top Weight</div>
+                    <div className="text-terminal-muted">{t("Top Weight")}</div>
                     <div className="text-terminal-text">{topWeight ? `${topWeight.ticker} ${formatPctValue(topWeight.weightPct, 1)}` : "-"}</div>
                   </div>
                   <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                    <div className="text-terminal-muted">Sectors</div>
+                    <div className="text-terminal-muted">{t("Sectors")}</div>
                     <div className="text-terminal-text">{Object.keys(sectorBuckets).length}</div>
                   </div>
                 </div>
               </TerminalPanel>
 
-              <TerminalPanel title="Sector Allocation" subtitle="Current value distribution">
+              <TerminalPanel title={t("Sector Allocation")} subtitle={t("Current value distribution")}>
                 <AllocationChart data={sectorData} />
               </TerminalPanel>
             </div>
@@ -1376,7 +1381,7 @@ export function PortfolioPage() {
           customActions={[
             {
               id: "portfolio-delete-holding",
-              label: "Delete Holding",
+              label: t("Delete Holding"),
               danger: true,
               onAction: async () => {
                 await deleteHolding(holdingContextMenu.row.id);

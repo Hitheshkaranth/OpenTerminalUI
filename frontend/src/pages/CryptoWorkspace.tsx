@@ -22,6 +22,7 @@ import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalInput } from "../components/terminal/TerminalInput";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useStockStore } from "../store/stockStore";
+import { useT } from "../i18n";
 
 type CryptoTab = "markets" | "movers" | "index" | "sectors" | "heatmap" | "derivatives" | "defi" | "correlation";
 
@@ -137,9 +138,10 @@ function MetricCard({
   detail: string;
   tone?: string;
 }) {
+  const t = useT();
   return (
     <div className="rounded border border-terminal-border bg-terminal-bg/80 p-3">
-      <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{label}</div>
+      <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t(label)}</div>
       <div className={`mt-1 text-lg ${tone}`}>{value}</div>
       <div className="mt-1 text-xs text-terminal-muted">{detail}</div>
     </div>
@@ -147,6 +149,8 @@ function MetricCard({
 }
 
 export function CryptoWorkspacePage() {
+  const t = useT();
+  const tSector = (value?: string | null) => (value ? t(`${value}@@crypto`) : value ?? "");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedSymbol = (searchParams.get("symbol") || "").trim().toUpperCase();
@@ -296,56 +300,56 @@ export function CryptoWorkspacePage() {
     if (tab === "markets") {
       return (
         <TerminalPanel
-          title={activeMeta.title}
-          subtitle={activeMeta.subtitle}
+          title={t(activeMeta.title)}
+          subtitle={t(activeMeta.subtitle)}
           bodyClassName="space-y-3"
-          actions={<TerminalBadge variant="live">{marketRows.length} symbols</TerminalBadge>}
+          actions={<TerminalBadge variant="live">{t("{count} symbols", { count: marketRows.length })}</TerminalBadge>}
         >
           <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_180px_180px_120px]">
             <TerminalInput
-              aria-label="Search crypto markets"
-              placeholder="Search symbol or asset"
+              aria-label={t("Search crypto markets")}
+              placeholder={t("Search symbol or asset")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-            <TerminalInput as="select" aria-label="Filter crypto sector" value={sector} onChange={(event) => setSector(event.target.value)}>
+            <TerminalInput as="select" aria-label={t("Filter crypto sector")} value={sector} onChange={(event) => setSector(event.target.value)}>
               {sectorOptions.map((option) => (
                 <option key={option} value={option}>
-                  {option === "all" ? "All sectors" : option}
+                  {option === "all" ? t("All sectors") : tSector(option)}
                 </option>
               ))}
             </TerminalInput>
             <TerminalInput
               as="select"
-              aria-label="Sort crypto markets"
+              aria-label={t("Sort crypto markets")}
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as NonNullable<CryptoMarketsQuery["sortBy"]>)}
             >
-              <option value="market_cap">Market cap</option>
-              <option value="volume_24h">Volume</option>
-              <option value="change_24h">24h change</option>
-              <option value="price">Price</option>
-              <option value="symbol">Symbol</option>
+              <option value="market_cap">{t("Market cap")}</option>
+              <option value="volume_24h">{t("Volume")}</option>
+              <option value="change_24h">{t("24h change")}</option>
+              <option value="price">{t("Price")}</option>
+              <option value="symbol">{t("Symbol")}</option>
             </TerminalInput>
             <TerminalInput
               as="select"
-              aria-label="Sort direction"
+              aria-label={t("Sort direction")}
               value={sortOrder}
               onChange={(event) => setSortOrder(event.target.value as NonNullable<CryptoMarketsQuery["sortOrder"]>)}
             >
-              <option value="desc">Desc</option>
-              <option value="asc">Asc</option>
+              <option value="desc">{t("Desc")}</option>
+              <option value="asc">{t("Asc")}</option>
             </TerminalInput>
           </div>
 
           {marketsQuery.isLoading ? (
             <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-xs text-terminal-muted">
-              Refreshing crypto market board...
+              {t("Refreshing crypto market board...")}
             </div>
           ) : null}
           {marketsQuery.isError ? (
             <div className="rounded border border-terminal-neg bg-terminal-neg/10 px-3 py-2 text-xs text-terminal-neg">
-              Failed to load market board.
+              {t("Failed to load market board.")}
             </div>
           ) : null}
 
@@ -353,13 +357,13 @@ export function CryptoWorkspacePage() {
             <table className="w-full min-w-[760px] text-xs">
               <thead className="text-terminal-muted">
                 <tr>
-                  <th className="pb-2 text-left">Asset</th>
-                  <th className="pb-2 text-right">Last</th>
+                  <th className="pb-2 text-left">{t("Asset")}</th>
+                  <th className="pb-2 text-right">{t("Last")}</th>
                   <th className="pb-2 text-right">24h</th>
-                  <th className="pb-2 text-right">Volume</th>
-                  <th className="pb-2 text-right">Mkt Cap</th>
-                  <th className="pb-2 pl-4 text-left">Sector</th>
-                  <th className="pb-2 text-right">Route</th>
+                  <th className="pb-2 text-right">{t("Volume")}</th>
+                  <th className="pb-2 text-right">{t("Mkt Cap")}</th>
+                  <th className="pb-2 pl-4 text-left">{t("Sector")}</th>
+                  <th className="pb-2 text-right">{t("Route")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -390,7 +394,7 @@ export function CryptoWorkspacePage() {
                       <td className="py-2 text-right">{row.market_cap > 0 ? formatCurrencyCompact(row.market_cap) : "--"}</td>
                       <td className="py-2 pl-4">
                         <span className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-wide text-terminal-muted">
-                          {row.sector || "General"}
+                          {row.sector ? tSector(row.sector) : t("General")}
                         </span>
                       </td>
                       <td className="py-2 text-right">
@@ -402,7 +406,7 @@ export function CryptoWorkspacePage() {
                             openChart(row.symbol);
                           }}
                         >
-                          Chart
+                          {t("Chart")}
                         </TerminalButton>
                       </td>
                     </tr>
@@ -418,15 +422,15 @@ export function CryptoWorkspacePage() {
     if (tab === "movers") {
       return (
         <TerminalPanel
-          title={activeMeta.title}
-          subtitle={activeMeta.subtitle}
+          title={t(activeMeta.title)}
+          subtitle={t(activeMeta.subtitle)}
           bodyClassName="space-y-3"
           actions={(
             <TerminalInput as="select" value={moversMetric} onChange={(event) => setMoversMetric(event.target.value)} className="min-w-[140px]">
-              <option value="gainers">Gainers</option>
-              <option value="losers">Losers</option>
-              <option value="volume">Volume</option>
-              <option value="market_cap">Market Cap</option>
+              <option value="gainers">{t("Gainers")}</option>
+              <option value="losers">{t("Losers")}</option>
+              <option value="volume">{t("Volume")}</option>
+              <option value="market_cap">{t("Market Cap")}</option>
             </TerminalInput>
           )}
         >
@@ -447,11 +451,11 @@ export function CryptoWorkspacePage() {
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <div>
-                    <div className="text-terminal-muted">Price</div>
+                    <div className="text-terminal-muted">{t("Price")}</div>
                     <div className="text-terminal-text">{formatPrice(row.price)}</div>
                   </div>
                   <div>
-                    <div className="text-terminal-muted">Volume</div>
+                    <div className="text-terminal-muted">{t("Volume")}</div>
                     <div className="text-terminal-text">{formatCurrencyCompact(row.volume_24h)}</div>
                   </div>
                 </div>
@@ -464,24 +468,24 @@ export function CryptoWorkspacePage() {
 
     if (tab === "index") {
       return (
-        <TerminalPanel title={activeMeta.title} subtitle={activeMeta.subtitle} bodyClassName="space-y-3">
+        <TerminalPanel title={t(activeMeta.title)} subtitle={t(activeMeta.subtitle)} bodyClassName="space-y-3">
           <div className="grid gap-3 md:grid-cols-3">
             <MetricCard
               label="Index Value"
               value={indexQuery.data ? indexQuery.data.index_value.toFixed(2) : "--"}
-              detail={indexQuery.data?.index_name || "Crypto market-cap index"}
+              detail={indexQuery.data?.index_name || t("Crypto market-cap index")}
               tone="text-terminal-accent"
             />
             <MetricCard
               label="24h Change"
               value={indexQuery.data ? signedPct(indexQuery.data.change_24h) : "--"}
-              detail={`${indexQuery.data?.component_count ?? 0} components`}
+              detail={t("{count} components", { count: indexQuery.data?.component_count ?? 0 })}
               tone={indexQuery.data ? pctClass(indexQuery.data.change_24h) : "text-terminal-text"}
             />
             <MetricCard
               label="Index Market Cap"
               value={indexQuery.data ? formatCurrencyCompact(indexQuery.data.total_market_cap) : "--"}
-              detail={`Top ${indexQuery.data?.top_n ?? 0} weighted basket`}
+              detail={t("Top {count} weighted basket", { count: indexQuery.data?.top_n ?? 0 })}
             />
           </div>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-5">
@@ -507,12 +511,12 @@ export function CryptoWorkspacePage() {
 
     if (tab === "sectors") {
       return (
-        <TerminalPanel title={activeMeta.title} subtitle={activeMeta.subtitle}>
+        <TerminalPanel title={t(activeMeta.title)} subtitle={t(activeMeta.subtitle)}>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
             {(sectorsQuery.data || []).map((row) => (
               <div key={row.sector} className="rounded border border-terminal-border bg-terminal-bg p-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-terminal-accent">{row.sector}</span>
+                  <span className="text-terminal-accent">{tSector(row.sector)}</span>
                   <span className={pctClass(row.change_24h)}>{signedPct(row.change_24h)}</span>
                 </div>
                 <div className="mt-2 text-terminal-text">{formatCurrencyCompact(row.market_cap)}</div>
@@ -537,7 +541,7 @@ export function CryptoWorkspacePage() {
 
     if (tab === "heatmap") {
       return (
-        <TerminalPanel title={activeMeta.title} subtitle={activeMeta.subtitle}>
+        <TerminalPanel title={t(activeMeta.title)} subtitle={t(activeMeta.subtitle)}>
           <CryptoHeatmapPanel items={heatmapQuery.data?.items || []} onSelect={openChart} />
         </TerminalPanel>
       );
@@ -545,7 +549,7 @@ export function CryptoWorkspacePage() {
 
     if (tab === "derivatives") {
       return (
-        <TerminalPanel title={activeMeta.title} subtitle={activeMeta.subtitle}>
+        <TerminalPanel title={t(activeMeta.title)} subtitle={t(activeMeta.subtitle)}>
           <CryptoDerivativesPanel
             rows={derivativesQuery.data?.items || []}
             totals={
@@ -564,7 +568,7 @@ export function CryptoWorkspacePage() {
 
     if (tab === "defi") {
       return (
-        <TerminalPanel title={activeMeta.title} subtitle={activeMeta.subtitle}>
+        <TerminalPanel title={t(activeMeta.title)} subtitle={t(activeMeta.subtitle)}>
           <CryptoDefiPanel
             headline={
               defiQuery.data?.headline || {
@@ -583,8 +587,8 @@ export function CryptoWorkspacePage() {
 
     return (
       <TerminalPanel
-        title={activeMeta.title}
-        subtitle={activeMeta.subtitle}
+        title={t(activeMeta.title)}
+        subtitle={t(activeMeta.subtitle)}
         actions={(
           <TerminalInput as="select" value={corrWindow} onChange={(event) => setCorrWindow(Number(event.target.value))} className="min-w-[100px]">
             <option value={14}>14d</option>
@@ -606,22 +610,22 @@ export function CryptoWorkspacePage() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-3">
               <div className="flex flex-wrap gap-1">
-                <TerminalBadge variant="accent">crypto</TerminalBadge>
-                <TerminalBadge variant="info">command center</TerminalBadge>
-                <TerminalBadge variant="live">live market map</TerminalBadge>
+                <TerminalBadge variant="accent">{t("crypto")}</TerminalBadge>
+                <TerminalBadge variant="info">{t("command center")}</TerminalBadge>
+                <TerminalBadge variant="live">{t("live market map")}</TerminalBadge>
               </div>
               <div>
-                <div className="ot-type-heading-lg text-terminal-text">Crypto Command Center</div>
+                <div className="ot-type-heading-lg text-terminal-text">{t("Crypto Command Center")}</div>
                 <div className="max-w-3xl text-xs text-terminal-muted">
-                  TradingView-style crypto navigation with a focus asset, ranked market board, mover radar, and direct entry into heatmap, derivatives, DeFi, and correlation modules.
+                  {t("TradingView-style crypto navigation with a focus asset, ranked market board, mover radar, and direct entry into heatmap, derivatives, DeFi, and correlation modules.")}
                 </div>
               </div>
             </div>
 
             <div className="w-full max-w-[360px] rounded border border-terminal-border bg-terminal-bg/80 p-2">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <div className="text-[11px] uppercase tracking-wide text-terminal-muted">Active module</div>
-                <TerminalBadge variant="neutral">{tab}</TerminalBadge>
+                <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Active module")}</div>
+                <TerminalBadge variant="neutral">{t(tab)}</TerminalBadge>
               </div>
               <div className="flex flex-wrap gap-1">
                 {(["markets", "movers", "index", "sectors", "heatmap", "derivatives", "defi", "correlation"] as CryptoTab[]).map((id) => (
@@ -635,7 +639,7 @@ export function CryptoWorkspacePage() {
                         : "border-terminal-border text-terminal-muted hover:border-terminal-accent hover:text-terminal-text"
                     }`}
                   >
-                    {id}
+                    {t(id)}
                   </button>
                 ))}
               </div>
@@ -646,32 +650,32 @@ export function CryptoWorkspacePage() {
             <MetricCard
               label="Dominance"
               value={dominanceQuery.data ? `${dominanceQuery.data.btc_pct.toFixed(1)} / ${dominanceQuery.data.eth_pct.toFixed(1)}` : "--"}
-              detail={dominanceQuery.data ? `BTC / ETH with ${dominanceQuery.data.others_pct.toFixed(1)}% others` : "BTC / ETH / Others"}
+              detail={dominanceQuery.data ? t("BTC / ETH with {pct}% others", { pct: dominanceQuery.data.others_pct.toFixed(1) }) : t("BTC / ETH / Others")}
               tone="text-terminal-accent"
             />
             <MetricCard
               label="Market Cap"
               value={formatCurrencyCompact(dominanceQuery.data?.total_market_cap || totalMarketCap)}
-              detail={`${marketRows.length} ranked assets`}
+              detail={t("{count} ranked assets", { count: marketRows.length })}
             />
             <MetricCard
               label="24h Breadth"
               value={`${breadthPct}%`}
-              detail={`${advancers} up / ${Math.max(marketRows.length - advancers, 0)} down`}
+              detail={t("{up} up / {down} down", { up: advancers, down: Math.max(marketRows.length - advancers, 0) })}
               tone={breadthPct >= 50 ? "text-terminal-pos" : "text-terminal-neg"}
             />
             <MetricCard
               label="Index"
               value={indexQuery.data ? indexQuery.data.index_value.toFixed(2) : "--"}
-              detail={indexQuery.data ? signedPct(indexQuery.data.change_24h) : "Top 10 weighted basket"}
+              detail={indexQuery.data ? signedPct(indexQuery.data.change_24h) : t("Top {count} weighted basket", { count: 10 })}
               tone={indexQuery.data ? pctClass(indexQuery.data.change_24h) : "text-terminal-text"}
             />
           </div>
         </div>
 
         <TerminalPanel
-          title="Focus Asset"
-          subtitle={selectedAsset ? `${selectedAsset.name} | ${selectedAsset.sector}` : requestedSymbol ? `Requested asset: ${requestedSymbol.slice(0, 64)}` : "Awaiting market data"}
+          title={t("Focus Asset")}
+          subtitle={selectedAsset ? `${selectedAsset.name} | ${tSector(selectedAsset.sector)}` : requestedSymbol ? t("Requested asset: {symbol}", { symbol: requestedSymbol.slice(0, 64) }) : t("Awaiting market data")}
           bodyClassName="space-y-3"
           actions={<TerminalBadge variant={selectedAsset && selectedAsset.change_24h >= 0 ? "success" : "danger"}>{selectedAsset ? signedPct(selectedAsset.change_24h) : "--"}</TerminalBadge>}
         >
@@ -690,39 +694,39 @@ export function CryptoWorkspacePage() {
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                  <div className="text-terminal-muted">24h Volume</div>
+                  <div className="text-terminal-muted">{t("24h Volume")}</div>
                   <div className="text-terminal-text">{formatCurrencyCompact(selectedAsset.volume_24h)}</div>
                 </div>
                 <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                  <div className="text-terminal-muted">Market Cap</div>
+                  <div className="text-terminal-muted">{t("Market Cap")}</div>
                   <div className="text-terminal-text">{formatCurrencyCompact(selectedAsset.market_cap)}</div>
                 </div>
                 <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                  <div className="text-terminal-muted">Universe Share</div>
+                  <div className="text-terminal-muted">{t("Universe Share")}</div>
                   <div className="text-terminal-text">{focusShare.toFixed(2)}%</div>
                 </div>
                 <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-                  <div className="text-terminal-muted">Volume Share</div>
+                  <div className="text-terminal-muted">{t("Volume Share")}</div>
                   <div className="text-terminal-text">{focusVolumeShare.toFixed(2)}%</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <TerminalButton variant="accent" onClick={() => openChart(selectedAsset.symbol)}>Open Chart</TerminalButton>
-                <TerminalButton variant="default" onClick={() => setTab("movers")}>Mover Tape</TerminalButton>
-                <TerminalButton variant="default" onClick={() => setTab("heatmap")}>Depth Heatmap</TerminalButton>
-                <TerminalButton variant="default" onClick={() => setTab("derivatives")}>Derivatives</TerminalButton>
+                <TerminalButton variant="accent" onClick={() => openChart(selectedAsset.symbol)}>{t("Open Chart")}</TerminalButton>
+                <TerminalButton variant="default" onClick={() => setTab("movers")}>{t("Mover Tape")}</TerminalButton>
+                <TerminalButton variant="default" onClick={() => setTab("heatmap")}>{t("Depth Heatmap")}</TerminalButton>
+                <TerminalButton variant="default" onClick={() => setTab("derivatives")}>{t("Derivatives")}</TerminalButton>
               </div>
             </>
           ) : (
             <div role="status" className="break-words text-xs text-terminal-muted">
               {marketsQuery.isPending
-                ? `Loading market data${requestedSymbol ? ` for ${requestedSymbol.slice(0, 64)}` : ""}…`
+                ? (requestedSymbol ? t("Loading market data for {symbol}…", { symbol: requestedSymbol.slice(0, 64) }) : t("Loading market data…"))
                 : marketsQuery.isError
-                  ? "Focus asset data is unavailable. Your requested symbol is preserved; try again later."
+                  ? t("Focus asset data is unavailable. Your requested symbol is preserved; try again later.")
                   : requestedSymbol
-                    ? `${requestedSymbol.slice(0, 64)} is not available in the current market board. Your selection is preserved. Clear the search or sector filter, or choose an available asset below.`
-                    : "No focus asset available for the current search and sector filter."}
+                    ? t("{symbol} is not available in the current market board. Your selection is preserved. Clear the search or sector filter, or choose an available asset below.", { symbol: requestedSymbol.slice(0, 64) })
+                    : t("No focus asset available for the current search and sector filter.")}
             </div>
           )}
         </TerminalPanel>
@@ -732,7 +736,7 @@ export function CryptoWorkspacePage() {
         <div>{renderModule()}</div>
 
         <div className="space-y-3">
-          <TerminalPanel title="Radar Board" subtitle="Leaders, liquid names, and desk watchlist" bodyClassName="space-y-3">
+          <TerminalPanel title={t("Radar Board")} subtitle={t("Leaders, liquid names, and desk watchlist")} bodyClassName="space-y-3">
             <div className="space-y-1">
               {radarBoard.slice(0, 8).map((row) => (
                 <button
@@ -756,12 +760,12 @@ export function CryptoWorkspacePage() {
 
             <div className="border-t border-terminal-border/50 pt-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-[11px] uppercase tracking-wide text-terminal-muted">Mover queue</span>
+                <span className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Mover queue")}</span>
                 <TerminalInput as="select" value={moversMetric} onChange={(event) => setMoversMetric(event.target.value)} className="w-32">
-                  <option value="gainers">Gainers</option>
-                  <option value="losers">Losers</option>
-                  <option value="volume">Volume</option>
-                  <option value="market_cap">Market Cap</option>
+                  <option value="gainers">{t("Gainers")}</option>
+                  <option value="losers">{t("Losers")}</option>
+                  <option value="volume">{t("Volume")}</option>
+                  <option value="market_cap">{t("Market Cap")}</option>
                 </TerminalInput>
               </div>
               <div className="space-y-1">
@@ -778,20 +782,20 @@ export function CryptoWorkspacePage() {
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Sector Rotation" subtitle="Current leadership and desk pivots" bodyClassName="space-y-2">
+          <TerminalPanel title={t("Sector Rotation")} subtitle={t("Current leadership and desk pivots")} bodyClassName="space-y-2">
             {topSector ? (
               <div className="rounded border border-terminal-border bg-terminal-bg p-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-terminal-accent">{topSector.sector}</div>
+                  <div className="text-terminal-accent">{tSector(topSector.sector)}</div>
                   <div className={pctClass(topSector.change_24h)}>{signedPct(topSector.change_24h)}</div>
                 </div>
                 <div className="mt-2 text-terminal-text">{formatCurrencyCompact(topSector.market_cap)}</div>
                 <div className="mt-2 text-terminal-muted">
-                  {(topSector.components || []).slice(0, 4).map((row) => row.symbol).join(", ") || "No components"}
+                  {(topSector.components || []).slice(0, 4).map((row) => row.symbol).join(", ") || t("No components")}
                 </div>
               </div>
             ) : (
-              <div className="text-xs text-terminal-muted">Sector baskets are refreshing.</div>
+              <div className="text-xs text-terminal-muted">{t("Sector baskets are refreshing.")}</div>
             )}
 
             {(sectorsQuery.data || []).slice(0, 4).map((row) => (
@@ -805,7 +809,7 @@ export function CryptoWorkspacePage() {
                 }}
               >
                 <span>
-                  <span className="block text-terminal-text">{row.sector}</span>
+                  <span className="block text-terminal-text">{tSector(row.sector)}</span>
                   <span className="block text-terminal-muted">{(row.components || []).slice(0, 3).map((item) => item.symbol).join(", ")}</span>
                 </span>
                 <span className={pctClass(row.change_24h)}>{signedPct(row.change_24h)}</span>
@@ -813,8 +817,8 @@ export function CryptoWorkspacePage() {
             ))}
 
             <div className="grid grid-cols-2 gap-2">
-              <TerminalButton variant="default" onClick={() => setTab("heatmap")}>Open Heatmap</TerminalButton>
-              <TerminalButton variant="default" onClick={() => setTab("correlation")}>Open Correlation</TerminalButton>
+              <TerminalButton variant="default" onClick={() => setTab("heatmap")}>{t("Open Heatmap")}</TerminalButton>
+              <TerminalButton variant="default" onClick={() => setTab("correlation")}>{t("Open Correlation")}</TerminalButton>
             </div>
           </TerminalPanel>
         </div>

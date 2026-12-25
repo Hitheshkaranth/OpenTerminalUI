@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { useT } from "../i18n";
+
 type StatusBarProps = {
   left: string;
   center: string;
@@ -26,6 +28,7 @@ function formatClock(date: Date): string {
 }
 
 export function StatusBar({ left, center, centerDotColor }: StatusBarProps) {
+  const t = useT();
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -39,10 +42,10 @@ export function StatusBar({ left, center, centerDotColor }: StatusBarProps) {
 
   return (
     <div className="ot-status-bar ot-slide-down">
-      <div className="ot-status-bar-left">{left}</div>
+      <div className="ot-status-bar-left">{t(left)}</div>
       <div className="ot-status-bar-center">
         {centerDotColor ? <span className={`ot-live-dot ot-live-dot-${centerDotColor}`} /> : null}
-        <span>{center}</span>
+        <span>{t(center)}</span>
       </div>
       <div className="ot-status-bar-right">{clockText}</div>
     </div>

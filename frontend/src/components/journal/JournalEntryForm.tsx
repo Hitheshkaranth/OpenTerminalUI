@@ -6,6 +6,7 @@ import { TerminalInput } from "../terminal/TerminalInput";
 import { TerminalModal } from "../terminal/TerminalModal";
 import type { JournalEntry } from "../../types";
 import type { JournalEntryPayload } from "../../api/client";
+import { useT } from "../../i18n";
 
 type Props = {
   open: boolean;
@@ -79,6 +80,7 @@ export function JournalEntryForm({
   onClose,
   onSubmit,
 }: Props) {
+  const t = useT();
   const [state, setState] = useState<FormState>(() => buildInitialState(entry));
 
   useEffect(() => {
@@ -123,15 +125,15 @@ export function JournalEntryForm({
       onClose={onClose}
       busy={busy}
       size="lg"
-      title={mode === "create" ? "Add Trade" : `Edit ${entry?.symbol ?? "Trade"}`}
-      subtitle="Capture execution, psychology, and post-trade review in one place."
+      title={mode === "create" ? t("Add Trade") : t("Edit {symbol}", { symbol: entry?.symbol ?? t("Trade") })}
+      subtitle={t("Capture execution, psychology, and post-trade review in one place.")}
       footer={
         <div className="flex items-center justify-end gap-2">
           <TerminalButton type="button" size="sm" variant="ghost" onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </TerminalButton>
           <TerminalButton type="submit" form="journal-entry-form" size="sm" variant="accent" loading={busy}>
-            Save
+            {t("Save")}
           </TerminalButton>
         </div>
       }
@@ -139,7 +141,7 @@ export function JournalEntryForm({
       <form id="journal-entry-form" className="space-y-4" onSubmit={handleSubmit} data-testid="journal-entry-form">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Symbol</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Symbol")}</div>
             <TerminalInput
               required
               value={state.symbol}
@@ -148,7 +150,7 @@ export function JournalEntryForm({
             />
           </label>
           <div className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Direction</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Direction")}</div>
             <div className="grid grid-cols-2 gap-2">
               {(["LONG", "SHORT"] as const).map((direction) => (
                 <TerminalButton
@@ -157,7 +159,7 @@ export function JournalEntryForm({
                   variant={state.direction === direction ? (direction === "LONG" ? "success" : "danger") : "default"}
                   onClick={() => setState((current) => ({ ...current, direction }))}
                 >
-                  {direction}
+                  {t(direction)}
                 </TerminalButton>
               ))}
             </div>
@@ -166,37 +168,37 @@ export function JournalEntryForm({
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Entry Date</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Entry Date")}</div>
             <TerminalInput required type="datetime-local" value={state.entryDate} onChange={(event) => setState((current) => ({ ...current, entryDate: event.target.value }))} />
           </label>
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Entry Price</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Entry Price")}</div>
             <TerminalInput required type="number" min="0" step="0.01" value={state.entryPrice} onChange={(event) => setState((current) => ({ ...current, entryPrice: event.target.value }))} />
           </label>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Exit Date</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Exit Date")}</div>
             <TerminalInput type="datetime-local" value={state.exitDate} onChange={(event) => setState((current) => ({ ...current, exitDate: event.target.value }))} />
           </label>
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Exit Price</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Exit Price")}</div>
             <TerminalInput type="number" min="0" step="0.01" value={state.exitPrice} onChange={(event) => setState((current) => ({ ...current, exitPrice: event.target.value }))} />
           </label>
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Quantity</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Quantity")}</div>
             <TerminalInput required type="number" min="1" step="1" value={state.quantity} onChange={(event) => setState((current) => ({ ...current, quantity: event.target.value }))} />
           </label>
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Fees</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Fees")}</div>
             <TerminalInput type="number" min="0" step="0.01" value={state.fees} onChange={(event) => setState((current) => ({ ...current, fees: event.target.value }))} />
           </label>
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Emotion</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Emotion")}</div>
             <div className="grid grid-cols-2 gap-2">
               {emotionOptions.map((option) => (
                 <button
@@ -210,7 +212,7 @@ export function JournalEntryForm({
                   onClick={() => setState((current) => ({ ...current, emotion: option.value }))}
                 >
                   <span className="mr-1">{option.emoji}</span>
-                  {option.label}
+                  {t(option.label)}
                 </button>
               ))}
             </div>
@@ -219,9 +221,9 @@ export function JournalEntryForm({
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Strategy</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Strategy")}</div>
             <TerminalInput as="select" value={state.strategy} onChange={(event) => setState((current) => ({ ...current, strategy: event.target.value }))}>
-              <option value="">Select strategy</option>
+              <option value="">{t("Select strategy")}</option>
               {strategyOptions.map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -229,15 +231,15 @@ export function JournalEntryForm({
               ))}
             </TerminalInput>
             <TerminalInput
-              placeholder="Or type a new strategy"
+              placeholder={t("Or type a new strategy")}
               value={state.strategy}
               onChange={(event) => setState((current) => ({ ...current, strategy: event.target.value }))}
             />
           </label>
           <label className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Setup</div>
+            <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Setup")}</div>
             <TerminalInput as="select" value={state.setup} onChange={(event) => setState((current) => ({ ...current, setup: event.target.value }))}>
-              <option value="">Select setup</option>
+              <option value="">{t("Select setup")}</option>
               {setupOptions.map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -245,7 +247,7 @@ export function JournalEntryForm({
               ))}
             </TerminalInput>
             <TerminalInput
-              placeholder="Or type a new setup"
+              placeholder={t("Or type a new setup")}
               value={state.setup}
               onChange={(event) => setState((current) => ({ ...current, setup: event.target.value }))}
             />
@@ -253,12 +255,12 @@ export function JournalEntryForm({
         </div>
 
         <label className="space-y-1">
-          <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Tags</div>
+          <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Tags")}</div>
           <TerminalInput value={state.tags} onChange={(event) => setState((current) => ({ ...current, tags: event.target.value }))} placeholder="breakout, pullback, revenge-risk" />
         </label>
 
         <div className="space-y-1">
-          <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Rating</div>
+          <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Rating")}</div>
           <div className="flex items-center gap-1">
             {Array.from({ length: 5 }, (_, index) => index + 1).map((rating) => (
               <button key={rating} type="button" onClick={() => setState((current) => ({ ...current, rating }))} className="rounded-sm p-1 text-terminal-muted hover:text-terminal-accent">
@@ -269,13 +271,13 @@ export function JournalEntryForm({
         </div>
 
         <label className="space-y-1">
-          <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">Notes</div>
+          <div className="text-[10px] uppercase tracking-[0.24em] text-terminal-muted">{t("Notes")}</div>
           <TerminalInput
             as="textarea"
             rows={5}
             value={state.notes}
             onChange={(event) => setState((current) => ({ ...current, notes: event.target.value }))}
-            placeholder="What worked, what failed, and what to repeat next time."
+            placeholder={t("What worked, what failed, and what to repeat next time.")}
           />
         </label>
       </form>

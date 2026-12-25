@@ -17,28 +17,31 @@ import { downloadJson } from "../../lib/downloadJson";
 import { createDossier, emptyDossier, dossierMarket } from "../../api/researchDossiers";
 import { extractApiErrorMessage } from "../../api/base";
 import { useWorkspaceContextStore } from "../workspaceContextStore";
+import { useT } from "../../i18n";
 
 function ModeToggle({ active, label, onToggle, title, disabled = false }: { active: boolean; label: string; onToggle: () => void; title: string; disabled?: boolean }) {
+  const t = useT();
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onToggle}
       aria-pressed={active}
-      aria-label={`Toggle ${label} mode`}
-      title={title}
+      aria-label={t("Toggle {label} mode", { label: t(label) })}
+      title={t(title)}
       className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide transition-colors disabled:opacity-50 ${
         active
           ? "border-terminal-accent bg-terminal-accent text-terminal-bg"
           : "border-terminal-border text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
       }`}
     >
-      {label}
+      {t(label)}
     </button>
   );
 }
 
 function ThreadsPanel({ onSelect, onClose }: { onSelect: (t: ThreadItem) => void; onClose: () => void }) {
+  const t = useT();
   const [threads, setThreads] = useState<ThreadItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
@@ -54,31 +57,31 @@ function ThreadsPanel({ onSelect, onClose }: { onSelect: (t: ThreadItem) => void
     e.stopPropagation();
     try {
       await deleteThread(id);
-      setThreads((prev) => prev.filter((t) => t.thread_id !== id));
+      setThreads((prev) => prev.filter((thread) => thread.thread_id !== id));
     } catch { /* silent */ }
   };
 
   return (
     <div className="absolute left-0 top-full z-50 mt-1 w-64 max-h-64 overflow-y-auto rounded border border-terminal-border bg-terminal-panel shadow-lg">
-      {loading && <div className="px-3 py-2 text-[11px] text-terminal-muted">Loading…</div>}
+      {loading && <div className="px-3 py-2 text-[11px] text-terminal-muted">{t("Loading…")}</div>}
       {error && <div className="px-3 py-2 text-[11px] text-terminal-neg">{error}</div>}
       {!loading && !error && threads.length === 0 && (
-        <div className="px-3 py-2 text-[11px] text-terminal-muted">No threads yet.</div>
+        <div className="px-3 py-2 text-[11px] text-terminal-muted">{t("No threads yet.")}</div>
       )}
-      {threads.map((t) => (
+      {threads.map((thread) => (
         <div
-          key={t.thread_id}
-          onClick={() => onSelect(t)}
+          key={thread.thread_id}
+          onClick={() => onSelect(thread)}
           className="flex items-center justify-between border-b border-terminal-border/40 px-3 py-2 hover:bg-terminal-bg/60 cursor-pointer"
         >
           <div className="min-w-0">
-            <div className="truncate text-[11px] text-terminal-text font-medium">{t.title || "Untitled"}</div>
-            <div className="text-[9px] text-terminal-muted">{t.message_count} messages · {t.updated_at}</div>
+            <div className="truncate text-[11px] text-terminal-text font-medium">{thread.title || t("Untitled")}</div>
+            <div className="text-[9px] text-terminal-muted">{t("{count} messages", { count: thread.message_count })} · {thread.updated_at}</div>
           </div>
           <button
-            onClick={(e) => handleDelete(e, t.thread_id)}
+            onClick={(e) => handleDelete(e, thread.thread_id)}
             className="ml-2 shrink-0 text-[10px] text-terminal-muted hover:text-terminal-neg"
-            title="Delete thread"
+            title={t("Delete thread")}
           >
             ✕
           </button>
@@ -89,6 +92,7 @@ function ThreadsPanel({ onSelect, onClose }: { onSelect: (t: ThreadItem) => void
 }
 
 export function AgentConsole() {
+  const t = useT();
   const auth = useContext(AuthContextRef);
   const historicalAsOf = useAgentStore((s) => s.historicalAsOf);
   const historicalLocked = useAgentStore((s) => s.historicalLocked);
@@ -167,7 +171,7 @@ export function AgentConsole() {
     <aside
       className={`ot-agent-panel ot-agent-panel--${view}${open ? "" : " ot-agent-panel--closed"}`}
       role="dialog"
-      aria-label="Agent Console"
+      aria-label={t("Agent Console")}
       aria-hidden={!open}
       {...(!open ? { inert: "" } as Record<string, string> : {})}
     >
@@ -184,40 +188,40 @@ export function AgentConsole() {
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--ot-space-2)", rowGap: 6, flex: 1, minWidth: 0 }}>
           <AgentAvatar busy={running} size={24} />
-          <span>Agent</span>
-          <select aria-label="Agent panel layout" value={view} onChange={(e) => setView(e.target.value as typeof view)} className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 text-xs">
-            <option value="overlay">Side panel</option><option value="docked">Dock beside research</option><option value="expanded">Expanded research</option>
+          <span>{t("Agent")}</span>
+          <select aria-label={t("Agent panel layout")} value={view} onChange={(e) => setView(e.target.value as typeof view)} className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 text-xs">
+            <option value="overlay">{t("Side panel")}</option><option value="docked">{t("Dock beside research")}</option><option value="expanded">{t("Expanded research")}</option>
           </select>
           <ModeToggle disabled={!!historicalAsOf} active={debate} label="Debate" onToggle={toggleDebate} title="Multi-agent debate: analyst team → bull vs bear → portfolio-manager decision" />
           <ModeToggle disabled={!!historicalAsOf} active={strategy} label="Strategy Lab" onToggle={toggleStrategy} title="Strategy Lab: fixed-symbol SMA research with a frozen holdout, expanding walk-forward tests and repeated-test accounting" />
           <ModeToggle disabled={!!historicalAsOf} active={screener} label="Screener" onToggle={toggleScreener} title="Screen membership: which built-in screens this stock qualifies under" />
           <ModeToggle disabled={!!historicalAsOf} active={ensemble} label="Ensemble" onToggle={toggleEnsemble} title="Ensemble: multiple personas analyse a basket of symbols" />
           <button type="button" disabled={!auth?.user} aria-expanded={showPaperRisk} aria-controls="agent-paper-risk"
-            onClick={() => setShowPaperRisk((value) => !value)} className="rounded border border-terminal-border px-2 py-1 text-xs disabled:opacity-50">Paper risk limits</button>
+            onClick={() => setShowPaperRisk((value) => !value)} className="rounded border border-terminal-border px-2 py-1 text-xs disabled:opacity-50">{t("Paper risk limits")}</button>
           <div style={{ display: "flex", gap: "var(--ot-space-1)" }}>
             <button
               type="button"
               onClick={newThread}
               disabled={transportBusy}
-              title="Start a new thread"
+              title={t("Start a new thread")}
               className="rounded border border-terminal-border px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-terminal-muted hover:text-terminal-text transition-colors"
             >
-              New thread
+              {t("New thread")}
             </button>
             <button
               type="button"
               onClick={() => setShowThreads((v) => !v)}
               disabled={transportBusy}
-              title="View threads"
+              title={t("View threads")}
               className="rounded border border-terminal-border px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-terminal-muted hover:text-terminal-text transition-colors"
             >
-              Threads
+              {t("Threads")}
             </button>
           </div>
           {showThreads && (
             <ThreadsPanel
-              onSelect={(t) => {
-                void loadThread(t.thread_id);
+              onSelect={(thread) => {
+                void loadThread(thread.thread_id);
                 setShowThreads(false);
               }}
               onClose={() => setShowThreads(false)}
@@ -225,7 +229,7 @@ export function AgentConsole() {
           )}
           {contextSymbol ? (
             <span
-              title={`Default subject: ${contextSymbol} (the stock you have open)`}
+              title={t("Default subject: {symbol} (the stock you have open)", { symbol: contextSymbol })}
               className="rounded border border-terminal-accent/50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-terminal-accent"
             >
               ▦ {contextSymbol}
@@ -233,7 +237,7 @@ export function AgentConsole() {
           ) : null}
           {modelLabel ? (
             <span
-              title="Model handling this request"
+              title={t("Model handling this request")}
               className="max-w-[16rem] truncate rounded border border-terminal-border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-terminal-muted"
             >
               {modelLabel}
@@ -243,8 +247,8 @@ export function AgentConsole() {
         <button
           type="button"
           onClick={() => setOpen(false)}
-          aria-label="Close agent console"
-          title="Close (Ctrl+J)"
+          aria-label={t("Close agent console")}
+          title={t("Close (Ctrl+J)")}
           className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-terminal-muted transition-colors hover:bg-terminal-bg hover:text-terminal-text focus-visible:outline focus-visible:outline-1 focus-visible:outline-terminal-accent"
         >
           <X size={15} aria-hidden="true" />
@@ -253,28 +257,28 @@ export function AgentConsole() {
 
       <div className="border-b border-terminal-border px-3 py-2 text-xs text-terminal-text">
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="agent-evidence-cutoff">Evidence cutoff (UTC)</label>
+          <label htmlFor="agent-evidence-cutoff">{t("Evidence cutoff (UTC)")}</label>
           <input id="agent-evidence-cutoff" type="date" value={historicalAsOf || ""}
             max={new Date().toISOString().slice(0, 10)} disabled={transportBusy || historicalLocked || !!messages.length || !!activeRunId}
             onChange={(event) => setHistoricalAsOf(event.target.value || null)}
             aria-describedby="agent-cutoff-help"
             className="rounded border border-terminal-border bg-terminal-panel px-2 py-1 text-terminal-text disabled:opacity-60 focus-visible:outline focus-visible:outline-1 focus-visible:outline-terminal-accent" />
-          <span>{historicalAsOf ? `Historical evidence through ${historicalAsOf}` : "Current research"}</span>
+          <span>{historicalAsOf ? t("Historical evidence through {date}", { date: historicalAsOf }) : t("Current research")}</span>
         </div>
         <p id="agent-cutoff-help" className="mt-1">{historicalAsOf
-          ? "Source-dated fundamentals, news and filings only. Other modes are unavailable. Start a new thread to change the date."
-          : "Optional: choose a past date before sending. Start a new thread to change the cutoff after a run."}</p>
+          ? t("Source-dated fundamentals, news and filings only. Other modes are unavailable. Start a new thread to change the date.")
+          : t("Optional: choose a past date before sending. Start a new thread to change the cutoff after a run.")}</p>
       </div>
 
       {!historicalAsOf && (context.selected_symbols?.length || context.portfolio_id || context.dossier_id) && <div className="border-b border-terminal-border px-3 py-2 text-xs text-terminal-muted">
-        Context: {context.selected_symbols?.join(", ")}{context.portfolio_id ? " · Selected portfolio" : ""}{context.dossier_id ? " · Research dossier" : ""}{context.universe ? ` · ${context.universe}` : ""}
+        {t("Context:")} {context.selected_symbols?.join(", ")}{context.portfolio_id ? ` · ${t("Selected portfolio")}` : ""}{context.dossier_id ? ` · ${t("Research dossier")}` : ""}{context.universe ? ` · ${context.universe}` : ""}
       </div>}
       {activeRunId && <div className="flex flex-wrap gap-2 border-b border-terminal-border p-2 text-xs">
-        {transportBusy ? <button className="rounded border border-terminal-border px-2 py-1" onClick={() => void cancelActiveRun()}>Stop run</button> : <>
-          <button className="rounded border border-terminal-border px-2 py-1" onClick={() => void reconnectRun()}>Reconnect / replay</button>
-          <button className="rounded border border-terminal-border px-2 py-1" onClick={() => void reconnectRun(true)}>Resume interrupted run</button>
+        {transportBusy ? <button className="rounded border border-terminal-border px-2 py-1" onClick={() => void cancelActiveRun()}>{t("Stop run")}</button> : <>
+          <button className="rounded border border-terminal-border px-2 py-1" onClick={() => void reconnectRun()}>{t("Reconnect / replay")}</button>
+          <button className="rounded border border-terminal-border px-2 py-1" onClick={() => void reconnectRun(true)}>{t("Resume interrupted run")}</button>
         </>}
-        <button className="rounded border border-terminal-border px-2 py-1" onClick={async () => { try { downloadJson(await exportRun(activeRunId), `research-run-${activeRunId}.json`); } catch (e) { setActionNotice(extractApiErrorMessage(e, "Export failed.")); } }}>Export run evidence</button>
+        <button className="rounded border border-terminal-border px-2 py-1" onClick={async () => { try { downloadJson(await exportRun(activeRunId), `research-run-${activeRunId}.json`); } catch (e) { setActionNotice(extractApiErrorMessage(e, t("Export failed."))); } }}>{t("Export run evidence")}</button>
       </div>}
       {(runNotice || actionNotice) && <p role="status" className="border-b border-terminal-border p-3 text-sm">{runNotice || actionNotice}</p>}
 
@@ -294,8 +298,8 @@ export function AgentConsole() {
         }} />
         <ArtifactCanvas artifacts={artifacts} />
         {latestAnswer && !transportBusy && <div className="border-t border-terminal-border p-3">
-          <button className="rounded border border-terminal-border px-3 py-2 text-sm" onClick={() => { setSaveResearch(!saveResearch); setResearchSymbol(contextSymbol || context.selected_symbols?.[0] || ""); setResearchTitle(`Research: ${contextSymbol || "company"}`); }}>Save answer to research dossier</button>
-          {savedDossierId && <a className="ml-3 text-sm text-terminal-accent underline" href={`/equity/research-dossiers?id=${encodeURIComponent(savedDossierId)}`}>Open saved dossier</a>}
+          <button className="rounded border border-terminal-border px-3 py-2 text-sm" onClick={() => { setSaveResearch(!saveResearch); setResearchSymbol(contextSymbol || context.selected_symbols?.[0] || ""); setResearchTitle(t("Research: {subject}", { subject: contextSymbol || t("company") })); }}>{t("Save answer to research dossier")}</button>
+          {savedDossierId && <a className="ml-3 text-sm text-terminal-accent underline" href={`/equity/research-dossiers?id=${encodeURIComponent(savedDossierId)}`}>{t("Open saved dossier")}</a>}
           {saveResearch && <form className="mt-3 space-y-3" onSubmit={async (event) => {
             event.preventDefault(); setSaveBusy(true);
             try {
@@ -303,13 +307,13 @@ export function AgentConsole() {
                 linked_run_ids: activeRunId ? [activeRunId] : [],
                 evidence: (latestAnswer.grounding?.sources || []).map((source) => ({ id: source.id, claim: `Evidence returned by ${source.tool}`, stance: "neutral", source_title: `${source.provider} · ${source.quality}`, observed_at: source.as_of || undefined })),
               });
-              setSavedDossierId(dossier.id); setSaveResearch(false); setActionNotice("Answer saved as a draft thesis. Review its assumptions and evidence.");
-            } catch (e) { setActionNotice(extractApiErrorMessage(e, "Unable to save research.")); }
+              setSavedDossierId(dossier.id); setSaveResearch(false); setActionNotice(t("Answer saved as a draft thesis. Review its assumptions and evidence."));
+            } catch (e) { setActionNotice(extractApiErrorMessage(e, t("Unable to save research."))); }
             finally { setSaveBusy(false); }
           }}>
-            <label className="block text-xs">Research title<input required className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg p-2 text-sm" value={researchTitle} onChange={(e) => setResearchTitle(e.target.value)} /></label>
-            <label className="block text-xs">Symbol<input required className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg p-2 text-sm" value={researchSymbol} onChange={(e) => setResearchSymbol(e.target.value.toUpperCase())} /></label>
-            <button disabled={saveBusy} className="rounded border border-terminal-border px-3 py-2 text-sm">{saveBusy ? "Saving…" : "Save draft thesis"}</button>
+            <label className="block text-xs">{t("Research title")}<input required className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg p-2 text-sm" value={researchTitle} onChange={(e) => setResearchTitle(e.target.value)} /></label>
+            <label className="block text-xs">{t("Symbol")}<input required className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg p-2 text-sm" value={researchSymbol} onChange={(e) => setResearchSymbol(e.target.value.toUpperCase())} /></label>
+            <button disabled={saveBusy} className="rounded border border-terminal-border px-3 py-2 text-sm">{saveBusy ? t("Saving…") : t("Save draft thesis")}</button>
           </form>}
         </div>}
       </div>
@@ -319,14 +323,14 @@ export function AgentConsole() {
           type="button"
           onClick={() => setShowMemory((v) => !v)}
           disabled={!!historicalAsOf}
-          title={historicalAsOf ? "Current notes are excluded from historical evidence" : "Saved research notes"}
+          title={historicalAsOf ? t("Current notes are excluded from historical evidence") : t("Saved research notes")}
           className={`shrink-0 rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide transition-colors disabled:opacity-50 ${
             showMemory
               ? "border-terminal-accent text-terminal-accent"
               : "border-terminal-border text-terminal-muted hover:text-terminal-text"
           }`}
         >
-          Memory
+          {t("Memory")}
         </button>
         {/* The beam runs along the composer while the agent works on the request. */}
         <AiWorkingBeam active={running} className="min-w-0 flex-1">
@@ -336,16 +340,16 @@ export function AgentConsole() {
             onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
             placeholder={
               debate
-                ? `Enter a ticker for multi-agent debate${contextSymbol ? ` (default ${contextSymbol})` : ""}…`
+                ? `${t("Enter a ticker for multi-agent debate")}${contextSymbol ? t(" (default {symbol})", { symbol: contextSymbol }) : ""}…`
                 : strategy
-                  ? `Enter a ticker for Strategy Lab${contextSymbol ? ` (default ${contextSymbol})` : ""}…`
+                  ? `${t("Enter a ticker for Strategy Lab")}${contextSymbol ? t(" (default {symbol})", { symbol: contextSymbol }) : ""}…`
                 : ensemble
-                  ? `Enter symbols for ensemble analysis${contextSymbol ? ` (default ${contextSymbol})` : ""}…`
+                  ? `${t("Enter symbols for ensemble analysis")}${contextSymbol ? t(" (default {symbol})", { symbol: contextSymbol }) : ""}…`
                 : contextSymbol
-                  ? `Ask about ${contextSymbol} or any stock…`
-                  : "Ask the agent to find or analyze stocks…"
+                  ? t("Ask about {symbol} or any stock…", { symbol: contextSymbol })
+                  : t("Ask the agent to find or analyze stocks…")
             }
-            aria-label="Agent prompt"
+            aria-label={t("Agent prompt")}
             style={{
               width: "100%", background: "var(--ot-color-canvas-elevated)",
               border: "1px solid var(--ot-color-border-default)", borderRadius: "var(--ot-radius-sm)",
@@ -365,7 +369,7 @@ export function AgentConsole() {
             fontWeight: "var(--ot-font-weight-semibold)",
           }}
         >
-          {running ? "…" : "Send"}
+          {running ? "…" : t("Send")}
         </button>
       </div>
     </aside>

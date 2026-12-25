@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { TerminalBadge } from "../terminal/TerminalBadge";
 import { TerminalButton } from "../terminal/TerminalButton";
+import { useT } from "../../i18n";
 
 export type StressAnalysisMode = "stress" | "replay";
 
@@ -102,6 +103,7 @@ export function ScenarioBuilder({
   running,
   replaying,
 }: Props) {
+  const t = useT();
   const [scenarioName, setScenarioName] = useState("My Stress Scenario");
   const [savedScenarios, setSavedScenarios] = useState<SavedScenario[]>(() => readJson<SavedScenario[]>(SAVED_SCENARIOS_KEY, []));
   const [loadIndex, setLoadIndex] = useState("");
@@ -145,37 +147,37 @@ export function ScenarioBuilder({
         <div className="rounded border border-terminal-border bg-terminal-panel p-3">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-[10px] uppercase tracking-[0.22em] text-terminal-muted">Scenario Builder</div>
-              <div className="text-sm text-terminal-text">{scenarioDescription}</div>
+              <div className="text-[10px] uppercase tracking-[0.22em] text-terminal-muted">{t("Scenario Builder")}</div>
+              <div className="text-sm text-terminal-text">{t(scenarioDescription)}</div>
             </div>
-            <TerminalBadge variant={analysisMode === "replay" ? "info" : "accent"}>{analysisMode.toUpperCase()}</TerminalBadge>
+            <TerminalBadge variant={analysisMode === "replay" ? "info" : "accent"}>{t(analysisMode.toUpperCase())}</TerminalBadge>
           </div>
 
           <div className="grid gap-2 md:grid-cols-[1fr_180px]">
             <label className="space-y-1 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
-              <span>Portfolio ID</span>
+              <span>{t("Portfolio ID")}</span>
               <input
                 value={portfolioId}
                 onChange={(event) => onPortfolioIdChange(event.target.value)}
                 className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1.5 text-xs text-terminal-text outline-none focus:border-terminal-accent"
-                placeholder="current"
+                placeholder={t("current")}
               />
             </label>
             <label className="space-y-1 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
-              <span>Mode</span>
+              <span>{t("Mode")}</span>
               <select
                 value={analysisMode}
                 onChange={(event) => onAnalysisModeChange(event.target.value as StressAnalysisMode)}
                 className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1.5 text-xs text-terminal-text outline-none focus:border-terminal-accent"
               >
-                <option value="stress">Stress Test</option>
-                <option value="replay">Historical Replay</option>
+                <option value="stress">{t("Stress Test")}</option>
+                <option value="replay">{t("Historical Replay")}</option>
               </select>
             </label>
           </div>
 
           <label className="mt-3 block space-y-1 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
-            <span>Scenario</span>
+            <span>{t("Scenario")}</span>
             <select
               value={selectedScenarioKey}
               onChange={(event) => onScenarioKeyChange(event.target.value)}
@@ -183,10 +185,10 @@ export function ScenarioBuilder({
             >
               {scenarios.map((scenario) => (
                 <option key={scenario.key} value={scenario.key}>
-                  {scenario.name}
+                  {t(scenario.name)}
                 </option>
               ))}
-              <option value="custom">Custom Scenario</option>
+              <option value="custom">{t("Custom Scenario")}</option>
             </select>
           </label>
 
@@ -194,7 +196,7 @@ export function ScenarioBuilder({
             {FACTORS.map((factor) => (
               <label key={factor.key} className="space-y-1 rounded border border-terminal-border/60 bg-terminal-bg/40 p-2 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
                 <div className="flex items-center justify-between gap-2">
-                  <span>{factor.label}</span>
+                  <span>{t(factor.label)}</span>
                   <span className="text-terminal-text">{formatFactorValue(factor.key, customParams[factor.key])}</span>
                 </div>
                 <input
@@ -212,10 +214,10 @@ export function ScenarioBuilder({
 
           <div className="mt-3 flex flex-wrap gap-2">
             <TerminalButton variant="accent" size="md" onClick={onRun} loading={running}>
-              Run Stress Test
+              {t("Run Stress Test")}
             </TerminalButton>
             <TerminalButton variant="success" size="md" onClick={onReplay} loading={replaying}>
-              Run Replay
+              {t("Run Replay")}
             </TerminalButton>
             <TerminalButton
               variant="ghost"
@@ -225,26 +227,26 @@ export function ScenarioBuilder({
                 onScenarioKeyChange("custom");
               }}
             >
-              Switch to Custom
+              {t("Switch to Custom")}
             </TerminalButton>
           </div>
         </div>
 
         <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-[10px] uppercase tracking-[0.22em] text-terminal-muted">Saved Custom Scenarios</div>
+          <div className="text-[10px] uppercase tracking-[0.22em] text-terminal-muted">{t("Saved Custom Scenarios")}</div>
           <div className="mt-2 space-y-2">
             <input
               value={scenarioName}
               onChange={(event) => setScenarioName(event.target.value)}
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1.5 text-xs text-terminal-text outline-none focus:border-terminal-accent"
-              placeholder="Scenario name"
+              placeholder={t("Scenario name")}
             />
             <div className="flex gap-2">
               <TerminalButton variant="accent" size="md" className="flex-1" onClick={saveScenario}>
-                Save Current
+                {t("Save Current")}
               </TerminalButton>
               <TerminalButton variant="ghost" size="md" className="flex-1" onClick={loadScenario} disabled={!savedScenarios.length}>
-                Load Selected
+                {t("Load Selected")}
               </TerminalButton>
             </div>
             <select
@@ -253,7 +255,7 @@ export function ScenarioBuilder({
               className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1.5 text-xs text-terminal-text outline-none focus:border-terminal-accent"
             >
               <option value="">
-                {savedScenarios.length ? "Select saved scenario" : "No saved scenarios"}
+                {savedScenarios.length ? t("Select saved scenario") : t("No saved scenarios")}
               </option>
               {savedScenarios.map((scenario, index) => (
                 <option key={`${scenario.name}-${index}`} value={index}>
@@ -276,12 +278,12 @@ export function ScenarioBuilder({
                     className="flex w-full items-center justify-between rounded border border-terminal-border/60 px-2 py-1 text-left hover:border-terminal-accent hover:text-terminal-text"
                   >
                     <span className="truncate">{scenario.name}</span>
-                    <span className="text-terminal-muted">Load</span>
+                    <span className="text-terminal-muted">{t("Load")}</span>
                   </button>
                 ))
               ) : (
                 <div className="rounded border border-terminal-border/60 px-2 py-3 text-center text-terminal-muted">
-                  Save a custom scenario to reuse its parameter set.
+                  {t("Save a custom scenario to reuse its parameter set.")}
                 </div>
               )}
             </div>

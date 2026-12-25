@@ -3,6 +3,7 @@ import { Minus, Move, X } from "lucide-react";
 
 import { HotKeyPanel } from "./HotKeyPanel";
 import { useStockStore } from "../../store/stockStore";
+import { useT } from "../../i18n";
 
 const VISIBILITY_KEY = "ot:hotkey-panel:visible:v1";
 const POSITION_KEY = "ot:hotkey-panel:position:v1";
@@ -29,6 +30,7 @@ function writeJson(key: string, value: unknown) {
 }
 
 export function HotKeyPanelFloat() {
+  const t = useT();
   const [visible, setVisible] = useState<boolean>(() => readBool(VISIBILITY_KEY, false));
   const [minimized, setMinimized] = useState<boolean>(() => readBool(MINIMIZED_KEY, false));
   const [position, setPosition] = useState<{ x: number; y: number }>(() => {
@@ -119,14 +121,14 @@ export function HotKeyPanelFloat() {
         >
           <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-terminal-accent">
             <Move className="h-3.5 w-3.5" />
-            Hot Keys
+            {t("Hot Keys")}
           </div>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setMinimized((prev) => !prev)}
               className="rounded-sm border border-terminal-border p-1 text-terminal-muted hover:text-terminal-text"
-              aria-label={minimized ? "Expand hotkey panel" : "Minimize hotkey panel"}
+              aria-label={minimized ? t("Expand hotkey panel") : t("Minimize hotkey panel")}
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -134,7 +136,7 @@ export function HotKeyPanelFloat() {
               type="button"
               onClick={() => setVisible(false)}
               className="rounded-sm border border-terminal-border p-1 text-terminal-muted hover:text-terminal-text"
-              aria-label="Close hotkey panel"
+              aria-label={t("Close hotkey panel")}
             >
               <X className="h-3.5 w-3.5" />
             </button>

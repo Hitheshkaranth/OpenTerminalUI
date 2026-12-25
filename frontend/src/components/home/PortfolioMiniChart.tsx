@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 
+import { useT } from "../../i18n";
 import { buildSparklineGeometry, type SparklineGeometryPoint } from "./SparklineCell";
 
 export type PortfolioMiniChartPoint = number | { label?: string; value: number };
@@ -25,12 +26,15 @@ type NormalizedPoint = {
   value: number;
 };
 
-function normalizePoints(points: readonly PortfolioMiniChartPoint[]): NormalizedPoint[] {
+function normalizePoints(
+  points: readonly PortfolioMiniChartPoint[],
+  pointLabel: (n: number) => string = (n) => `Point ${n}`,
+): NormalizedPoint[] {
   return points
     .map((point, index) =>
       typeof point === "number"
-        ? { label: `Point ${index + 1}`, value: point }
-        : { label: point.label ?? `Point ${index + 1}`, value: point.value },
+        ? { label: pointLabel(index + 1), value: point }
+        : { label: point.label ?? pointLabel(index + 1), value: point.value },
     )
     .filter((point) => Number.isFinite(point.value));
 }
@@ -71,13 +75,17 @@ export function PortfolioMiniChart({
   width = 360,
   height = 196,
   className = "",
-  ariaLabel = "Portfolio performance chart",
-  emptyLabel = "No portfolio performance data available",
+  ariaLabel: ariaLabelProp,
+  emptyLabel: emptyLabelProp,
   valueFormatter = formatDefaultValue,
 }: PortfolioMiniChartProps) {
+  const t = useT();
+  const ariaLabel = ariaLabelProp ?? t("Portfolio performance chart");
+  const emptyLabel = emptyLabelProp ?? t("No portfolio performance data available");
   const gradientId = useId().replace(/:/g, "");
-  const normalizedPoints = useMemo(() => normalizePoints(points), [points]);
-  const normalizedBenchmark = useMemo(() => normalizePoints(benchmarkPoints ?? []), [benchmarkPoints]);
+  const pointLabel = useMemo(() => (n: number) => t("Point {n}", { n }), [t]);
+  const normalizedPoints = useMemo(() => normalizePoints(points, pointLabel), [points, pointLabel]);
+  const normalizedBenchmark = useMemo(() => normalizePoints(benchmarkPoints ?? [], pointLabel), [benchmarkPoints, pointLabel]);
   const geometry = useMemo(
     () => buildSparklineGeometry(normalizedPoints.map((point) => point.value), width, height, CHART_PADDING),
     [height, normalizedPoints, width],
@@ -109,7 +117,7 @@ export function PortfolioMiniChart({
       <div
         className="ot-home-widget-chart-frame"
         tabIndex={0}
-        aria-label={`${ariaLabel} interaction surface`}
+        aria-label={t("{label} interaction surface", { label: ariaLabel })}
         onFocus={() => setActiveIndex(Math.max(0, normalizedPoints.length - 1))}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") {
@@ -204,9 +212,9 @@ export function PortfolioMiniChart({
           ))}
         </div>
         <div className="ot-home-widget-chart-summary">
-          <span>Current {valueFormatter(normalizedPoints[normalizedPoints.length - 1]?.value ?? 0)}</span>
+          <span>{t("Current")} {valueFormatter(normalizedPoints[normalizedPoints.length - 1]?.value ?? 0)}</span>
           {normalizedBenchmark.length > 0 ? (
-            <span>Benchmark {valueFormatter(normalizedBenchmark[normalizedBenchmark.length - 1]?.value ?? 0)}</span>
+            <span>{t("Benchmark")} {valueFormatter(normalizedBenchmark[normalizedBenchmark.length - 1]?.value ?? 0)}</span>
           ) : null}
         </div>
       </figcaption>

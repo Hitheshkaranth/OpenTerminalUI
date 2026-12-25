@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { useT } from "../../i18n";
 import type { Exchange, MarketStatus } from "../../types/market";
+import { formatTime as fmtTime } from "../../i18n/format";
 
 interface Props {
   lastUpdate: string | null;
@@ -49,6 +51,7 @@ function stalenessSec(lastUpdate: string | null): number {
 }
 
 export function FreshnessBadge({ lastUpdate, exchange }: Props) {
+  const t = useT();
   const [, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -64,20 +67,20 @@ export function FreshnessBadge({ lastUpdate, exchange }: Props) {
 
   if (status === "closed" || status === "holiday") {
     color = "text-terminal-muted";
-    label = "Market closed";
+    label = t("Market closed");
   } else if (stale < 10) {
     color = "text-emerald-400";
-    label = "Live";
+    label = t("Live");
   } else if (stale < 120) {
     color = "text-amber-400";
-    label = `${stale}s ago`;
+    label = t("{seconds}s ago", { seconds: stale });
   } else {
     color = "text-red-400";
-    label = stale > 600 ? "Offline — cached" : `${Math.floor(stale / 60)}m ago`;
+    label = stale > 600 ? t("Offline — cached") : t("{minutes}m ago", { minutes: Math.floor(stale / 60) });
   }
 
   const timeStr = lastUpdate && Number.isFinite(new Date(lastUpdate).getTime())
-    ? new Date(lastUpdate).toLocaleTimeString([], {
+    ? fmtTime(new Date(lastUpdate), {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",

@@ -7,6 +7,7 @@ import { BreakoutScannerControls } from "../components/breakout/BreakoutScannerC
 import { type AlertSocketEvent, useAlerts } from "../hooks/useAlerts";
 import { useAlertsStore } from "../store/alertsStore";
 import type { ScannerPreset, ScannerResult } from "../types";
+import { useT } from "../i18n";
 
 const DESKTOP_KEY = "ot:breakout:desktop:v1";
 const SOUND_KEY = "ot:breakout:sound:v1";
@@ -87,6 +88,7 @@ function sortRecommendations(items: ScannerResult[], sortBy: string): ScannerRes
 }
 
 export function BreakoutScannerPage() {
+  const t = useT();
   const unreadCount = useAlertsStore((s) => s.unreadCount);
   const [presets, setPresets] = useState<ScannerPreset[]>([]);
   const [presetId, setPresetId] = useState("");
@@ -132,7 +134,7 @@ export function BreakoutScannerPage() {
         setPresetId(breakoutPreset?.id || "");
       } catch (e) {
         if (!mounted) return;
-        setError(e instanceof Error ? e.message : "Failed to load scanner presets");
+        setError(e instanceof Error ? e.message : t("Failed to load scanner presets"));
       }
     })();
     return () => {
@@ -166,9 +168,9 @@ export function BreakoutScannerPage() {
       const payload = await runScanner({ preset_id: presetId, limit: Math.max(5, Math.min(200, limit)), offset: 0 });
       setRows((payload.rows as ScannerResult[]) || []);
       setRunId(String(payload.run_id || ""));
-      setActionStatus(`Scan complete: ${Number(payload.count || 0)} matches`);
+      setActionStatus(t("Scan complete: {count} matches", { count: Number(payload.count || 0) }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to run breakout scan");
+      setError(e instanceof Error ? e.message : t("Failed to run breakout scan"));
     } finally {
       setLoading(false);
     }
@@ -177,10 +179,10 @@ export function BreakoutScannerPage() {
   async function createBreakoutAlert(row: ScannerResult) {
     const { triggerLevel, invalidationLevel } = inferTriggerLevels(row);
     if (triggerLevel <= 0) {
-      setActionStatus(`Skipped ${row.symbol}: missing trigger level`);
+      setActionStatus(t("Skipped {symbol}: missing trigger level", { symbol: row.symbol }));
       return;
     }
-    setActionStatus(`Creating alert for ${row.symbol}...`);
+    setActionStatus(t("Creating alert for {symbol}...", { symbol: row.symbol }));
     try {
       await createScannerAlertRule({
         preset_id: presetId || undefined,
@@ -193,9 +195,9 @@ export function BreakoutScannerPage() {
         enabled: true,
         meta_json: { run_id: runId || row.run_id || "", score: row.score },
       });
-      setActionStatus(`Alert created for ${row.symbol}`);
+      setActionStatus(t("Alert created for {symbol}", { symbol: row.symbol }));
     } catch (e) {
-      setActionStatus(e instanceof Error ? e.message : "Failed to create breakout alert");
+      setActionStatus(e instanceof Error ? e.message : t("Failed to create breakout alert"));
     }
   }
 

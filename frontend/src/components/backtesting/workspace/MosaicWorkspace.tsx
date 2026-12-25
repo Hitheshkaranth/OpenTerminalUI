@@ -4,6 +4,7 @@ import { CommandBar } from "./CommandBar";
 import { loadLayout, saveLayout } from "./layoutStore";
 import { PANEL_LABELS, renderPanel, type PanelId, type PanelRendererMap } from "./PanelRegistry";
 import { SplitPane } from "../../layout/SplitPane";
+import { useT } from "../../../i18n";
 
 type MosaicWorkspaceProps = {
   renderers: PanelRendererMap;
@@ -28,6 +29,7 @@ function getInitialLayout(): PanelId[] {
 }
 
 export function MosaicWorkspace({ renderers, onCommand }: MosaicWorkspaceProps) {
+  const t = useT();
   const [layout, setLayout] = useState<PanelId[]>(getInitialLayout);
   const allPanels = useMemo(() => Object.keys(PANEL_LABELS) as PanelId[], []);
   const [catalogOpen, setCatalogOpen] = useState(false);
@@ -51,10 +53,10 @@ export function MosaicWorkspace({ renderers, onCommand }: MosaicWorkspaceProps) 
     <div className="space-y-2">
       <CommandBar onSelectCommand={onCommand} />
       <div className="flex flex-wrap items-center gap-2 rounded border border-terminal-border/40 bg-terminal-bg/60 p-2 text-[11px]">
-        <span className="text-terminal-muted">Panels:</span>
+        <span className="text-terminal-muted">{t("Panels:")}</span>
         {allPanels.map((panel) => (
           <span key={panel} className="rounded border border-terminal-border px-2 py-0.5 text-terminal-muted">
-            {PANEL_LABELS[panel]}
+            {t(PANEL_LABELS[panel])}
           </span>
         ))}
         <button
@@ -65,13 +67,13 @@ export function MosaicWorkspace({ renderers, onCommand }: MosaicWorkspaceProps) 
             saveLayout(JSON.stringify(reset));
           }}
         >
-          Reset Layout
+          {t("Reset Layout")}
         </button>
         <button
           className="rounded border border-terminal-border px-2 py-1 text-terminal-muted hover:text-terminal-text"
           onClick={() => setCatalogOpen((v) => !v)}
         >
-          {catalogOpen ? "Hide Catalog" : "Panel Catalog"}
+          {catalogOpen ? t("Hide Catalog") : t("Panel Catalog")}
         </button>
       </div>
       {catalogOpen && (
@@ -82,7 +84,7 @@ export function MosaicWorkspace({ renderers, onCommand }: MosaicWorkspaceProps) 
               className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:bg-terminal-accent/10 hover:text-terminal-accent"
               onClick={() => addPanel(panel)}
             >
-              + {PANEL_LABELS[panel]}
+              + {t(PANEL_LABELS[panel])}
             </button>
           ))}
         </div>
@@ -139,7 +141,7 @@ export function MosaicWorkspace({ renderers, onCommand }: MosaicWorkspaceProps) 
                   ))
                 ) : (
                   <div className="rounded border border-dashed border-terminal-border/60 p-3 ot-type-ui text-xs text-terminal-muted">
-                    Add more panels from Panel Catalog to populate the second column.
+                    {t("Add more panels from Panel Catalog to populate the second column.")}
                   </div>
                 )}
               </div>

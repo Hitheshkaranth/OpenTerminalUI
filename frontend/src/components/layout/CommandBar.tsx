@@ -27,6 +27,7 @@ import {
 import { useSettingsStore } from "../../store/settingsStore";
 import { useStockStore } from "../../store/stockStore";
 import { AIQueryResult } from "../../types";
+import { useT } from "../../i18n";
 
 type Props = {
   onExecute: (command: string) => Promise<CommandExecutionResult> | CommandExecutionResult;
@@ -135,6 +136,7 @@ function findSymbolMetadata(
 }
 
 export function CommandBar({ onExecute }: Props) {
+  const t = useT();
   const navigate = useNavigate();
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
   const activeTicker = useStockStore((s) => s.ticker);
@@ -414,7 +416,7 @@ export function CommandBar({ onExecute }: Props) {
           kind: "ticker",
           key: `recent-security:${security.symbol}`,
           title: security.symbol,
-          subtitle: [`Recent security`, security.name, security.market, formatAssetClassLabel(security.assetClass)]
+          subtitle: [t("Recent security"), security.name, security.market, formatAssetClassLabel(security.assetClass)]
             .filter(Boolean)
             .join(" - "),
           command: security.symbol,
@@ -574,7 +576,7 @@ export function CommandBar({ onExecute }: Props) {
       .sort((a, b) => b.score - a.score)
       .slice(0, 12)
       .map(({ score: _score, ...rest }) => rest);
-  }, [history, recentSecurities, reverseSearchOpen, searchUniverse, value]);
+  }, [history, recentSecurities, reverseSearchOpen, searchUniverse, t, value]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -636,7 +638,7 @@ export function CommandBar({ onExecute }: Props) {
         navigate(result.data.url);
       }
     } catch (err) {
-      setAiResult({ type: "text_answer", data: { text: "Error connecting to AI service." }, explanation: "Connection error" });
+      setAiResult({ type: "text_answer", data: { text: t("Error connecting to AI service.") }, explanation: t("Connection error") });
     } finally {
       setThinking(false);
     }
@@ -692,7 +694,7 @@ export function CommandBar({ onExecute }: Props) {
       className="relative z-40 border-b border-terminal-border bg-[#0D1117]/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-[#0D1117]/88"
       role={isOpen || aiOpen ? "dialog" : undefined}
       aria-modal={isOpen || aiOpen ? true : undefined}
-      aria-label="Command palette"
+      aria-label={t("Command palette")}
       onKeyDown={(event) => {
         if (event.key !== "Tab" || (!isOpen && !aiOpen)) return;
         const focusable = Array.from(
@@ -784,8 +786,8 @@ export function CommandBar({ onExecute }: Props) {
           }}
           className="h-8 min-w-0 flex-1 bg-transparent px-0 text-sm text-terminal-text outline-none placeholder:text-[#6E7681] ot-type-data"
           style={{ caretColor: "#FF6B00", fontFamily: '"Fira Code", var(--ot-font-data)' }}
-          placeholder="Type ticker, command, or search... (Ctrl+G)"
-          aria-label="Command bar"
+          placeholder={t("Type ticker, command, or search... (Ctrl+G)")}
+          aria-label={t("Command bar")}
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={isOpen}
@@ -800,21 +802,21 @@ export function CommandBar({ onExecute }: Props) {
           onClick={() => void submitCommand()}
           className="inline-flex h-8 items-center rounded-sm border border-emerald-500/40 bg-emerald-500/15 px-3 ot-type-label text-emerald-400 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500/40"
         >
-          GO
+          {t("GO")}
         </button>
       </div>
 
       {focused && (previewLoading || preview) && value.trim() ? (
         <div className="pointer-events-none absolute right-3 top-[calc(100%+4px)] z-[55] w-[280px] overflow-hidden rounded-sm border border-terminal-border bg-[#0F141B]/98 shadow-2xl">
           <div className="flex items-center justify-between border-b border-terminal-border px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
-            <span>Security Preview</span>
+            <span>{t("Security Preview")}</span>
             {preview ? <span>{preview.marketLabel}</span> : null}
           </div>
           <div className="space-y-3 p-3">
             {previewLoading && !preview ? (
               <div className="flex items-center gap-2 text-xs text-terminal-muted">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-terminal-accent" />
-                Loading preview...
+                {t("Loading preview...")}
               </div>
             ) : preview ? (
               <>
@@ -834,17 +836,17 @@ export function CommandBar({ onExecute }: Props) {
                   points={preview.sparkline}
                   width={254}
                   height={42}
-                  ariaLabel={`${preview.symbol} preview sparkline`}
-                  emptyLabel="No sparkline data"
+                  ariaLabel={t("{symbol} preview sparkline", { symbol: preview.symbol })}
+                  emptyLabel={t("No sparkline data")}
                   className="ot-sparkline"
                 />
                 <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
                   <span>{preview.assetClassLabel}</span>
-                  <span>5D Trend</span>
+                  <span>{t("5D Trend")}</span>
                 </div>
               </>
             ) : (
-              <div className="text-xs text-terminal-muted">No preview available for the current query.</div>
+              <div className="text-xs text-terminal-muted">{t("No preview available for the current query.")}</div>
             )}
           </div>
         </div>
@@ -856,16 +858,16 @@ export function CommandBar({ onExecute }: Props) {
           <div className="flex items-center justify-between border-b border-terminal-border bg-terminal-accent/10 px-3 py-2">
             <div className="flex items-center gap-2 text-xs font-bold text-terminal-accent">
               <Sparkles size={14} />
-              AI RESEARCH COPILOT
+              {t("AI RESEARCH COPILOT")}
             </div>
-            <button onClick={() => setAiOpen(false)} className="text-terminal-muted hover:text-terminal-text" aria-label="Close AI response">
+            <button onClick={() => setAiOpen(false)} className="text-terminal-muted hover:text-terminal-text" aria-label={t("Close AI response")}>
               <X size={14} />
             </button>
           </div>
 
           <div className="max-h-[400px] overflow-auto p-4">
             {thinking ? (
-              <AiThinking variant="block" activity="thinking" label="Working out what you asked…" />
+              <AiThinking variant="block" activity="thinking" label={t("Working out what you asked…")} />
             ) : aiResult ? (
               <div className="space-y-4">
                 <div className="text-sm leading-relaxed text-terminal-text">
@@ -877,9 +879,9 @@ export function CommandBar({ onExecute }: Props) {
                     <table className="w-full text-left text-xs font-mono">
                       <thead className="bg-terminal-bg-accent text-terminal-muted">
                         <tr>
-                          <th className="px-2 py-1">TICKER</th>
-                          <th className="px-2 py-1 text-right">PRICE</th>
-                          <th className="px-2 py-1 text-right">CHG%</th>
+                          <th className="px-2 py-1">{t("TICKER")}</th>
+                          <th className="px-2 py-1 text-right">{t("PRICE")}</th>
+                          <th className="px-2 py-1 text-right">{t("CHG%")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-terminal-border/50">
@@ -907,12 +909,12 @@ export function CommandBar({ onExecute }: Props) {
                     <table className="w-full text-left text-[11px] font-mono leading-tight">
                       <thead className="bg-terminal-bg-accent text-terminal-muted border-b border-terminal-border">
                         <tr>
-                          <th className="px-2 py-1 uppercase tracking-wider">Symbol</th>
-                          <th className="px-2 py-1 uppercase tracking-wider">Sector</th>
-                          <th className="px-2 py-1 text-right uppercase tracking-wider">Mkt Cap</th>
-                          <th className="px-2 py-1 text-right uppercase tracking-wider">P/E</th>
-                          <th className="px-2 py-1 text-right uppercase tracking-wider">ROE</th>
-                          <th className="px-2 py-1 text-right uppercase tracking-wider">1Y %</th>
+                          <th className="px-2 py-1 uppercase tracking-wider">{t("Symbol")}</th>
+                          <th className="px-2 py-1 uppercase tracking-wider">{t("Sector")}</th>
+                          <th className="px-2 py-1 text-right uppercase tracking-wider">{t("Mkt Cap")}</th>
+                          <th className="px-2 py-1 text-right uppercase tracking-wider">{t("P/E")}</th>
+                          <th className="px-2 py-1 text-right uppercase tracking-wider">{t("ROE")}</th>
+                          <th className="px-2 py-1 text-right uppercase tracking-wider">{t("1Y %")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-terminal-border/20">
@@ -954,14 +956,14 @@ export function CommandBar({ onExecute }: Props) {
 
                 {aiResult.type === 'screener_results' && (!Array.isArray(aiResult.data) || aiResult.data.length === 0) && (
                   <div className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs text-terminal-muted">
-                    No matching stocks. Try simpler criteria, e.g. "tech stocks with PE under 25".
+                    {t('No matching stocks. Try simpler criteria, e.g. "tech stocks with PE under 25".')}
                   </div>
                 )}
 
                 {aiResult.type === 'chart_command' && (
                   <div className="flex items-center gap-2 rounded border border-terminal-pos/30 bg-terminal-pos/10 p-2 text-xs text-terminal-pos">
                     <ArrowRight size={14} />
-                    Navigated to requested chart.
+                    {t("Navigated to requested chart.")}
                   </div>
                 )}
               </div>
@@ -971,13 +973,13 @@ export function CommandBar({ onExecute }: Props) {
       )}
 
       {isOpen && (suggestions.length > 0 || searchingTickers) ? (
-        <div id="command-bar-suggestions" role="listbox" aria-label="Command suggestions" className="absolute left-3 right-3 top-[calc(100%-2px)] z-50 mt-1 overflow-hidden rounded-sm border border-terminal-border bg-[#0F141B] shadow-2xl">
+        <div id="command-bar-suggestions" role="listbox" aria-label={t("Command suggestions")} className="absolute left-3 right-3 top-[calc(100%-2px)] z-50 mt-1 overflow-hidden rounded-sm border border-terminal-border bg-[#0F141B] shadow-2xl">
           <div className="flex items-center justify-between border-b border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-terminal-muted">
             <div className="inline-flex items-center gap-2">
               {reverseSearchOpen ? <History className="h-3.5 w-3.5" /> : <CommandIcon className="h-3.5 w-3.5" />}
-              <span>{reverseSearchOpen ? "Reverse History Search (Ctrl+R)" : "Suggestions"}</span>
+              <span>{reverseSearchOpen ? t("Reverse History Search (Ctrl+R)") : t("Suggestions")}</span>
             </div>
-            <span>{searchingTickers ? "Searching..." : "Enter to GO"}</span>
+            <span>{searchingTickers ? t("Searching...") : t("Enter to GO")}</span>
           </div>
           <div className="max-h-72 overflow-auto py-1">
             {suggestions.map((item, idx) => (
@@ -1006,11 +1008,11 @@ export function CommandBar({ onExecute }: Props) {
                         : "border-sky-500/30 text-sky-400"
                   }`}
                 >
-                  {item.kind === "function" ? "FN" : item.kind === "hint" ? "FUNC" : item.kind === "disambiguation" ? "ASSET" : item.kind === "recent" ? "HIST" : "SYM"}
+                  {t(item.kind === "function" ? "FN" : item.kind === "hint" ? "FUNC" : item.kind === "disambiguation" ? "ASSET" : item.kind === "recent" ? "HIST" : "SYM")}
                 </span>
                 <span className="min-w-0">
                 <span className="block truncate ot-type-data text-xs text-terminal-text">{item.title}</span>
-                  <span className="block truncate text-[11px] text-terminal-muted">{item.subtitle}</span>
+                  <span className="block truncate text-[11px] text-terminal-muted">{t(item.subtitle)}</span>
                 </span>
                 {"price" in item && item.price != null ? (
                   <span className="ot-type-data text-xs text-terminal-muted">{item.price.toFixed(2)}</span>

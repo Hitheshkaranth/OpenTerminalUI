@@ -1,3 +1,4 @@
+import { useT } from "../../i18n";
 import type { ScannerResult } from "../../types";
 
 type Props = {
@@ -14,6 +15,7 @@ function levelAsNumber(levels: Record<string, unknown>, keys: string[]): number 
 }
 
 export function BreakoutRecommendationCard({ row, onCreateAlert }: Props) {
+  const t = useT();
   const triggerLevel = levelAsNumber(row.levels, ["trigger_level", "breakout_level", "entry", "close"]);
   const invalidationLevel = levelAsNumber(row.levels, ["invalidation_level", "stop_level", "support"]);
   const targetLevel = levelAsNumber(row.levels, ["target_level", "take_profit", "resistance", "tp1"]);
@@ -29,20 +31,20 @@ export function BreakoutRecommendationCard({ row, onCreateAlert }: Props) {
           <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{row.setup_type.replace(/_/g, " ")}</div>
         </div>
         <div className="rounded border border-terminal-accent/40 px-2 py-0.5 text-xs text-terminal-accent">
-          Score {Number(row.score || 0).toFixed(2)}
+          {t("Score")} {Number(row.score || 0).toFixed(2)}
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 text-xs">
         <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-          <div className="text-terminal-muted">Trigger</div>
+          <div className="text-terminal-muted">{t("Trigger")}</div>
           <div className="text-terminal-text">{triggerLevel != null ? triggerLevel.toFixed(2) : "-"}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-          <div className="text-terminal-muted">Invalidation</div>
+          <div className="text-terminal-muted">{t("Invalidation")}</div>
           <div className="text-terminal-text">{invalidationLevel != null ? invalidationLevel.toFixed(2) : "-"}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-          <div className="text-terminal-muted">Target</div>
+          <div className="text-terminal-muted">{t("Target")}</div>
           <div className="text-terminal-text">{targetLevel != null ? targetLevel.toFixed(2) : "-"}</div>
         </div>
       </div>
@@ -53,7 +55,7 @@ export function BreakoutRecommendationCard({ row, onCreateAlert }: Props) {
         className="rounded border border-terminal-accent px-2 py-1 text-xs text-terminal-accent hover:bg-terminal-accent/10"
         onClick={() => onCreateAlert(row)}
       >
-        Create Breakout Alert
+        {t("Create Breakout Alert")}
       </button>
     </article>
   );

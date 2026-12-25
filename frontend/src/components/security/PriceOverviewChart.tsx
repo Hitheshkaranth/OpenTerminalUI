@@ -14,6 +14,8 @@ import { useStockHistory } from "../../hooks/useStocks";
 import { terminalChartTheme } from "../../shared/chart/chartTheme";
 import { terminalColors } from "../../theme/terminal";
 import type { ChartPoint } from "../../types";
+import { useT } from "../../i18n";
+import { formatDate as i18nFormatDate, chartLocalization } from "../../i18n/format";
 
 const RANGES = [
   { id: "1M", range: "1mo", interval: "1d" },
@@ -26,7 +28,7 @@ type RangeId = (typeof RANGES)[number]["id"];
 
 const fmtPrice = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtDate = (t: number, withYear: boolean) =>
-  new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) });
+  i18nFormatDate(new Date(t * 1000), { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) }, "en-US");
 
 function toSeconds(t: number): number {
   return t > 1e12 ? Math.floor(t / 1000) : Math.floor(t);
@@ -36,6 +38,7 @@ type Props = { symbol: string; height?: number; market?: string };
 
 /** Security Hub overview price chart: range tabs, period change, hover readout, volume. */
 export function PriceOverviewChart({ symbol, height = 230, market }: Props) {
+  const t = useT();
   const [rangeId, setRangeId] = useState<RangeId>("6M");
   const spec = RANGES.find((r) => r.id === rangeId) ?? RANGES[2];
   const history = useStockHistory(symbol, spec.range, spec.interval, false, market);
@@ -69,6 +72,7 @@ export function PriceOverviewChart({ symbol, height = 230, market }: Props) {
     if (!hostRef.current) return;
     const chart = createChart(hostRef.current, {
       ...terminalChartTheme,
+      ...chartLocalization(),
       autoSize: true,
       grid: { vertLines: { visible: false }, horzLines: { color: terminalColors.border, style: LineStyle.Dotted } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.22 } },
@@ -163,11 +167,11 @@ export function PriceOverviewChart({ symbol, height = 230, market }: Props) {
               <span className="text-terminal-muted">{"—"}</span>
             )}
             <span className="ml-2 text-terminal-muted">
-              {hover ? fmtDate(hover.t, true) : `over ${rangeId}`}
+              {hover ? fmtDate(hover.t, true) : t("over {range}", { range: rangeId })}
             </span>
           </div>
         </div>
-        <div className="flex gap-0.5 rounded-sm border border-terminal-border bg-terminal-bg p-0.5" role="group" aria-label="Chart range">
+        <div className="flex gap-0.5 rounded-sm border border-terminal-border bg-terminal-bg p-0.5" role="group" aria-label={t("Chart range")}>
           {RANGES.map((r) => (
             <button
               key={r.id}
@@ -186,14 +190,14 @@ export function PriceOverviewChart({ symbol, height = 230, market }: Props) {
       <div className="relative" style={{ height }}>
         <div ref={hostRef} className="absolute inset-0" />
         {history.isLoading ? (
-          <div className="absolute inset-0 animate-pulse rounded-sm bg-terminal-bg/60 motion-reduce:animate-none" aria-label="Loading chart" />
+          <div className="absolute inset-0 animate-pulse rounded-sm bg-terminal-bg/60 motion-reduce:animate-none" aria-label={t("Loading chart")} />
         ) : !points.length ? (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-terminal-muted">No price history for {symbol}.</div>
+          <div className="absolute inset-0 flex items-center justify-center text-xs text-terminal-muted">{t("No price history for {symbol}.", { symbol })}</div>
         ) : null}
       </div>
       {changePct != null && !hover ? (
         <div className="sr-only">
-          {symbol} {up ? "up" : "down"} {Math.abs(changePct).toFixed(2)} percent over {rangeId}
+          {t(up ? "{symbol} up {pct} percent over {range}" : "{symbol} down {pct} percent over {range}", { symbol, pct: Math.abs(changePct).toFixed(2), range: rangeId })}
         </div>
       ) : null}
     </div>

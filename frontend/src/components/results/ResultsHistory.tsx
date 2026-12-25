@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { useT } from "../../i18n";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { fetchResultsHistory } from "../../api/resultsTracker";
 import type { ResultsQuarter } from "../../api/resultsTracker";
@@ -46,10 +47,11 @@ function VolumeChart({
   data: ChartRow[];
   currency: string | null;
 }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-bg p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium text-terminal-text">Revenue vs Net income</span>
+        <span className="text-xs font-medium text-terminal-text">{t("Revenue vs Net income")}</span>
         {currency ? <span className="text-[10px] text-terminal-muted">{currency}</span> : null}
       </div>
       <ResponsiveContainer width="100%" height={220}>
@@ -59,8 +61,8 @@ function VolumeChart({
           <YAxis stroke="#8B949E" fontSize={10} tick={{ fill: "#8B949E" }} />
           <Tooltip contentStyle={tooltipStyle()} />
           <Legend />
-          <Bar dataKey="revenue" name="Revenue" fill="#FF6B00" />
-          <Bar dataKey="net_income" name="Net income" fill="#3ba776" />
+          <Bar dataKey="revenue" name={t("Revenue")} fill="#FF6B00" />
+          <Bar dataKey="net_income" name={t("Net income")} fill="#3ba776" />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -68,10 +70,11 @@ function VolumeChart({
 }
 
 function MarginChart({ data }: { data: ChartRow[] }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-bg p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium text-terminal-text">Margins</span>
+        <span className="text-xs font-medium text-terminal-text">{t("Margins")}</span>
         <span className="text-[10px] text-terminal-muted">%</span>
       </div>
       <ResponsiveContainer width="100%" height={220}>
@@ -81,8 +84,8 @@ function MarginChart({ data }: { data: ChartRow[] }) {
           <YAxis stroke="#8B949E" fontSize={10} tick={{ fill: "#8B949E" }} />
           <Tooltip contentStyle={tooltipStyle()} />
           <Legend />
-          <Line type="monotone" dataKey="ebitda_margin" name="EBITDA margin" stroke="#FF6B00" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="net_margin" name="Net margin" stroke="#3ba776" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="ebitda_margin" name={t("EBITDA margin")} stroke="#FF6B00" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="net_margin" name={t("Net margin")} stroke="#3ba776" strokeWidth={2} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -90,19 +93,20 @@ function MarginChart({ data }: { data: ChartRow[] }) {
 }
 
 function YoYTable({ quarters }: { quarters: ResultsQuarter[] }) {
+  const t = useT();
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-terminal-border text-[10px] uppercase text-terminal-muted">
-            <th className="px-3 py-1.5 text-left font-medium">Period</th>
-            <th className="px-3 py-1.5 text-right font-medium">Revenue</th>
-            <th className="px-3 py-1.5 text-right font-medium">Net income</th>
-            <th className="px-3 py-1.5 text-right font-medium">EBITDA %</th>
-            <th className="px-3 py-1.5 text-right font-medium">Net %</th>
-            <th className="px-3 py-1.5 text-right font-medium">Rev YoY</th>
-            <th className="px-3 py-1.5 text-right font-medium">Profit YoY</th>
-            <th className="px-3 py-1.5 text-right font-medium">EPS</th>
+            <th className="px-3 py-1.5 text-left font-medium">{t("Period")}</th>
+            <th className="px-3 py-1.5 text-right font-medium">{t("Revenue")}</th>
+            <th className="px-3 py-1.5 text-right font-medium">{t("Net income")}</th>
+            <th className="px-3 py-1.5 text-right font-medium">{t("EBITDA %")}</th>
+            <th className="px-3 py-1.5 text-right font-medium">{t("Net %")}</th>
+            <th className="px-3 py-1.5 text-right font-medium">{t("Rev YoY")}</th>
+            <th className="px-3 py-1.5 text-right font-medium">{t("Profit YoY")}</th>
+            <th className="px-3 py-1.5 text-right font-medium">{t("EPS")}</th>
           </tr>
         </thead>
         <tbody>
@@ -125,6 +129,7 @@ function YoYTable({ quarters }: { quarters: ResultsQuarter[] }) {
 }
 
 export function ResultsHistory({ symbol }: Props) {
+  const t = useT();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["results-history", symbol, 8],
     queryFn: () => fetchResultsHistory(symbol, 8),
@@ -144,7 +149,7 @@ export function ResultsHistory({ symbol }: Props) {
 
   return (
     <TerminalPanel
-      title={`${symbol} — Quarterly results`}
+      title={`${symbol} — ${t("Quarterly results")}`}
       actions={
         <span
           className={`inline-flex items-center rounded-sm border px-2 py-0.5 font-sans text-[11px] ${
@@ -157,7 +162,7 @@ export function ResultsHistory({ symbol }: Props) {
                   : "border-terminal-accent text-terminal-accent bg-terminal-accent/10"
           }`}
         >
-          {scorecard ? scorecardLabel(scorecard.label) : "—"}
+          {scorecard ? t(scorecardLabel(scorecard.label)) : "—"}
         </span>
       }
       className="w-full"
@@ -173,11 +178,11 @@ export function ResultsHistory({ symbol }: Props) {
 
         {isLoading ? (
           <div className="flex h-28 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg text-xs text-terminal-muted">
-            Loading quarterly history…
+            {t("Loading quarterly history…")}
           </div>
         ) : isError || quarters.length === 0 ? (
           <div className="flex h-28 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg text-xs text-terminal-muted">
-            No quarterly history available.
+            {t("No quarterly history available.")}
           </div>
         ) : (
           <>

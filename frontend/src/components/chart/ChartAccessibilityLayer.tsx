@@ -1,3 +1,5 @@
+import { useT } from "../../i18n";
+
 type AccessibleChartRow = {
   time: number;
   open: number;
@@ -13,21 +15,22 @@ type Props = {
 };
 
 export function ChartAccessibilityLayer({ summary, rows, formatTime }: Props) {
+  const t = useT();
   return (
     <>
       <div className="sr-only" aria-live="polite">
         {summary}
       </div>
       <details className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:left-2 focus-within:top-14 focus-within:z-[80] focus-within:max-h-72 focus-within:w-[min(34rem,calc(100%-1rem))] focus-within:overflow-auto focus-within:rounded focus-within:border focus-within:border-terminal-border focus-within:bg-terminal-panel focus-within:p-2 focus-within:text-xs">
-        <summary className="cursor-pointer text-terminal-accent">Chart data table</summary>
+        <summary className="cursor-pointer text-terminal-accent">{t("Chart data table")}</summary>
         <table className="mt-2 min-w-full text-left">
           <thead className="text-terminal-muted">
             <tr>
-              <th className="px-1 py-1">Time</th>
-              <th className="px-1 py-1 text-right">Open</th>
-              <th className="px-1 py-1 text-right">High</th>
-              <th className="px-1 py-1 text-right">Low</th>
-              <th className="px-1 py-1 text-right">Close</th>
+              <th className="px-1 py-1">{t("Time")}</th>
+              <th className="px-1 py-1 text-right">{t("Open@@ohlc")}</th>
+              <th className="px-1 py-1 text-right">{t("High@@ohlc")}</th>
+              <th className="px-1 py-1 text-right">{t("Low@@ohlc")}</th>
+              <th className="px-1 py-1 text-right">{t("Close@@ohlc")}</th>
             </tr>
           </thead>
           <tbody>

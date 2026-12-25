@@ -29,6 +29,7 @@ import type {
   CorrelationMatrixResponse,
   CorrelationRollingResponse,
 } from "../types";
+import { useT } from "../i18n";
 
 type DashboardTab = "matrix" | "rolling" | "clusters";
 type MatrixPeriod = "1M" | "3M" | "6M" | "1Y" | "3Y";
@@ -62,6 +63,7 @@ function clusterBadgeColor(index: number): string {
 }
 
 export function CorrelationDashboardPage() {
+  const t = useT();
   const [tab, setTab] = useState<DashboardTab>("matrix");
   const [symbols, setSymbols] = useState<string[]>(DEFAULT_SYMBOLS);
   const [query, setQuery] = useState("");
@@ -140,7 +142,7 @@ export function CorrelationDashboardPage() {
       .catch((err: unknown) => {
         if (cancelled) return;
         setMatrix(null);
-        setError(err instanceof Error ? err.message : "Failed to load correlation matrix");
+        setError(err instanceof Error ? err.message : t("Failed to load correlation matrix"));
       })
       .finally(() => {
         if (!cancelled) setMatrixLoading(false);
@@ -169,7 +171,7 @@ export function CorrelationDashboardPage() {
       .catch((err: unknown) => {
         if (cancelled) return;
         setRolling(null);
-        setError(err instanceof Error ? err.message : "Failed to load rolling correlation");
+        setError(err instanceof Error ? err.message : t("Failed to load rolling correlation"));
       })
       .finally(() => {
         if (!cancelled) setRollingLoading(false);
@@ -191,7 +193,7 @@ export function CorrelationDashboardPage() {
       .catch((err: unknown) => {
         if (cancelled) return;
         setClusters(null);
-        setError(err instanceof Error ? err.message : "Failed to load correlation clusters");
+        setError(err instanceof Error ? err.message : t("Failed to load correlation clusters"));
       })
       .finally(() => {
         if (!cancelled) setClustersLoading(false);
@@ -248,9 +250,9 @@ export function CorrelationDashboardPage() {
   return (
     <div className="space-y-4 p-4 font-mono">
       <TerminalPanel
-        title="Correlation Dashboard"
-        subtitle="Cross-asset co-movement, rolling stability, and cluster structure"
-        actions={<div className="text-[10px] uppercase text-terminal-muted">{symbols.length}/20 symbols</div>}
+        title={t("Correlation Dashboard")}
+        subtitle={t("Cross-asset co-movement, rolling stability, and cluster structure")}
+        actions={<div className="text-[10px] uppercase text-terminal-muted">{t("{count}/20 symbols", { count: symbols.length })}</div>}
       >
         <div className="space-y-3">
           <div className="relative">
@@ -265,7 +267,7 @@ export function CorrelationDashboardPage() {
                     type="button"
                     className="text-terminal-muted transition-colors hover:text-terminal-neg"
                     onClick={() => setSymbols((current) => current.filter((item) => item !== symbol))}
-                    aria-label={`Remove ${symbol}`}
+                    aria-label={t("Remove {symbol}", { symbol })}
                   >
                     X
                   </button>
@@ -275,7 +277,7 @@ export function CorrelationDashboardPage() {
                 <TerminalInput
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder={symbols.length >= 20 ? "Max 20 symbols reached" : "Add symbol..."}
+                  placeholder={symbols.length >= 20 ? t("Max 20 symbols reached") : t("Add symbol...")}
                   disabled={symbols.length >= 20}
                   className="border-0 bg-transparent px-0 py-1 focus:border-0"
                   data-testid="correlation-symbol-input"
@@ -300,12 +302,12 @@ export function CorrelationDashboardPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <TerminalButton size="sm" onClick={() => addSymbolGroup(NIFTY_TOP_10)}>Nifty 50 Top 10</TerminalButton>
+            <TerminalButton size="sm" onClick={() => addSymbolGroup(NIFTY_TOP_10)}>{t("Nifty 50 Top 10")}</TerminalButton>
             <TerminalButton size="sm" onClick={() => addSymbolGroup(portfolioSymbols)} disabled={loadingPortfolio || portfolioSymbols.length === 0}>
-              My Portfolio
+              {t("My Portfolio")}
             </TerminalButton>
-            <TerminalButton size="sm" onClick={() => addSymbolGroup(BANK_STOCKS)}>Bank Stocks</TerminalButton>
-            <TerminalButton size="sm" onClick={() => addSymbolGroup(IT_STOCKS)}>IT Stocks</TerminalButton>
+            <TerminalButton size="sm" onClick={() => addSymbolGroup(BANK_STOCKS)}>{t("Bank Stocks")}</TerminalButton>
+            <TerminalButton size="sm" onClick={() => addSymbolGroup(IT_STOCKS)}>{t("IT Stocks")}</TerminalButton>
           </div>
         </div>
       </TerminalPanel>
@@ -322,7 +324,7 @@ export function CorrelationDashboardPage() {
             variant={tab === tabKey ? "accent" : "default"}
             onClick={() => setTab(tabKey)}
           >
-            {label}
+            {t(label)}
           </TerminalButton>
         ))}
       </div>
@@ -331,8 +333,8 @@ export function CorrelationDashboardPage() {
 
       {tab === "matrix" ? (
         <TerminalPanel
-          title="Correlation Matrix"
-          subtitle={matrix ? `${matrix.period_start} to ${matrix.period_end}` : "Daily Pearson correlation"}
+          title={t("Correlation Matrix")}
+          subtitle={matrix ? t("{start} to {end}", { start: matrix.period_start, end: matrix.period_end }) : t("Daily Pearson correlation")}
           actions={
             <div className="flex gap-2">
               {PERIOD_OPTIONS.map((period) => (
@@ -351,7 +353,7 @@ export function CorrelationDashboardPage() {
         >
           <div className="h-[640px] p-3" data-testid="correlation-matrix-heatmap">
             {matrixLoading ? (
-              <div className="flex h-full items-center justify-center text-xs text-terminal-muted">Loading matrix...</div>
+              <div className="flex h-full items-center justify-center text-xs text-terminal-muted">{t("Loading matrix...")}</div>
             ) : matrix && matrix.symbols.length >= 2 ? (
               <ResponsiveHeatMap
                 data={heatmapData as any}
@@ -395,7 +397,7 @@ export function CorrelationDashboardPage() {
                 }}
               />
             ) : (
-              <div className="flex h-full items-center justify-center text-xs text-terminal-muted">Add at least two symbols to render the matrix.</div>
+              <div className="flex h-full items-center justify-center text-xs text-terminal-muted">{t("Add at least two symbols to render the matrix.")}</div>
             )}
           </div>
         </TerminalPanel>
@@ -404,8 +406,8 @@ export function CorrelationDashboardPage() {
       {tab === "rolling" ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
           <TerminalPanel
-            title="Rolling Correlation"
-            subtitle={`${selectedPair[0]} vs ${selectedPair[1]}`}
+            title={t("Rolling Correlation")}
+            subtitle={t("{left} vs {right}", { left: selectedPair[0], right: selectedPair[1] })}
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <TerminalInput
@@ -453,7 +455,7 @@ export function CorrelationDashboardPage() {
           >
             <div className="h-[520px] p-3" data-testid="correlation-rolling-chart">
               {rollingLoading ? (
-                <div className="flex h-full items-center justify-center text-xs text-terminal-muted">Loading rolling series...</div>
+                <div className="flex h-full items-center justify-center text-xs text-terminal-muted">{t("Loading rolling series...")}</div>
               ) : rolling ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={rolling.series}>
@@ -475,18 +477,18 @@ export function CorrelationDashboardPage() {
                     <YAxis domain={[-1, 1]} stroke="#93a0b8" tick={{ fill: "#93a0b8", fontSize: 10 }} />
                     <Tooltip
                       contentStyle={{ backgroundColor: "#0d1117", border: "1px solid #273142", fontSize: "10px" }}
-                      formatter={(value: number | string | undefined) => [Number(value ?? 0).toFixed(2), "Correlation"]}
+                      formatter={(value: number | string | undefined) => [Number(value ?? 0).toFixed(2), t("Correlation")]}
                     />
-                    <Line type="monotone" dataKey="correlation" stroke="#5B8FF9" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="correlation" name={t("correlation")} stroke="#5B8FF9" strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-full items-center justify-center text-xs text-terminal-muted">Select two symbols to load rolling correlation.</div>
+                <div className="flex h-full items-center justify-center text-xs text-terminal-muted">{t("Select two symbols to load rolling correlation.")}</div>
               )}
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Stats" subtitle="Current rolling profile">
+          <TerminalPanel title={t("Stats")} subtitle={t("Current rolling profile")}>
             <div className="grid grid-cols-2 gap-3">
               {([
                 ["Current", rolling?.current],
@@ -495,7 +497,7 @@ export function CorrelationDashboardPage() {
                 ["Max", rolling?.max],
               ] as Array<[string, number | undefined]>).map(([label, value]) => (
                 <div key={label} className="rounded border border-terminal-border bg-terminal-bg p-3">
-                  <div className="text-[10px] uppercase text-terminal-muted">{label}</div>
+                  <div className="text-[10px] uppercase text-terminal-muted">{t(label)}</div>
                   <div className="mt-1 text-lg font-semibold text-terminal-text">{value == null ? "-" : formatPct(value)}</div>
                 </div>
               ))}
@@ -504,10 +506,10 @@ export function CorrelationDashboardPage() {
               {(rolling?.regimes ?? []).map((regime) => (
                 <div key={`${regime.start}-${regime.end}`} className="rounded border border-terminal-border/60 bg-terminal-bg px-3 py-2 text-[11px]">
                   <div className="flex items-center justify-between text-terminal-text">
-                    <span className="uppercase">{regime.label}</span>
+                    <span className="uppercase">{t(regime.label)}</span>
                     <span>{regime.avg_correlation.toFixed(2)}</span>
                   </div>
-                  <div className="mt-1 text-[10px] text-terminal-muted">{regime.start} to {regime.end}</div>
+                  <div className="mt-1 text-[10px] text-terminal-muted">{t("{start} to {end}", { start: regime.start, end: regime.end })}</div>
                 </div>
               ))}
             </div>
@@ -518,11 +520,11 @@ export function CorrelationDashboardPage() {
       {tab === "clusters" ? (
         <div className="space-y-4">
           <TerminalPanel
-            title="Hierarchical Clusters"
-            subtitle="Average-linkage groups from 1 - correlation distance"
+            title={t("Hierarchical Clusters")}
+            subtitle={t("Average-linkage groups from 1 - correlation distance")}
             actions={
               <div className="flex items-center gap-3 text-[11px] text-terminal-muted">
-                <span>Clusters: {clusterCount}</span>
+                <span>{t("Clusters: {count}", { count: clusterCount })}</span>
                 <input
                   type="range"
                   min={2}
@@ -534,7 +536,7 @@ export function CorrelationDashboardPage() {
             }
           >
             {clustersLoading ? (
-              <div className="text-xs text-terminal-muted">Loading clusters...</div>
+              <div className="text-xs text-terminal-muted">{t("Loading clusters...")}</div>
             ) : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" data-testid="correlation-cluster-cards">
                 {clusterCards.map((cluster, index) => (
@@ -544,7 +546,7 @@ export function CorrelationDashboardPage() {
                         className="rounded px-2 py-1 text-[10px] font-semibold uppercase text-black"
                         style={{ backgroundColor: clusterBadgeColor(index) }}
                       >
-                        Cluster {cluster.cluster_id}
+                        {t("Cluster {id}", { id: cluster.cluster_id })}
                       </span>
                       <span className="text-[10px] text-terminal-muted">{cluster.avg_intra_correlation.toFixed(2)}</span>
                     </div>
@@ -562,7 +564,7 @@ export function CorrelationDashboardPage() {
           </TerminalPanel>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <TerminalPanel title="Decorrelated Pairs" subtitle="Lowest observed pair correlations">
+            <TerminalPanel title={t("Decorrelated Pairs")} subtitle={t("Lowest observed pair correlations")}>
               <div className="space-y-2">
                 {decorrelatedPairs.map((pair) => (
                   <div key={pair.pair} className="flex items-center justify-between rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-xs">
@@ -573,7 +575,7 @@ export function CorrelationDashboardPage() {
               </div>
             </TerminalPanel>
 
-            <TerminalPanel title="Dendrogram Snapshot" subtitle="Recursive merge tree summary">
+            <TerminalPanel title={t("Dendrogram Snapshot")} subtitle={t("Recursive merge tree summary")}>
               <pre className="max-h-[320px] overflow-auto rounded border border-terminal-border bg-terminal-bg p-3 text-[10px] text-terminal-muted">
                 {JSON.stringify(clusters?.dendrogram ?? {}, null, 2)}
               </pre>

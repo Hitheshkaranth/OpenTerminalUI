@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useSettingsStore } from "../../store/settingsStore";
+import { useT } from "../../i18n";
 import { SymbolContextMenu, type SymbolContextMenuAction } from "../common/SymbolContextMenu";
 
 export type TerminalTableAlign = "left" | "right" | "center";
@@ -102,7 +103,7 @@ export function TerminalTable<T>({
   onRowOpen,
   className = "",
   tableClassName = "",
-  emptyText = "No rows",
+  emptyText,
   density,
   stickyHeader = true,
   keyboardNavigation = true,
@@ -111,6 +112,7 @@ export function TerminalTable<T>({
   getRowAriaLabel,
   initialSort,
 }: Props<T>) {
+  const t = useT();
   const [internalSelectedIndex, setInternalSelectedIndex] = useState<number>(selectedIndex ?? 0);
   const [sort, setSort] = useState<TerminalTableSortState | undefined>(initialSort);
   const [contextMenu, setContextMenu] = useState<TableContextMenuState<T>>(null);
@@ -213,7 +215,7 @@ export function TerminalTable<T>({
           : undefined
       }
       role="region"
-      aria-label="Data table"
+      aria-label={t("Data table")}
     >
       <table className={`min-w-full border-collapse ${tableClassName}`.trim()}>
         <thead className={`${stickyHeader ? "sticky top-0 z-10" : ""} bg-terminal-panel`}>
@@ -255,7 +257,7 @@ export function TerminalTable<T>({
             })}
             {rowActions ? (
               <th scope="col" className={`${headerPadding} text-right ot-type-table-header text-terminal-muted`}>
-                Actions
+                {t("Actions")}
               </th>
             ) : null}
           </tr>
@@ -264,7 +266,7 @@ export function TerminalTable<T>({
           {rows.length === 0 ? (
             <tr className="border-b border-terminal-border/40">
               <td className="px-2 py-3 text-center text-terminal-muted ot-type-ui text-xs" colSpan={columns.length + (rowActions ? 1 : 0)}>
-                {emptyText}
+                {emptyText ?? t("No rows")}
               </td>
             </tr>
           ) : (

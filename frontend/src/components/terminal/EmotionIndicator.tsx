@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { StockEmotion } from "../../api/client";
 import { terminalColors } from "../../theme/terminal";
 import { AiThinking } from "../ai/AiVisuals";
+import { useT } from "../../i18n";
 
 type Props = {
   ticker: string;
@@ -66,6 +67,7 @@ function arcPath(startIndex: number, endIndex: number, radius: number): string {
 }
 
 function EmotionGauge({ index, label }: { index: number; label: string }) {
+  const t = useT();
   const value = clamp01to100(index);
   const needle = pointAt(value, GAUGE.r - 14);
   const color = indexColor(value);
@@ -79,19 +81,20 @@ function EmotionGauge({ index, label }: { index: number; label: string }) {
         {value.toFixed(0)}
       </text>
       <text x={GAUGE.cx} y={GAUGE.cy - 12} textAnchor="middle" fontSize={11} fill={color} fontWeight={600}>
-        {label.toUpperCase()}
+        {t(label).toUpperCase()}
       </text>
       <text x={12} y={GAUGE.cy + 14} textAnchor="start" fontSize={9} fill={terminalColors.muted}>
-        FEAR
+        {t("FEAR")}
       </text>
       <text x={GAUGE.width - 12} y={GAUGE.cy + 14} textAnchor="end" fontSize={9} fill={terminalColors.muted}>
-        GREED
+        {t("GREED")}
       </text>
     </svg>
   );
 }
 
 export function EmotionIndicator({ ticker, data, isLoading, isError }: Props) {
+  const t = useT();
   const [showArticles, setShowArticles] = useState(false);
 
   const distribution = useMemo(() => {
@@ -102,12 +105,12 @@ export function EmotionIndicator({ ticker, data, isLoading, isError }: Props) {
   if (isLoading) {
     return (
       <section className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="text-sm font-semibold">Emotion Indicator</div>
+        <div className="text-sm font-semibold">{t("Emotion Indicator")}</div>
         <AiThinking
           variant="block"
           activity="reading"
-          label={`Reading ${ticker} news…`}
-          hint="Scoring each headline with the AI model; this can take a minute."
+          label={t("Reading {ticker} news…", { ticker })}
+          hint={t("Scoring each headline with the AI model; this can take a minute.")}
           className="mt-2 rounded bg-terminal-bg"
         />
       </section>
@@ -116,23 +119,23 @@ export function EmotionIndicator({ ticker, data, isLoading, isError }: Props) {
   if (isError || !data) {
     return (
       <section className="rounded border border-terminal-border bg-terminal-panel p-3 text-[11px] text-terminal-muted">
-        Emotion analysis unavailable for {ticker}.
+        {t("Emotion analysis unavailable for {ticker}.", { ticker })}
       </section>
     );
   }
 
   const dominant = emotionMeta(data.dominant_emotion);
   // Name the model that actually answered (it isn't always Gemma); anything else is the keyword fallback.
-  const engineLabel = data.engine === "lmstudio" || data.engine === "openrouter" ? data.model || data.engine : "Lexical fallback";
+  const engineLabel = data.engine === "lmstudio" || data.engine === "openrouter" ? data.model || data.engine : t("Lexical fallback");
   const articles = data.articles ?? [];
 
   return (
     <section className="rounded border border-terminal-border bg-terminal-panel p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-sm font-semibold">Emotion Indicator</div>
+          <div className="text-sm font-semibold">{t("Emotion Indicator")}</div>
           <div className="text-[10px] text-terminal-muted">
-            {ticker} · {data.articles_analyzed} articles · {data.period_days}d
+            {t("{ticker} · {count} articles · {days}d", { ticker, count: data.articles_analyzed ?? "", days: data.period_days ?? "" })}
           </div>
         </div>
         <span
@@ -157,22 +160,22 @@ export function EmotionIndicator({ ticker, data, isLoading, isError }: Props) {
               {dominant.emoji}
             </span>
             <div>
-              <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Dominant emotion</div>
+              <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Dominant emotion")}</div>
               <div className="text-sm font-semibold capitalize" style={{ color: dominant.color }}>
-                {data.dominant_emotion}
+                {t(data.dominant_emotion)}
               </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
             <div className="rounded border border-terminal-border px-2 py-1">
-              <div className="text-terminal-muted">Sentiment</div>
+              <div className="text-terminal-muted">{t("Sentiment")}</div>
               <div className="font-semibold" style={{ color: sentimentColor(data.sentiment_label ?? "neutral") }}>
-                {data.sentiment_label ?? "Neutral"} ({ (data.sentiment_score ?? 0) >= 0 ? "+" : ""}
+                {t(data.sentiment_label ?? "Neutral")} ({ (data.sentiment_score ?? 0) >= 0 ? "+" : ""}
                 {(data.sentiment_score ?? 0).toFixed(2)})
               </div>
               </div>
               <div className="flex items-center gap-2 text-[11px]">
-              <div className="w-16 text-terminal-muted">Confidence:</div>
+              <div className="w-16 text-terminal-muted">{t("Confidence:")}</div>
               <div className="font-semibold">{((data.confidence ?? 0) * 100).toFixed(0)}%</div>
 
             </div>
@@ -182,13 +185,13 @@ export function EmotionIndicator({ ticker, data, isLoading, isError }: Props) {
 
       {distribution.length > 0 && (
         <div className="mt-3 space-y-1">
-          <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Emotion mix</div>
+          <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Emotion mix")}</div>
           {distribution.map((row) => {
             const meta = emotionMeta(row.emotion);
             return (
               <div key={row.emotion} className="flex items-center gap-2 text-[11px]">
                 <span className="w-20 shrink-0 capitalize text-terminal-muted">
-                  {meta.emoji} {row.emotion}
+                  {meta.emoji} {t(row.emotion)}
                 </span>
                 <div className="h-2 flex-1 overflow-hidden rounded bg-terminal-bg">
                   <div style={{ width: `${Math.round(row.share * 100)}%`, background: meta.color, height: "100%" }} />
@@ -212,7 +215,7 @@ export function EmotionIndicator({ ticker, data, isLoading, isError }: Props) {
             className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted"
             onClick={() => setShowArticles((v) => !v)}
           >
-            {showArticles ? "Hide" : "Show"} per-article breakdown ({articles.length})
+            {showArticles ? t("Hide per-article breakdown ({count})", { count: articles.length }) : t("Show per-article breakdown ({count})", { count: articles.length })}
           </button>
           {showArticles && (
             <div className="mt-2 space-y-1">
@@ -234,15 +237,15 @@ export function EmotionIndicator({ ticker, data, isLoading, isError }: Props) {
                           className="rounded px-1 py-0.5 text-[9px] font-bold text-black"
                           style={{ backgroundColor: sentimentColor(article.sentiment_label) }}
                         >
-                          {article.sentiment_label.toUpperCase()} {article.sentiment_score >= 0 ? "+" : ""}
+                          {t(article.sentiment_label).toUpperCase()} {article.sentiment_score >= 0 ? "+" : ""}
                           {article.sentiment_score.toFixed(2)}
                         </span>
                         <span
                           className="capitalize"
                           style={{ color: meta.color }}
-                          title={`intensity ${(article.emotion_intensity * 100).toFixed(0)}%`}
+                          title={t("intensity {pct}%", { pct: (article.emotion_intensity * 100).toFixed(0) })}
                         >
-                          {meta.emoji} {article.emotion}
+                          {meta.emoji} {t(article.emotion)}
                         </span>
                       </div>
                     </div>

@@ -42,6 +42,7 @@ import type { ChartKind, ChartTimeframe, IndicatorConfig } from "../shared/chart
 import { quickAddToFirstPortfolio } from "../shared/portfolioQuickAdd";
 import { useSettingsStore } from "../store/settingsStore";
 import { useStockStore } from "../store/stockStore";
+import { useT } from "../i18n";
 
 type TabId = "overview" | "market-depth" | "financials" | "analysis" | "peers" | "valuation" | "shareholding" | "events" | "earnings";
 
@@ -78,6 +79,7 @@ function normalizeRealtimeMarketCode(value: string): "NSE" | "NASDAQ" {
 }
 
 export function StockDetailPage() {
+  const t = useT();
   const { ticker, interval, range, setInterval, setRange } = useStockStore();
   const { formatDisplayMoney } = useDisplayCurrency();
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
@@ -344,7 +346,7 @@ export function StockDetailPage() {
     [extended],
   );
 
-  if (!ticker) return <div className="p-8 text-center text-terminal-muted">Select a stock to view details.</div>;
+  if (!ticker) return <div className="p-8 text-center text-terminal-muted">{t("Select a stock to view details.")}</div>;
 
   const formatPct = (value: number | null | undefined) => {
     if (value == null || Number.isNaN(value)) return "-";
@@ -441,7 +443,7 @@ export function StockDetailPage() {
             className={`${isFullscreen ? "h-screen w-screen bg-terminal-bg p-2" : "h-[calc(100vh-280px)] min-h-[350px] rounded border border-terminal-border bg-terminal-panel p-1"}`}
           >
             {isChartLoading ? (
-              <div className="flex h-full items-center justify-center text-terminal-muted">Loading chart...</div>
+              <div className="flex h-full items-center justify-center text-terminal-muted">{t("Loading chart...")}</div>
             ) : chartPoints.length ? (
               <ChartEngine
                 symbol={ticker}
@@ -462,16 +464,16 @@ export function StockDetailPage() {
                 showSessionShading={showSessionShading}
                 extendedHours={extendedHoursConfig}
                 onAddToPortfolio={(symbol, priceHint) => {
-                  void quickAddToFirstPortfolio(symbol, priceHint, "Added from Stock Detail chart");
+                  void quickAddToFirstPortfolio(symbol, priceHint, t("Added from Stock Detail chart"));
                 }}
               />
             ) : (
               <div className="flex h-full items-center justify-center text-terminal-muted">
-                {chartError ? "Failed to load chart" : "No chart data"}
+                {chartError ? t("Failed to load chart") : t("No chart data")}
               </div>
             )}
           </div>
-          <TerminalPanel title="Performance Strip" className="rounded-sm">
+          <TerminalPanel title={t("Performance Strip")} className="rounded-sm">
             <div className="grid grid-cols-3 gap-2 text-xs md:grid-cols-6">
               {(["1D", "1W", "1M", "3M", "6M", "1Y"] as const).map((key) => {
                 const value = performanceData?.period_changes_pct?.[key];
@@ -485,18 +487,18 @@ export function StockDetailPage() {
             </div>
             <div className="mt-3 grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
               <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-2">
-                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Day Range</div>
+                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Day Range")}</div>
                 <div className="mt-1 flex items-center justify-between tabular-nums">
                   <span>{formatPrice(performanceData?.day_range?.low)}</span>
-                  <span className="text-terminal-muted">to</span>
+                  <span className="text-terminal-muted">{t("to")}</span>
                   <span>{formatPrice(performanceData?.day_range?.high)}</span>
                 </div>
               </div>
               <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-2">
-                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">52W Range</div>
+                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("52W Range")}</div>
                 <div className="mt-1 flex items-center justify-between tabular-nums">
                   <span>{formatPrice(performanceData?.range_52w?.low)}</span>
-                  <span className="text-terminal-muted">to</span>
+                  <span className="text-terminal-muted">{t("to")}</span>
                   <span>{formatPrice(performanceData?.range_52w?.high)}</span>
                 </div>
               </div>
@@ -505,7 +507,7 @@ export function StockDetailPage() {
         </div>
 
         <div className="space-y-4">
-          <TerminalPanel title="Latest Price" className="rounded-sm">
+          <TerminalPanel title={t("Latest Price")} className="rounded-sm">
             <div className="mt-1 text-xl font-bold text-terminal-accent tabular-nums">
               {displayedLatestPrice !== null ? formatDisplayMoney(displayedLatestPrice) : "-"}
             </div>
@@ -521,26 +523,26 @@ export function StockDetailPage() {
                     : "border-terminal-neg text-terminal-neg"
                 }`}
               >
-                {effectiveChartLiveStatus.toUpperCase()}
+                {t(effectiveChartLiveStatus.toUpperCase())}
               </span>
-              <TerminalBadge variant={isConnected ? "live" : "mock"}>{connectionState.toUpperCase()}</TerminalBadge>
+              <TerminalBadge variant={isConnected ? "live" : "mock"}>{t(connectionState.toUpperCase())}</TerminalBadge>
               <button
                 className={`rounded border px-2 py-0.5 text-[11px] ${showVolume ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
                 onClick={() => setShowVolume((v) => !v)}
               >
-                VOLUME
+                {t("VOLUME")}
               </button>
               <button
                 className={`rounded border px-2 py-0.5 text-[11px] ${showDeliveryOverlay ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
                 onClick={() => setShowDeliveryOverlay((v) => !v)}
               >
-                DELIVERY %
+                {t("DELIVERY %")}
               </button>
               <button
                 className={`rounded border px-2 py-0.5 text-[11px] ${showSessionShading ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
                 onClick={() => setShowSessionShading((v) => !v)}
               >
-                SESSIONS
+                {t("SESSIONS")}
               </button>
               <button
                 className={`rounded border px-2 py-0.5 text-[11px] ${isFullscreen ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"} ${fullscreenSupported ? "" : "cursor-not-allowed opacity-60"}`}
@@ -549,7 +551,7 @@ export function StockDetailPage() {
                 }}
                 disabled={!fullscreenSupported}
               >
-                {isFullscreen ? "EXIT FS" : "FULLSCREEN"}
+                {isFullscreen ? t("EXIT FS") : t("FULLSCREEN")}
               </button>
             </div>
           </TerminalPanel>
@@ -565,14 +567,14 @@ export function StockDetailPage() {
       ))}
 
       <div className="border-b border-terminal-border">
-        <nav className="-mb-px flex space-x-6" aria-label="Tabs">
-          {(["overview", "market-depth", "financials", "analysis", "peers", "valuation", "shareholding", "events", "earnings"] as TabId[]).map((t) => (
+        <nav className="-mb-px flex space-x-6" aria-label={t("Tabs")}>
+          {(["overview", "market-depth", "financials", "analysis", "peers", "valuation", "shareholding", "events", "earnings"] as TabId[]).map((tabId) => (
             <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-colors ${tab === t ? "border-terminal-accent text-terminal-accent" : "border-transparent text-terminal-muted hover:text-terminal-text"}`}
+              key={tabId}
+              onClick={() => setTab(tabId)}
+              className={`whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-colors ${tab === tabId ? "border-terminal-accent text-terminal-accent" : "border-transparent text-terminal-muted hover:text-terminal-text"}`}
             >
-              {t === "market-depth" ? "Market Depth" : t.charAt(0).toUpperCase() + t.slice(1)}
+              {t(tabId === "market-depth" ? "Market Depth" : tabId.charAt(0).toUpperCase() + tabId.slice(1))}
             </button>
           ))}
         </nav>
@@ -588,8 +590,8 @@ export function StockDetailPage() {
               yoyPct={returnsData?.["1y"] ?? null}
             />
             <AiInsightCard
-              title="AI Investment Briefing"
-              description={`${ticker} · AI bull/bear thesis from fundamentals and news`}
+              title={t("AI Investment Briefing")}
+              description={t("{ticker} · AI bull/bear thesis from fundamentals and news", { ticker })}
               fetcher={() => fetchStockBriefing(ticker, selectedMarket)}
             />
             {/* Promoter / FII / DII holdings is an Indian-listing disclosure; on a US stock it only showed a
@@ -611,7 +613,7 @@ export function StockDetailPage() {
         )}
 
         {tab === "market-depth" && (
-          <TerminalPanel title="Market Depth" subtitle="Ladder, cumulative depth, and time & sales. Press B to toggle.">
+          <TerminalPanel title={t("Market Depth")} subtitle={t("Ladder, cumulative depth, and time & sales. Press B to toggle.")}>
             <div className="h-[560px] min-h-[420px]">
               <OrderBookPanel symbol={ticker} market={realtimeMarket} />
             </div>
@@ -621,12 +623,12 @@ export function StockDetailPage() {
         {tab === "financials" && (
           <div className="space-y-6">
             <div className="mb-4 flex space-x-2">
-              <button onClick={() => setFinancialPeriod("annual")} className={`rounded border px-3 py-1 text-sm ${financialPeriod === "annual" ? "border-terminal-accent bg-terminal-accent/20 text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}>Annual</button>
-              <button onClick={() => setFinancialPeriod("quarterly")} className={`rounded border px-3 py-1 text-sm ${financialPeriod === "quarterly" ? "border-terminal-accent bg-terminal-accent/20 text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}>Quarterly</button>
+              <button onClick={() => setFinancialPeriod("annual")} className={`rounded border px-3 py-1 text-sm ${financialPeriod === "annual" ? "border-terminal-accent bg-terminal-accent/20 text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}>{t("Annual")}</button>
+              <button onClick={() => setFinancialPeriod("quarterly")} className={`rounded border px-3 py-1 text-sm ${financialPeriod === "quarterly" ? "border-terminal-accent bg-terminal-accent/20 text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}>{t("Quarterly")}</button>
             </div>
             <QuarterlyReportsSection symbol={ticker} market={selectedMarket} limit={8} />
             {isFinancialsLoading ? (
-              <div className="py-10 text-center text-terminal-muted">Loading financials...</div>
+              <div className="py-10 text-center text-terminal-muted">{t("Loading financials...")}</div>
             ) : financials ? (
               <>
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -634,13 +636,13 @@ export function StockDetailPage() {
                   {financialPeriod === "quarterly" && <QuarterlyResults ticker={ticker} />}
                 </div>
                 <div className="mt-6 space-y-6">
-                  <FinancialsTable title="Income Statement" rows={financials.income_statement} period={financialPeriod} />
-                  <FinancialsTable title="Balance Sheet" rows={financials.balance_sheet} period={financialPeriod} />
-                  <FinancialsTable title="Cash Flow" rows={financials.cashflow} period={financialPeriod} />
+                  <FinancialsTable title={t("Income Statement")} rows={financials.income_statement} period={financialPeriod} />
+                  <FinancialsTable title={t("Balance Sheet")} rows={financials.balance_sheet} period={financialPeriod} />
+                  <FinancialsTable title={t("Cash Flow")} rows={financials.cashflow} period={financialPeriod} />
                 </div>
               </>
             ) : (
-              <div className="py-10 text-center text-terminal-muted">No financial data found</div>
+              <div className="py-10 text-center text-terminal-muted">{t("No financial data found")}</div>
             )}
           </div>
         )}
@@ -672,7 +674,7 @@ export function StockDetailPage() {
         to="/equity/stocks/about"
         className="mt-6 inline-flex w-fit rounded-sm border border-terminal-border bg-terminal-panel px-2 py-1 text-[11px] uppercase tracking-wide text-terminal-muted hover:text-terminal-accent"
       >
-        About
+        {t("About")}
       </Link>
     </div>
   );

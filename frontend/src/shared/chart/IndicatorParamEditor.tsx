@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { useT } from "../../i18n";
 import { getIndicatorDefaults, listIndicators } from "./IndicatorManager";
 import {
   getIndicatorEditableParams,
@@ -25,6 +26,7 @@ type Props = {
 };
 
 export function IndicatorParamEditor({ config, defaultOverlay, paneOptions, onClose, onSave }: Props) {
+  const t = useT();
   const [draft, setDraft] = useState<IndicatorConfig>(config);
   const info = useMemo(() => listIndicators().find((x) => x.id === config.id), [config.id]);
   const defaultParams = useMemo(() => ({ ...(getIndicatorDefaults(config.id).params || {}) }), [config.id]);
@@ -87,11 +89,11 @@ export function IndicatorParamEditor({ config, defaultOverlay, paneOptions, onCl
 
   return (
     <div className="absolute right-2 top-10 z-40 w-80 rounded border border-terminal-border bg-terminal-panel p-3 shadow-xl">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">{info?.name || config.id}</div>
+      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">{info?.name ? t(info.name) : config.id}</div>
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-2">
           <label className="text-[11px] text-terminal-muted">
-            <span className="mb-1 block">Pane</span>
+            <span className="mb-1 block">{t("Pane")}</span>
             <select
               value={paneTarget}
               onChange={(event) => {
@@ -110,28 +112,28 @@ export function IndicatorParamEditor({ config, defaultOverlay, paneOptions, onCl
               className="h-8 w-full rounded border border-terminal-border bg-terminal-bg px-2 text-xs text-terminal-text"
               data-testid="indicator-editor-pane-target"
             >
-              <option value="auto">{defaultOverlay ? "Auto overlay" : "Auto pane"}</option>
-              <option value="overlay">Price overlay</option>
-              <option value="new">New pane</option>
-              <option value="existing" disabled={!canUseExistingPane}>Existing pane</option>
+              <option value="auto">{defaultOverlay ? t("Auto overlay") : t("Auto pane")}</option>
+              <option value="overlay">{t("Price overlay")}</option>
+              <option value="new">{t("New pane")}</option>
+              <option value="existing" disabled={!canUseExistingPane}>{t("Existing pane")}</option>
             </select>
           </label>
           <label className="text-[11px] text-terminal-muted">
-            <span className="mb-1 block">Scale</span>
+            <span className="mb-1 block">{t("Scale")}</span>
             <select
               value={scaleBehavior}
               onChange={(event) => setScaleBehavior(event.target.value as typeof scaleBehavior)}
               className="h-8 w-full rounded border border-terminal-border bg-terminal-bg px-2 text-xs text-terminal-text"
               data-testid="indicator-editor-scale-behavior"
             >
-              <option value="shared">Shared scale</option>
-              <option value="separate">Separate scale</option>
+              <option value="shared">{t("Shared scale")}</option>
+              <option value="separate">{t("Separate scale")}</option>
             </select>
           </label>
         </div>
         {paneTarget === "existing" ? (
           <label className="block text-[11px] text-terminal-muted">
-            <span className="mb-1 block">Join pane</span>
+            <span className="mb-1 block">{t("Join pane")}</span>
             <select
               value={paneId}
               onChange={(event) => setPaneId(event.target.value)}
@@ -145,7 +147,7 @@ export function IndicatorParamEditor({ config, defaultOverlay, paneOptions, onCl
                   </option>
                 ))
               ) : (
-                <option value="">No panes available</option>
+                <option value="">{t("No panes available")}</option>
               )}
             </select>
           </label>
@@ -174,7 +176,7 @@ export function IndicatorParamEditor({ config, defaultOverlay, paneOptions, onCl
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <label className="text-[11px] text-terminal-muted">
-          <span className="mb-1 block">Color</span>
+          <span className="mb-1 block">{t("Color")}</span>
           <input
             type="color"
             className="h-8 w-full rounded border border-terminal-border bg-terminal-bg"
@@ -183,7 +185,7 @@ export function IndicatorParamEditor({ config, defaultOverlay, paneOptions, onCl
           />
         </label>
         <label className="text-[11px] text-terminal-muted">
-          <span className="mb-1 block">Line Width</span>
+          <span className="mb-1 block">{t("Line Width")}</span>
           <input
             type="number"
             min={1}
@@ -200,16 +202,16 @@ export function IndicatorParamEditor({ config, defaultOverlay, paneOptions, onCl
           onClick={() => setDraft((prev) => replaceIndicatorEditableParams(prev, { ...defaultParams }))}
           data-testid="indicator-editor-reset-params"
         >
-          Reset params
+          {t("Reset params")}
         </button>
         <button className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </button>
         <button
           className="rounded border border-terminal-accent bg-terminal-accent/20 px-2 py-1 text-xs text-terminal-accent"
           onClick={saveDraft}
         >
-          Save
+          {t("Save")}
         </button>
       </div>
     </div>

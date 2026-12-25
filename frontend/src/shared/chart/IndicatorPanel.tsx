@@ -26,6 +26,10 @@ import {
   type IndicatorTemplateRecord,
 } from "./indicatorCatalog";
 import type { IndicatorConfig, IndicatorRegistryView } from "./types";
+import { useT } from "../../i18n";
+
+type Tr = (text: string, vars?: Record<string, string | number>) => string;
+const identity: Tr = (text) => text;
 
 type Props = {
   symbol: string;
@@ -47,42 +51,44 @@ function normalizeFavoriteId(id: string): string {
   return String(id || "").trim().toLowerCase();
 }
 
-function titleizeCategory(id: string): string {
-  if (id === "favorites") return "Favorites";
-  if (id === "active") return "Active";
-  if (id === "all") return "All";
-  return id;
+function titleizeCategory(id: string, t: Tr = identity): string {
+  if (id === "favorites") return t("Favorites");
+  if (id === "active") return t("Active");
+  if (id === "all") return t("All");
+  return t(id);
 }
 
 function buildRouteSummary(
   config: IndicatorConfig,
   defaultOverlay: boolean,
   paneOptions: PaneOption[],
+  t: Tr = identity,
 ): string {
   const routing = resolveIndicatorRouting(config, defaultOverlay);
   const resolved = resolveIndicatorPaneKey(config, defaultOverlay);
   const paneLabel =
     resolved.paneKey
-      ? (paneOptions.find((option) => option.id === resolved.paneKey)?.label ?? "Shared pane")
-      : "Price overlay";
+      ? (paneOptions.find((option) => option.id === resolved.paneKey)?.label ?? t("Shared pane"))
+      : t("Price overlay");
   const routeLabel =
     routing.paneTarget === "overlay"
-      ? "Overlay"
+      ? t("Overlay")
       : routing.paneTarget === "new"
-        ? "New pane"
+        ? t("New pane")
         : routing.paneTarget === "existing"
           ? paneLabel
           : defaultOverlay
-            ? "Auto overlay"
+            ? t("Auto overlay")
             : paneLabel;
-  const visibilityLabel = config.visible ? "Visible" : "Hidden";
-  const scaleLabel = resolved.scaleBehavior === "separate" ? "Separate scale" : "Shared scale";
+  const visibilityLabel = config.visible ? t("Visible") : t("Hidden");
+  const scaleLabel = resolved.scaleBehavior === "separate" ? t("Separate scale") : t("Shared scale");
   return `${visibilityLabel} | ${routeLabel} | ${scaleLabel}`;
 }
 
 function buildPaneOptions(
   activeIndicators: IndicatorConfig[],
   infoById: Map<string, IndicatorRegistryView>,
+  t: Tr = identity,
 ): PaneOption[] {
   const seen = new Set<string>();
   const out: PaneOption[] = [];
@@ -93,16 +99,16 @@ function buildPaneOptions(
     if (resolved.overlay || !resolved.paneKey || seen.has(resolved.paneKey)) continue;
     seen.add(resolved.paneKey);
     const routing = resolveIndicatorRouting(config, info?.overlay ?? false);
-    const labelBase = info?.name || config.id.toUpperCase();
+    const labelBase = info?.name ? t(info.name) : config.id.toUpperCase();
     const routeLabel =
       routing.paneTarget === "existing"
-        ? "shared"
+        ? t("shared")
         : routing.paneTarget === "new"
-          ? "dedicated"
-          : "auto";
+          ? t("dedicated")
+          : t("auto");
     out.push({
       id: resolved.paneKey,
-      label: `Pane ${paneIndex} | ${labelBase} | ${routeLabel}`,
+      label: `${t("Pane {n}", { n: paneIndex })} | ${labelBase} | ${routeLabel}`,
     });
     paneIndex += 1;
   }
@@ -110,6 +116,7 @@ function buildPaneOptions(
 }
 
 export function IndicatorPanel({ symbol, activeIndicators, onChange, templateScope = "equity", onCreateAlert }: Props) {
+  const t = useT();
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [templateName, setTemplateName] = useState("");
@@ -136,7 +143,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
   }, [activeIndicators]);
   const activeSet = useMemo(() => new Set(activeCounts.keys()), [activeCounts]);
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
-  const paneOptions = useMemo(() => buildPaneOptions(activeIndicators, infoById), [activeIndicators, infoById]);
+  const paneOptions = useMemo(() => buildPaneOptions(activeIndicators, infoById, t), [activeIndicators, infoById, t]);
   const editingConfig = useMemo(
     () => activeIndicators.find((item) => item.instanceId === editingId) || null,
     [activeIndicators, editingId],
@@ -305,7 +312,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
       setCustomName(stored.name);
       setCatalogVersion((version) => version + 1);
     } catch (error) {
-      setCustomError(error instanceof Error ? error.message : "Failed to save custom script");
+      setCustomError(error instanceof Error ? error.message : t("Failed to save custom script"));
     }
   };
 
@@ -319,14 +326,17 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
     <div className="relative max-h-[calc(100vh-260px)] overflow-y-auto rounded border border-terminal-border bg-terminal-panel p-3">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-terminal-accent">Indicators</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-terminal-accent">{t("Indicators")}</div>
           <div className="mt-1 text-[11px] text-terminal-muted">
-            {activeIndicators.length}/{MAX_ACTIVE} active | {favoriteIds.length} favorites | {symbol.toUpperCase()}
+            {t("{active}/{max} active | {favorites} favorites", { active: activeIndicators.length, max: MAX_ACTIVE, favorites: favoriteIds.length })} | {symbol.toUpperCase()}
           </div>
         </div>
         <div className="flex items-center gap-2">
           <div className="text-[11px] text-terminal-muted">
-            Templates in <span className="text-terminal-text">{getIndicatorTemplateStorageKey(templateScope)}</span>
+            {t("Templates in")}{" "}
+            <span className="text-terminal-text" title={getIndicatorTemplateStorageKey(templateScope)}>
+              {templateScope === "fno" ? t("F&O workspace") : t("Equity workspace")}
+            </span>
           </div>
           <button
             type="button"
@@ -335,7 +345,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
             disabled={!activeIndicators.length}
             data-testid="indicator-reset-all"
           >
-            Reset params
+            {t("Reset params")}
           </button>
         </div>
       </div>
@@ -343,7 +353,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
       <input
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        placeholder="Search indicators, aliases, or categories"
+        placeholder={t("Search indicators, aliases, or categories")}
         className="mb-2 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs text-terminal-text outline-none focus:border-terminal-accent"
       />
 
@@ -363,7 +373,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
               onClick={() => setActiveCategory(category)}
               data-testid={`indicator-category-${category.toLowerCase().replace(/\s+/g, "-")}`}
             >
-              {titleizeCategory(category)} {count}
+              {titleizeCategory(category, t)} {count}
             </button>
           );
         })}
@@ -374,7 +384,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
           groupedCatalog.map(([category, items]) => (
             <section key={category}>
               {(activeCategory === "all" || activeCategory === "favorites" || activeCategory === "active") ? (
-                <div className="mb-2 text-[11px] uppercase tracking-[0.18em] text-terminal-muted">{category}</div>
+                <div className="mb-2 text-[11px] uppercase tracking-[0.18em] text-terminal-muted">{t(category)}</div>
               ) : null}
               <div className="space-y-2">
                 {items.map((item) => {
@@ -399,10 +409,10 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                               : "border-terminal-border text-terminal-muted"
                           }`}
                           onClick={() => setFavoriteIds(toggleStoredIndicatorFavorite(item.id))}
-                          aria-label={favoriteSet.has(normalizeFavoriteId(item.id)) ? `Remove ${item.name} from favorites` : `Favorite ${item.name}`}
+                          aria-label={favoriteSet.has(normalizeFavoriteId(item.id)) ? t("Remove {name} from favorites", { name: t(item.name) }) : t("Favorite {name}", { name: t(item.name) })}
                           data-testid={`indicator-favorite-${item.id}`}
                         >
-                          {favoriteSet.has(normalizeFavoriteId(item.id)) ? "Fav" : "Star"}
+                          {favoriteSet.has(normalizeFavoriteId(item.id)) ? t("Fav") : t("Star")}
                         </button>
                         <button
                           type="button"
@@ -416,10 +426,10 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="truncate">
-                              {active ? (instances.length > 1 ? `[x${instances.length}]` : "[x]") : "[ ]"} {item.name}
+                              {active ? (instances.length > 1 ? `[x${instances.length}]` : "[x]") : "[ ]"} {t(item.name)}
                             </span>
                             <span className="rounded border border-terminal-border px-1 py-0.5 text-[9px] uppercase tracking-[0.14em] text-terminal-muted">
-                              {item.overlay ? "Overlay" : "Pane"}
+                              {item.overlay ? t("Overlay") : t("Pane")}
                             </span>
                           </div>
                           <div className="mt-1 truncate text-[10px] text-terminal-muted">{item.id}</div>
@@ -429,9 +439,9 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                             type="button"
                             className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted"
                             onClick={() => deleteCustomScript(item.id)}
-                            title="Delete custom script"
+                            title={t("Delete custom script")}
                           >
-                            rm
+                            {t("rm")}
                           </button>
                         ) : null}
                       </div>
@@ -448,8 +458,8 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                                   className="text-[10px] text-terminal-muted"
                                   data-testid={`indicator-route-summary-${testSuffix}`}
                                 >
-                                  {instances.length > 1 ? `Instance ${instanceIndex + 1} | ` : ""}
-                                  {buildRouteSummary(current, defaultOverlay, paneOptions)}
+                                  {instances.length > 1 ? `${t("Instance {n}", { n: instanceIndex + 1 })} | ` : ""}
+                                  {buildRouteSummary(current, defaultOverlay, paneOptions, t)}
                                 </div>
                                 <div className="mt-2 flex flex-wrap items-center gap-1">
                                   <button
@@ -457,7 +467,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                                     className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted"
                                     onClick={() => setEditingId(current.instanceId)}
                                   >
-                                    cfg
+                                    {t("cfg")}
                                   </button>
                                   <button
                                     type="button"
@@ -465,7 +475,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                                     onClick={() => toggleVisibility(current.instanceId)}
                                     data-testid={`indicator-visibility-${testSuffix}`}
                                   >
-                                    {current.visible ? "hide" : "show"}
+                                    {current.visible ? t("hide") : t("show")}
                                   </button>
                                   <button
                                     type="button"
@@ -473,7 +483,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                                     onClick={() => resetIndicatorParams(current.instanceId, item.id)}
                                     data-testid={`indicator-reset-${testSuffix}`}
                                   >
-                                    rst
+                                    {t("rst")}
                                   </button>
                                   {onCreateAlert ? (
                                     <button
@@ -482,7 +492,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                                       onClick={() => onCreateAlert(current)}
                                       data-testid={`indicator-alert-${testSuffix}`}
                                     >
-                                      alert
+                                      {t("alert")}
                                     </button>
                                   ) : null}
                                   <button
@@ -492,7 +502,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
                                       onChange(activeIndicators.filter((indicator) => indicator.instanceId !== current.instanceId))
                                     }
                                   >
-                                    del
+                                    {t("del")}
                                   </button>
                                 </div>
                                 {Object.keys(current.params || {}).length ? (
@@ -517,21 +527,21 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
           ))
         ) : (
           <div className="rounded border border-dashed border-terminal-border px-3 py-4 text-center text-[11px] text-terminal-muted">
-            No indicators match this view.
+            {t("No indicators match this view.")}
           </div>
         )}
       </div>
 
       <div className="mt-3 space-y-2 rounded border border-terminal-border p-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="text-[11px] uppercase tracking-wide text-terminal-muted">Templates</div>
-          <div className="text-[10px] text-terminal-muted">{templates.length} saved</div>
+          <div className="text-[11px] uppercase tracking-wide text-terminal-muted">{t("Templates")}</div>
+          <div className="text-[10px] text-terminal-muted">{t("{count} saved", { count: templates.length })}</div>
         </div>
         <div className="flex items-center gap-1">
           <input
             value={templateName}
             onChange={(event) => setTemplateName(event.target.value)}
-            placeholder="Template name"
+            placeholder={t("Template name")}
             className="min-w-0 flex-1 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs text-terminal-text outline-none focus:border-terminal-accent"
           />
           <button
@@ -540,7 +550,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
             onClick={saveTemplate}
             disabled={!templateName.trim() || !activeIndicators.length}
           >
-            Save
+            {t("Save")}
           </button>
         </div>
         <div className="flex items-center gap-1">
@@ -550,7 +560,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
             onChange={(event) => setSelectedTemplateId(event.target.value)}
             data-testid="indicator-template-select"
           >
-            <option value="">Select template</option>
+            <option value="">{t("Select template")}</option>
             {templates.map((template) => (
               <option key={template.id} value={template.id}>
                 {template.name}
@@ -563,7 +573,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
             onClick={loadTemplate}
             disabled={!selectedTemplateId}
           >
-            Load
+            {t("Load")}
           </button>
           <button
             type="button"
@@ -572,21 +582,21 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
             disabled={!selectedTemplateId}
             data-testid="indicator-template-delete"
           >
-            Del
+            {t("Del")}
           </button>
         </div>
 
         <div className="rounded border border-terminal-border p-2">
-          <div className="mb-1 text-[11px] uppercase tracking-wide text-terminal-muted">Custom JS</div>
+          <div className="mb-1 text-[11px] uppercase tracking-wide text-terminal-muted">{t("Custom JS")}</div>
           <input
             value={customName}
             onChange={(event) => setCustomName(event.target.value)}
-            placeholder="Custom indicator name"
+            placeholder={t("Custom indicator name")}
             className="mb-1 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs text-terminal-text outline-none focus:border-terminal-accent"
           />
           <label className="mb-1 flex items-center gap-2 text-[11px] text-terminal-muted">
             <input type="checkbox" checked={customOverlay} onChange={(event) => setCustomOverlay(event.target.checked)} />
-            Overlay on main chart
+            {t("Overlay on main chart")}
           </label>
           <textarea
             value={customScript}
@@ -600,7 +610,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
               className="rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-accent"
               onClick={saveCustomScript}
             >
-              Save JS
+              {t("Save JS")}
             </button>
             {customError ? <span className="text-[10px] text-terminal-neg">{customError}</span> : null}
           </div>
@@ -610,7 +620,7 @@ export function IndicatorPanel({ symbol, activeIndicators, onChange, templateSco
       <div className="mt-2 flex items-center justify-between">
         <div className="text-[11px] text-terminal-muted">{symbol.toUpperCase()}</div>
         <button type="button" className="text-[11px] text-terminal-accent" onClick={() => onChange([])}>
-          Clear all
+          {t("Clear all")}
         </button>
       </div>
 

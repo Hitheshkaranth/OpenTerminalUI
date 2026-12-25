@@ -59,6 +59,8 @@ import {
 } from "../shared/chart/workstationPersistence";
 import { WorkspaceSaveDialog } from "../components/chart/WorkspaceSaveDialog";
 import "../components/chart-workstation/ChartWorkstation.css";
+import { t as tr, useT } from "../i18n";
+import { formatDateTime as fmtDateTime } from "../i18n/format";
 
 const MAX_WORKSTATION_SLOTS = 9;
 const MAX_COMPARE_SYMBOLS = 3;
@@ -795,6 +797,7 @@ function readWorkspaceTabs(
 }
 
 export function ChartWorkstationPage() {
+  const t = useT();
   const location = useLocation();
   const navigate = useNavigate();
   const setTicker = useStockStore((s) => s.setTicker);
@@ -1313,7 +1316,7 @@ export function ChartWorkstationPage() {
       setLayoutNotice({
         title: nextTab ? "Shared workspace opened" : "Shared workspace invalid",
         message: nextTab
-          ? `${payload.name} opened in a new tab. Drawings remain scoped to the receiving workspace.`
+          ? tr("{name} opened in a new tab. Drawings remain scoped to the receiving workspace.", { name: payload.name })
           : "The shared workstation payload did not contain a usable layout.",
         variant: nextTab ? "success" : "warning",
       });
@@ -1544,8 +1547,11 @@ export function ChartWorkstationPage() {
 
       if (nextCapacity < visibleCapacity && populatedThatWillBeHidden > 0) {
         const ok = window.confirm(
-          `Switch layout to ${nextTemplate.cols}x${nextTemplate.rows}? ` +
-          `${populatedThatWillBeHidden} populated chart(s) will be hidden (not deleted).`,
+          tr("Switch layout to {cols}x{rows}? {count} populated chart(s) will be hidden (not deleted).", {
+            cols: nextTemplate.cols,
+            rows: nextTemplate.rows,
+            count: populatedThatWillBeHidden,
+          }),
         );
         if (!ok) return;
       }
@@ -1554,20 +1560,20 @@ export function ChartWorkstationPage() {
       if (nextCapacity < visibleCapacity && nextHiddenCount > hiddenSlotCount) {
         setLayoutNotice({
           title: "Layout reduced",
-          message: `${nextHiddenCount} chart(s) hidden. They are preserved and will reappear when you expand the layout.`,
+          message: tr("{count} chart(s) hidden. They are preserved and will reappear when you expand the layout.", { count: nextHiddenCount }),
           variant: "warning",
         });
       } else if (nextCapacity > visibleCapacity && hiddenSlotCount > 0) {
         const restored = Math.min(hiddenSlotCount, nextCapacity - visibleCapacity);
         setLayoutNotice({
           title: "Layout expanded",
-          message: `${restored} hidden chart(s) restored to view.`,
+          message: tr("{count} hidden chart(s) restored to view.", { count: restored }),
           variant: "success",
         });
       } else {
         setLayoutNotice({
           title: "Layout updated",
-          message: `Switched to ${nextTemplate.cols}x${nextTemplate.rows}.`,
+          message: tr("Switched to {cols}x{rows}.", { cols: nextTemplate.cols, rows: nextTemplate.rows }),
           variant: "info",
         });
       }
@@ -1704,7 +1710,7 @@ export function ChartWorkstationPage() {
 
     setTemplateNotice({
       title: openAsNewTab ? "Template opened in new tab" : "Template applied",
-      message: `${template.name} loaded with ${nextTab.snapshot.slots.length} pane(s).`,
+      message: tr("{name} loaded with {count} pane(s).", { name: template.name, count: nextTab.snapshot.slots.length }),
       variant: "success",
     });
   }, [materializeWorkspaceFromLayout]);
@@ -1729,7 +1735,7 @@ export function ChartWorkstationPage() {
       await refreshTemplates();
       setTemplateNotice({
         title: "Template saved",
-        message: `${name} is now available in the workstation template rack.`,
+        message: tr("{name} is now available in the workstation template rack.", { name }),
         variant: "success",
       });
     } catch (error) {
@@ -1774,7 +1780,7 @@ export function ChartWorkstationPage() {
   }, []);
 
   const reportMissingActivePane = useCallback((actionLabel: string): CommandExecutionResult => {
-    const message = `${actionLabel} requires an active chart pane. Click a pane or use 1-9 first.`;
+    const message = tr("{action} requires an active chart pane. Click a pane or use 1-9 first.", { action: tr(actionLabel) });
     setLayoutNotice({
       title: "No active pane",
       message,
@@ -1784,7 +1790,7 @@ export function ChartWorkstationPage() {
   }, []);
 
   const reportMissingActiveSymbol = useCallback((actionLabel: string): CommandExecutionResult => {
-    const message = `${actionLabel} requires a symbol on the active chart pane. Load a symbol and retry.`;
+    const message = tr("{action} requires a symbol on the active chart pane. Load a symbol and retry.", { action: tr(actionLabel) });
     setLayoutNotice({
       title: "No active symbol",
       message,
@@ -1857,7 +1863,7 @@ export function ChartWorkstationPage() {
 
   const handleReplayGoToDate = useCallback(() => {
     const trimmed = replayDateDraft.trim();
-    if (!trimmed) return { ok: false, message: "Enter a replay date before applying it" };
+    if (!trimmed) return { ok: false, message: tr("Enter a replay date before applying it") };
     return dispatchReplayCommand({ type: "goToDate", date: trimmed });
   }, [dispatchReplayCommand, replayDateDraft]);
 
@@ -1888,7 +1894,7 @@ export function ChartWorkstationPage() {
       });
       return { ok: true };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to persist workstation defaults.";
+      const message = error instanceof Error ? error.message : tr("Unable to persist workstation defaults.");
       setLayoutNotice({
         title: "Default save failed",
         message,
@@ -1901,7 +1907,7 @@ export function ChartWorkstationPage() {
   const handleRestoreWorkspaceDefault = useCallback(() => {
     const savedDefault = readWorkspaceDefault();
     if (!savedDefault) {
-      const message = "Save a workspace default before trying to restore it.";
+      const message = tr("Save a workspace default before trying to restore it.");
       setLayoutNotice({
         title: "No saved default",
         message,
@@ -1915,7 +1921,7 @@ export function ChartWorkstationPage() {
       isolateSlotIds: false,
     });
     if (!nextTab) {
-      const message = "Saved workspace default did not contain a usable layout.";
+      const message = tr("Saved workspace default did not contain a usable layout.");
       setLayoutNotice({
         title: "Default restore failed",
         message,
@@ -1937,21 +1943,21 @@ export function ChartWorkstationPage() {
     setSelectedSnapshotId(record.id);
     setLayoutNotice({
       title: "Workspace snapshot saved",
-      message: `${record.name} saved. Snapshot payloads exclude pane-scoped drawings and chart surface toggles by design.`,
+      message: tr("{name} saved. Snapshot payloads exclude pane-scoped drawings and chart surface toggles by design.", { name: record.name }),
       variant: "success",
     });
     return { ok: true };
   }, [activeWorkspaceLayoutConfig, activeWorkspacePayload.name]);
 
   const handleApplySelectedSnapshot = useCallback((openAsNewTab: boolean) => {
-    if (!selectedWorkspaceSnapshot) return { ok: false, message: "Select a snapshot first" };
+    if (!selectedWorkspaceSnapshot) return { ok: false, message: tr("Select a snapshot first") };
     const nextTab = materializeWorkspaceFromLayout(
       selectedWorkspaceSnapshot.payload.name,
       selectedWorkspaceSnapshot.payload.layout_config,
       openAsNewTab,
     );
     if (!nextTab) {
-      const message = "Selected snapshot did not contain a usable workstation layout.";
+      const message = tr("Selected snapshot did not contain a usable workstation layout.");
       setLayoutNotice({
         title: "Snapshot restore failed",
         message,
@@ -1961,14 +1967,14 @@ export function ChartWorkstationPage() {
     }
     setLayoutNotice({
       title: openAsNewTab ? "Snapshot opened in new tab" : "Snapshot restored",
-      message: `${selectedWorkspaceSnapshot.name} loaded with fresh pane scopes.`,
+      message: tr("{name} loaded with fresh pane scopes.", { name: selectedWorkspaceSnapshot.name }),
       variant: "success",
     });
     return { ok: true };
   }, [materializeWorkspaceFromLayout, selectedWorkspaceSnapshot]);
 
   const handleCopyShareLink = useCallback(async () => {
-    if (typeof window === "undefined") return { ok: false, message: "Clipboard unavailable" };
+    if (typeof window === "undefined") return { ok: false, message: tr("Clipboard unavailable") };
     const shareUrl = new URL(window.location.href);
     shareUrl.searchParams.set(WORKSTATION_SHARE_QUERY_PARAM, encodeWorkstationSharePayload(activeWorkspacePayload));
     try {
@@ -1980,7 +1986,7 @@ export function ChartWorkstationPage() {
       });
       return { ok: true };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Clipboard access was not available.";
+      const message = error instanceof Error ? error.message : tr("Clipboard access was not available.");
       setLayoutNotice({
         title: "Share link failed",
         message,
@@ -2035,7 +2041,7 @@ export function ChartWorkstationPage() {
     if (actionId === "chart.toggleVolumeProfile") return dispatchPanelCommand("toggleVolumeProfile");
     if (actionId === "chart.toggleReplay") return handleToggleReplay();
     if (actionId === "chart.openAlerts") return handleOpenAlerts();
-    return { ok: false, message: "Unknown chart workstation action" };
+    return { ok: false, message: tr("Unknown chart workstation action") };
   }, [dispatchPanelCommand, handleOpenAlerts, handleToggleReplay]);
 
   useEffect(() => {
@@ -2250,7 +2256,7 @@ export function ChartWorkstationPage() {
             templateDraftName={templateDraftName}
             snapshots={workspaceSnapshots.map((snapshot) => ({
               id: snapshot.id,
-              label: `${snapshot.name} | ${new Date(snapshot.createdAt).toLocaleString()}`,
+              label: `${snapshot.name} | ${fmtDateTime(new Date(snapshot.createdAt))}`,
             }))}
             selectedSnapshotId={selectedSnapshotId}
             quotesConnectionState={quotesConnectionState}
@@ -2315,7 +2321,7 @@ export function ChartWorkstationPage() {
           />
           <div className="mt-2 flex items-center justify-end gap-2">
             <SavedViewsControl
-              pageLabel="Chart Workstation"
+              pageLabel={t("Chart Workstation")}
               capture={() => ({
                 filters: { compareConfig, linkSettings, rangePresets },
                 activeTabs: { activeWorkspaceTabId },
@@ -2328,14 +2334,14 @@ export function ChartWorkstationPage() {
               className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
               onClick={() => setShowWorkspaceSaveDialog(true)}
             >
-              Save Workspace
+              {t("Save Workspace")}
             </button>
             <button
               type="button"
               className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
               onClick={toggleScriptPanel}
             >
-              {scriptPanelOpen ? "Hide OpenScript" : "Open OpenScript"}
+              {scriptPanelOpen ? t("Hide OpenScript") : t("Open OpenScript")}
             </button>
           </div>
         </div>
@@ -2392,10 +2398,10 @@ export function ChartWorkstationPage() {
           <div className="pointer-events-none absolute left-2 top-2 z-20 max-w-[min(22rem,calc(100%-1rem))] rounded border border-terminal-accent/50 bg-terminal-panel/95 px-2 py-2 text-[10px] shadow-xl backdrop-blur">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold uppercase tracking-[0.18em] text-terminal-accent">OpenScript</span>
-              <span className="text-terminal-muted">{scriptRunResult?.row_count ?? 0} rows</span>
+              <span className="text-terminal-muted">{t("{count} rows", { count: scriptRunResult?.row_count ?? 0 })}</span>
             </div>
             <div className="mt-1 truncate text-terminal-text">{scriptRunResult?.script_name ?? scriptTitle}</div>
-            <div className="mt-1 text-terminal-muted">{scriptOverlayOutputs.length} output(s)</div>
+            <div className="mt-1 text-terminal-muted">{t("{count} output(s)", { count: scriptOverlayOutputs.length })}</div>
             {scriptOverlaySeries.length ? (
               <div className="mt-2">
                 <SparklineCell
@@ -2405,7 +2411,7 @@ export function ChartWorkstationPage() {
                   color="var(--ot-color-accent-primary)"
                   areaColor="var(--ot-color-feedback-info-soft)"
                   className="rounded border border-terminal-border/60 bg-terminal-bg/50"
-                  ariaLabel="OpenScript preview"
+                  ariaLabel={t("OpenScript preview")}
                 />
               </div>
             ) : null}
@@ -2417,7 +2423,7 @@ export function ChartWorkstationPage() {
                     <span className="text-terminal-muted">{output.kind}</span>
                   </div>
                   <div className="truncate text-terminal-muted">
-                    {output.message || `${output.series.length} row(s)`}
+                    {output.message || t("{count} row(s)", { count: output.series.length })}
                   </div>
                 </div>
               ))}
@@ -2432,19 +2438,19 @@ export function ChartWorkstationPage() {
             className="fixed inset-0 z-40 overflow-hidden border border-terminal-border bg-terminal-panel shadow-2xl md:inset-4 md:rounded lg:absolute lg:inset-auto lg:bottom-4 lg:right-4 lg:h-[min(78dvh,48rem)] lg:w-[min(72rem,calc(100vw-2rem))] lg:resize"
             role="dialog"
             aria-modal="true"
-            aria-label="OpenScript IDE"
+            aria-label={t("OpenScript IDE")}
           >
             <PanelFrame as="div" className="flex h-full min-h-0 flex-col bg-terminal-panel">
               <PanelHeader
-                title="OpenScript IDE"
-                subtitle={activeSlot?.ticker ? `${activeSlot.ticker} · ${activeSlot.market}` : "Attach to an active chart to preview outputs"}
+                title={t("OpenScript IDE")}
+                subtitle={activeSlot?.ticker ? `${activeSlot.ticker} · ${activeSlot.market}` : t("Attach to an active chart to preview outputs")}
                 actions={
                   <button
                     type="button"
                     className="rounded border border-terminal-border px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                     onClick={() => setScriptPanelOpen(false)}
                   >
-                    Close
+                    {t("Close")}
                   </button>
                 }
               />
@@ -2519,15 +2525,15 @@ export function ChartWorkstationPage() {
         <TerminalToastViewport className="top-14">
           {layoutNotice ? (
             <TerminalToast
-              title={layoutNotice.title}
-              message={layoutNotice.message}
+              title={t(layoutNotice.title)}
+              message={t(layoutNotice.message)}
               variant={layoutNotice.variant}
             />
           ) : null}
           {templateNotice ? (
             <TerminalToast
-              title={templateNotice.title}
-              message={templateNotice.message}
+              title={t(templateNotice.title)}
+              message={t(templateNotice.message)}
               variant={templateNotice.variant}
             />
           ) : null}

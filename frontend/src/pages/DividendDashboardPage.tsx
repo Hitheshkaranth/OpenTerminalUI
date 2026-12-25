@@ -5,8 +5,10 @@ import { TerminalTable } from "../components/terminal/TerminalTable";
 import { TerminalInput } from "../components/terminal/TerminalInput";
 import { TerminalBadge } from "../components/terminal/TerminalBadge";
 import { api } from "../api/client";
+import { useT } from "../i18n";
 
 export function DividendDashboardPage() {
+  const t = useT();
   const [activeTab, setTab] = useState<"calendar" | "income" | "analysis" | "aristocrats">("calendar");
   const [calendar, setCalendar] = useState<any[]>([]);
   const [income, setIncome] = useState<any>(null);
@@ -49,61 +51,61 @@ export function DividendDashboardPage() {
           onClick={() => setTab("calendar")}
           className={`px-3 py-1 text-xs rounded border ${activeTab === "calendar" ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
         >
-          Upcoming Calendar
+          {t("Upcoming Calendar")}
         </button>
         <button
           onClick={() => setTab("income")}
           className={`px-3 py-1 text-xs rounded border ${activeTab === "income" ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
         >
-          Portfolio Income
+          {t("Portfolio Income")}
         </button>
         <button
           onClick={() => setTab("analysis")}
           className={`px-3 py-1 text-xs rounded border ${activeTab === "analysis" ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
         >
-          Stock Analysis
+          {t("Stock Analysis")}
         </button>
         <button
           onClick={() => setTab("aristocrats")}
           className={`px-3 py-1 text-xs rounded border ${activeTab === "aristocrats" ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
         >
-          Aristocrats
+          {t("Aristocrats")}
         </button>
       </div>
 
       {activeTab === "calendar" && (
-        <TerminalPanel title="Upcoming Dividends" subtitle="Ex-dates in the next 30 days (NSE corporate-action filings)">
+        <TerminalPanel title={t("Upcoming Dividends")} subtitle={t("Ex-dates in the next 30 days (NSE corporate-action filings)")}>
           {!loading && calendar.length === 0 ? (
-            <div className="py-3 text-xs text-terminal-muted">No dividend ex-dates announced in the next 30 days, or the filings source is unavailable.</div>
+            <div className="py-3 text-xs text-terminal-muted">{t("No dividend ex-dates announced in the next 30 days, or the filings source is unavailable.")}</div>
           ) : null}
           <TerminalTable
             rows={calendar}
             rowKey={(r) => r.symbol + r.ex_date}
             columns={[
-              { key: "symbol", label: "Symbol", render: (r) => r.symbol },
-              { key: "ex_date", label: "Ex-Date", render: (r) => r.ex_date },
-              { key: "amount", label: "Amount", align: "right", render: (r) => (typeof r.amount === "number" ? r.amount.toFixed(2) : "—") },
-              { key: "type", label: "Type", render: (r) => r.type },
+              { key: "symbol", label: t("Symbol"), render: (r) => r.symbol },
+              { key: "ex_date", label: t("Ex-Date"), render: (r) => r.ex_date },
+              { key: "amount", label: t("Amount"), align: "right", render: (r) => (typeof r.amount === "number" ? r.amount.toFixed(2) : "—") },
+              { key: "type", label: t("Type"), render: (r) => r.type },
             ]}
           />
         </TerminalPanel>
       )}
 
       {activeTab === "income" && income && income.annual_income == null && (
-        <TerminalPanel title="Portfolio Income">
-          <div className="py-3 text-xs text-terminal-muted">No portfolio holdings found — add holdings to project dividend income.</div>
+        <TerminalPanel title={t("Portfolio Income")}>
+          <div className="py-3 text-xs text-terminal-muted">{t("No portfolio holdings found — add holdings to project dividend income.")}</div>
         </TerminalPanel>
       )}
 
       {activeTab === "income" && income && income.annual_income != null && (
         <div className="grid gap-3 lg:grid-cols-3">
-          <TerminalPanel title="Annual Projection" className="lg:col-span-1">
+          <TerminalPanel title={t("Annual Projection")} className="lg:col-span-1">
             <div className="text-3xl font-bold text-terminal-pos mt-4">
               ₹{income.annual_income.toLocaleString()}
             </div>
-            <p className="text-xs text-terminal-muted mt-2">Projected income based on current holdings</p>
+            <p className="text-xs text-terminal-muted mt-2">{t("Projected income based on current holdings")}</p>
           </TerminalPanel>
-          <TerminalPanel title="Monthly Breakdown" className="lg:col-span-2">
+          <TerminalPanel title={t("Monthly Breakdown")} className="lg:col-span-2">
             <div className="h-48 w-full mt-4">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={income.monthly_breakdown}>
@@ -111,7 +113,7 @@ export function DividendDashboardPage() {
                   <XAxis dataKey="month" tick={{ fill: "#8e98a8", fontSize: 10 }} />
                   <YAxis tick={{ fill: "#8e98a8", fontSize: 10 }} />
                   <Tooltip />
-                  <Bar dataKey="amount" fill="#00c176" />
+                  <Bar dataKey="amount" name={t("amount")} fill="#00c176" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -120,14 +122,14 @@ export function DividendDashboardPage() {
       )}
 
       {activeTab === "analysis" && (
-        <TerminalPanel title="Dividend History" actions={
+        <TerminalPanel title={t("Dividend History")} actions={
           <div className="flex gap-2">
             <TerminalInput size="sm" value={symbol} onChange={e => setSymbol(e.target.value.toUpperCase())} />
-            <button onClick={loadData} className="px-2 py-1 bg-terminal-accent text-terminal-bg text-[10px] rounded">Go</button>
+            <button onClick={loadData} className="px-2 py-1 bg-terminal-accent text-terminal-bg text-[10px] rounded">{t("Go")}</button>
           </div>
         }>
           {!loading && history.length === 0 ? (
-            <div className="py-3 text-xs text-terminal-muted">No dividend history found for {symbol}.</div>
+            <div className="py-3 text-xs text-terminal-muted">{t("No dividend history found for {symbol}.", { symbol })}</div>
           ) : null}
           <div className="h-64 w-full mt-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -136,7 +138,7 @@ export function DividendDashboardPage() {
                 <XAxis dataKey="date" tick={{ fill: "#8e98a8", fontSize: 10 }} />
                 <YAxis tick={{ fill: "#8e98a8", fontSize: 10 }} />
                 <Tooltip />
-                <Bar dataKey="amount" fill="#5aa9ff" />
+                <Bar dataKey="amount" name={t("amount")} fill="#5aa9ff" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -144,17 +146,17 @@ export function DividendDashboardPage() {
       )}
 
       {activeTab === "aristocrats" && (
-        <TerminalPanel title="Dividend Aristocrats" subtitle="Consecutive years of dividend growth (from filing history)">
+        <TerminalPanel title={t("Dividend Aristocrats")} subtitle={t("Consecutive years of dividend growth (from filing history)")}>
           {!loading && aristocrats.length === 0 ? (
-            <div className="py-3 text-xs text-terminal-muted">No stocks with 3+ consecutive years of dividend growth found, or the filings source is unavailable.</div>
+            <div className="py-3 text-xs text-terminal-muted">{t("No stocks with 3+ consecutive years of dividend growth found, or the filings source is unavailable.")}</div>
           ) : null}
           <TerminalTable
             rows={aristocrats}
             rowKey={(r) => r.symbol}
             columns={[
-              { key: "symbol", label: "Symbol", render: (r) => r.symbol },
-              { key: "years_growth", label: "Years of Growth", align: "right", render: (r) => r.years_growth },
-              { key: "yield", label: "Yield %", align: "right", render: (r) => (typeof r.yield === "number" ? `${r.yield}%` : "—") },
+              { key: "symbol", label: t("Symbol"), render: (r) => r.symbol },
+              { key: "years_growth", label: t("Years of Growth"), align: "right", render: (r) => r.years_growth },
+              { key: "yield", label: t("Yield %"), align: "right", render: (r) => (typeof r.yield === "number" ? `${r.yield}%` : "—") },
             ]}
           />
         </TerminalPanel>

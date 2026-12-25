@@ -1,4 +1,7 @@
+import { useT } from "../../i18n";
+
 export function RollingReturns() {
+  const t = useT();
   const data = [
     { scheme: "HDFC Top 100", r1y: "12.4", r3y: "14.2", volatility: "15.1" },
     { scheme: "ICICI Bluechip", r1y: "11.8", r3y: "13.9", volatility: "14.5" },
@@ -9,14 +12,14 @@ export function RollingReturns() {
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-4">
-      <div className="mb-4 text-sm font-semibold uppercase tracking-wide text-terminal-accent">Rolling Returns Analysis</div>
+      <div className="mb-4 text-sm font-semibold uppercase tracking-wide text-terminal-accent">{t("Rolling Returns Analysis")}</div>
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-terminal-border text-left text-[10px] uppercase text-terminal-muted">
-            <th className="px-2 py-1">Scheme Name</th>
-            <th className="px-2 py-1 text-right">1Y Rolling</th>
-            <th className="px-2 py-1 text-right">3Y Rolling</th>
-            <th className="px-2 py-1 text-right">Volatility</th>
+            <th className="px-2 py-1">{t("Scheme Name")}</th>
+            <th className="px-2 py-1 text-right">{t("1Y Rolling")}</th>
+            <th className="px-2 py-1 text-right">{t("3Y Rolling")}</th>
+            <th className="px-2 py-1 text-right">{t("Volatility")}</th>
           </tr>
         </thead>
         <tbody>

@@ -14,6 +14,8 @@ import { TerminalTabs, type TerminalTabItem } from "../components/terminal/Termi
 import { useAlertsStore } from "../store/alertsStore";
 import { withWsAuth } from "../realtime/wsAuth";
 import type { AlertRule, AlertTriggerEvent } from "../types";
+import { t as tr, useT } from "../i18n";
+import { formatDateTime as fmtDateTime } from "../i18n/format";
 
 const DELIVERY_SETTINGS_KEY = "ot.alert.delivery.defaults";
 
@@ -41,6 +43,7 @@ function summarizeAlert(alert: AlertRule): string {
 }
 
 export function AlertsPage() {
+  const t = useT();
   const queryTicker = useMemo(() => new URLSearchParams(window.location.search).get("ticker") || "", []);
   const [alerts, setAlerts] = useState<AlertRule[]>([]);
   const [history, setHistory] = useState<AlertTriggerEvent[]>([]);
@@ -91,8 +94,8 @@ export function AlertsPage() {
         window.dispatchEvent(
           new CustomEvent("ot:alert-toast", {
             detail: {
-              title: `Alert: ${String(payload.symbol || "").toUpperCase() || "SYMBOL"}`,
-              message: `${String(payload.condition || "Condition met")} @ ${payload.triggered_value ?? "NA"}`,
+              title: tr("Alert: {symbol}", { symbol: String(payload.symbol || "").toUpperCase() || "SYMBOL" }),
+              message: `${String(payload.condition || tr("Condition met"))} @ ${payload.triggered_value ?? "NA"}`,
               variant: "warning",
               ttlMs: 5000,
             },
@@ -118,9 +121,9 @@ export function AlertsPage() {
   );
 
   const tabs: TerminalTabItem[] = [
-    { id: "active", label: "Active Alerts", badge: String(activeAlerts.length) },
-    { id: "history", label: "Alert History", badge: String(historyTotal) },
-    { id: "settings", label: "Delivery Settings" },
+    { id: "active", label: t("Active Alerts"), badge: String(activeAlerts.length) },
+    { id: "history", label: t("Alert History"), badge: String(historyTotal) },
+    { id: "settings", label: t("Delivery Settings") },
   ];
 
   async function handleSaveAlert(payload: {
@@ -148,8 +151,8 @@ export function AlertsPage() {
     window.dispatchEvent(
       new CustomEvent("ot:alert-toast", {
         detail: {
-          title: "Test notification sent",
-          message: "Configured alert delivery channels were exercised.",
+          title: t("Test notification sent"),
+          message: t("Configured alert delivery channels were exercised."),
           variant: "success",
           ttlMs: 4000,
         },
@@ -163,8 +166,8 @@ export function AlertsPage() {
 
       <div className="flex flex-col gap-3 rounded border border-terminal-border bg-terminal-panel p-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="text-sm font-semibold text-terminal-accent">Alerts Console</div>
-          <div className="text-xs text-terminal-muted">Multi-condition alerts with external delivery and trigger limits.</div>
+          <div className="text-sm font-semibold text-terminal-accent">{t("Alerts Console")}</div>
+          <div className="text-xs text-terminal-muted">{t("Multi-condition alerts with external delivery and trigger limits.")}</div>
         </div>
         <button
           className="rounded border border-terminal-accent bg-terminal-accent/15 px-3 py-2 text-xs text-terminal-accent"
@@ -186,7 +189,7 @@ export function AlertsPage() {
             setBuilderOpen(true);
           }}
         >
-          Create New Alert
+          {t("Create New Alert")}
         </button>
       </div>
 
@@ -195,25 +198,25 @@ export function AlertsPage() {
       {tab === "active" ? (
         <div className="space-y-2 rounded border border-terminal-border bg-terminal-panel p-3">
           {activeAlerts.length === 0 ? (
-            <div className="text-xs text-terminal-muted">No alerts configured.</div>
+            <div className="text-xs text-terminal-muted">{t("No alerts configured.")}</div>
           ) : (
             activeAlerts.map((alert) => (
               <div key={alert.id} className="flex flex-col gap-3 rounded border border-terminal-border bg-terminal-bg p-3 sm:grid sm:grid-cols-[1.5fr_2fr_1.2fr_auto] sm:gap-2">
                 <div className="space-y-1 text-xs">
                   <div className="font-semibold text-terminal-text text-base">{alert.symbol || alert.ticker}</div>
-                  <div className="text-terminal-muted">Status: {alert.status || "active"}</div>
+                  <div className="text-terminal-muted">{t("Status: {status}", { status: t(alert.status || "active") })}</div>
                   <div className="text-terminal-muted">
-                    Cooldown: {alert.cooldown_minutes || 0}m | Triggers: {alert.trigger_count || 0}
-                    {alert.max_triggers ? ` / ${alert.max_triggers}` : " / unlimited"}
+                    {t("Cooldown: {minutes}m | Triggers: {count}", { minutes: alert.cooldown_minutes || 0, count: alert.trigger_count || 0 })}
+                    {alert.max_triggers ? ` / ${alert.max_triggers}` : ` / ${t("unlimited")}`}
                   </div>
                 </div>
                 <div className="space-y-1 text-xs">
                   <div className="text-terminal-text">{summarizeAlert(alert)}</div>
-                  <div className="text-terminal-muted">Logic: {alert.logic || "AND"}</div>
-                  {alert.expiry_date ? <div className="text-terminal-muted">Expires: {new Date(alert.expiry_date).toLocaleString()}</div> : null}
+                  <div className="text-terminal-muted">{t("Logic: {logic}", { logic: alert.logic || "AND" })}</div>
+                  {alert.expiry_date ? <div className="text-terminal-muted">{t("Expires: {time}", { time: fmtDateTime(new Date(alert.expiry_date)) })}</div> : null}
                 </div>
                 <div className="space-y-1 text-xs">
-                  <div className="text-terminal-muted">Delivery</div>
+                  <div className="text-terminal-muted">{t("Delivery")}</div>
                   <div className="flex flex-wrap gap-1">
                     {(alert.delivery_channels || alert.channels || []).map((channel) => (
                       <span key={`${alert.id}-${channel}`} className="rounded border border-terminal-border px-1.5 py-0.5 uppercase text-terminal-muted">
@@ -230,25 +233,25 @@ export function AlertsPage() {
                       setBuilderOpen(true);
                     }}
                   >
-                    Edit
+                    {t("Edit")}
                   </button>
                   <button
                     className="min-h-[40px] rounded border border-terminal-border px-3 py-2 text-terminal-muted"
                     onClick={() => void updateAlert(alert.id, { status: alert.status === "paused" ? "active" : "paused" }).then(loadAlerts)}
                   >
-                    {alert.status === "paused" ? "Resume" : "Pause"}
+                    {alert.status === "paused" ? t("Resume") : t("Pause")}
                   </button>
                   <button
                     className="min-h-[40px] rounded border border-terminal-border px-3 py-2 text-terminal-muted"
                     onClick={() => void handleTest(alert.id)}
                   >
-                    Test
+                    {t("Test")}
                   </button>
                   <button
                     className="min-h-[40px] rounded border border-terminal-neg px-3 py-2 text-terminal-neg"
                     onClick={() => void deleteAlert(alert.id).then(loadAlerts)}
                   >
-                    Delete
+                    {t("Delete")}
                   </button>
                 </div>
                 <div className="hidden sm:flex flex-wrap items-start justify-end gap-2 text-xs">
@@ -259,25 +262,25 @@ export function AlertsPage() {
                       setBuilderOpen(true);
                     }}
                   >
-                    Edit
+                    {t("Edit")}
                   </button>
                   <button
                     className="rounded border border-terminal-border px-3 py-2 text-terminal-muted"
                     onClick={() => void updateAlert(alert.id, { status: alert.status === "paused" ? "active" : "paused" }).then(loadAlerts)}
                   >
-                    {alert.status === "paused" ? "Resume" : "Pause"}
+                    {alert.status === "paused" ? t("Resume") : t("Pause")}
                   </button>
                   <button
                     className="rounded border border-terminal-border px-3 py-2 text-terminal-muted"
                     onClick={() => void handleTest(alert.id)}
                   >
-                    Test
+                    {t("Test")}
                   </button>
                   <button
                     className="rounded border border-terminal-neg px-3 py-2 text-terminal-neg"
                     onClick={() => void deleteAlert(alert.id).then(loadAlerts)}
                   >
-                    Delete
+                    {t("Delete")}
                   </button>
                 </div>
               </div>
@@ -288,13 +291,13 @@ export function AlertsPage() {
 
       {tab === "history" ? (
         <div className="space-y-3 rounded border border-terminal-border bg-terminal-panel p-3">
-          {history.length === 0 ? <div className="text-xs text-terminal-muted">No triggered alerts yet.</div> : null}
+          {history.length === 0 ? <div className="text-xs text-terminal-muted">{t("No triggered alerts yet.")}</div> : null}
           {history.map((item) => (
             <div key={item.id} className="rounded border border-terminal-border bg-terminal-bg p-3 text-xs">
               <div className="font-semibold text-terminal-text">{item.symbol}</div>
               <div className="text-terminal-muted">{item.condition_type}</div>
               <div className="text-terminal-muted">
-                Value: {item.triggered_value ?? "-"} | {new Date(item.triggered_at).toLocaleString()}
+                {t("Value: {value}", { value: item.triggered_value ?? "-" })} | {fmtDateTime(new Date(item.triggered_at))}
               </div>
             </div>
           ))}
@@ -304,17 +307,17 @@ export function AlertsPage() {
               disabled={historyPage <= 1}
               onClick={() => void loadHistory(historyPage - 1)}
             >
-              Previous
+              {t("Previous")}
             </button>
             <div className="text-terminal-muted">
-              Page {historyPage} of {Math.max(1, Math.ceil(historyTotal / 10))}
+              {t("Page {page} of {total}", { page: historyPage, total: Math.max(1, Math.ceil(historyTotal / 10)) })}
             </div>
             <button
               className="rounded border border-terminal-border px-2 py-1 text-terminal-muted disabled:opacity-40"
               disabled={historyPage >= Math.ceil(historyTotal / 10)}
               onClick={() => void loadHistory(historyPage + 1)}
             >
-              Next
+              {t("Next")}
             </button>
           </div>
         </div>
@@ -322,42 +325,42 @@ export function AlertsPage() {
 
       {tab === "settings" ? (
         <div className="space-y-3 rounded border border-terminal-border bg-terminal-panel p-3 text-xs">
-          <div className="font-semibold text-terminal-accent">Default Delivery Settings</div>
+          <div className="font-semibold text-terminal-accent">{t("Default Delivery Settings")}</div>
           <input
-            aria-label="Default Webhook URL"
+            aria-label={t("Default Webhook URL")}
             className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-2"
             value={defaultDeliveryConfig.webhook_url || ""}
             onChange={(event) => setDefaultDeliveryConfig((prev) => ({ ...prev, webhook_url: event.target.value }))}
-            placeholder="Webhook URL"
+            placeholder={t("Webhook URL")}
           />
           <div className="grid gap-2 md:grid-cols-2">
             <input
-              aria-label="Default Telegram Bot Token"
+              aria-label={t("Default Telegram Bot Token")}
               className="rounded border border-terminal-border bg-terminal-bg px-2 py-2"
               value={defaultDeliveryConfig.telegram_token || ""}
               onChange={(event) => setDefaultDeliveryConfig((prev) => ({ ...prev, telegram_token: event.target.value }))}
-              placeholder="Telegram Bot Token"
+              placeholder={t("Telegram Bot Token")}
             />
             <input
-              aria-label="Default Telegram Chat ID"
+              aria-label={t("Default Telegram Chat ID")}
               className="rounded border border-terminal-border bg-terminal-bg px-2 py-2"
               value={defaultDeliveryConfig.telegram_chat_id || ""}
               onChange={(event) => setDefaultDeliveryConfig((prev) => ({ ...prev, telegram_chat_id: event.target.value }))}
-              placeholder="Telegram Chat ID"
+              placeholder={t("Telegram Chat ID")}
             />
           </div>
           <input
-            aria-label="Default Discord Webhook URL"
+            aria-label={t("Default Discord Webhook URL")}
             className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-2"
             value={defaultDeliveryConfig.discord_webhook_url || ""}
             onChange={(event) => setDefaultDeliveryConfig((prev) => ({ ...prev, discord_webhook_url: event.target.value }))}
-            placeholder="Discord Webhook URL"
+            placeholder={t("Discord Webhook URL")}
           />
           <button
             className="rounded border border-terminal-accent bg-terminal-accent/15 px-3 py-2 text-xs text-terminal-accent"
             onClick={() => window.localStorage.setItem(DELIVERY_SETTINGS_KEY, JSON.stringify(defaultDeliveryConfig))}
           >
-            Save Delivery Defaults
+            {t("Save Delivery Defaults")}
           </button>
         </div>
       ) : null}

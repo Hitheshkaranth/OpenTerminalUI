@@ -3,12 +3,14 @@ import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YA
 
 import { fetchPCR, fetchPCRByStrike, fetchPCRHistory } from "../api/fnoApi";
 import { useFnoContext } from "../FnoLayout";
+import { useT } from "../../i18n";
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
 
 export function PCRPage() {
+  const t = useT();
   const { symbol, expiry } = useFnoContext();
   const currentQuery = useQuery({
     queryKey: ["fno-pcr-current", symbol, expiry],
@@ -66,7 +68,7 @@ export function PCRPage() {
     (currentQuery.error as Error | undefined)?.message ||
     (historyQuery.error as Error | undefined)?.message ||
     (byStrikeQuery.error as Error | undefined)?.message ||
-    "Failed to load PCR data";
+    t("Failed to load PCR data");
 
   const onRetry = () => {
     void currentQuery.refetch();
@@ -82,19 +84,19 @@ export function PCRPage() {
     <div className="space-y-3">
       {isLoading && (
         <div className="rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs text-terminal-muted">
-          Loading PCR data for {symbol}...
+          {t("Loading PCR data for {symbol}...", { symbol })}
         </div>
       )}
       {hasError && (
         <div className="rounded border border-terminal-neg bg-terminal-neg/10 px-3 py-2 text-xs text-terminal-neg">
-          <div className="font-semibold">PCR feed error</div>
+          <div className="font-semibold">{t("PCR feed error")}</div>
           <div className="mt-1 break-all">{errorMessage}</div>
-          <button className="mt-2 rounded border border-terminal-neg px-2 py-1 text-[11px]" onClick={onRetry}>Retry</button>
+          <button className="mt-2 rounded border border-terminal-neg px-2 py-1 text-[11px]" onClick={onRetry}>{t("Retry")}</button>
         </div>
       )}
 
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="text-xs font-semibold uppercase tracking-wide text-terminal-accent">Current PCR</div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-terminal-accent">{t("Current PCR")}</div>
         <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-[260px_1fr]">
           <svg viewBox="0 0 200 120" className="h-28 w-full">
             <path d="M20 100 A80 80 0 0 1 65 31" fill="none" stroke="#ff4d4f" strokeWidth="12" />
@@ -106,9 +108,9 @@ export function PCRPage() {
             <text x="100" y="116" textAnchor="middle" fill="#d8dde7" fontSize="13">{Number.isFinite(pcr) ? pcr.toFixed(2) : "--"}</text>
           </svg>
           <div className="text-sm">
-            <div>PCR (OI): <span className="font-semibold">{Number.isFinite(pcr) ? pcr.toFixed(2) : "--"}</span></div>
-            <div>PCR (Vol): <span className="font-semibold">{Number.isFinite(pcrVol) ? pcrVol.toFixed(2) : "--"}</span></div>
-            <div>Signal: <span className="font-semibold">{currentQuery.data?.signal || "No data"}</span></div>
+            <div>{t("PCR (OI):")} <span className="font-semibold">{Number.isFinite(pcr) ? pcr.toFixed(2) : "--"}</span></div>
+            <div>{t("PCR (Vol):")} <span className="font-semibold">{Number.isFinite(pcrVol) ? pcrVol.toFixed(2) : "--"}</span></div>
+            <div>{t("Signal:")} <span className="font-semibold">{currentQuery.data?.signal ? t(currentQuery.data.signal) : t("No data")}</span></div>
             <div className="mt-2 h-4 w-full overflow-hidden rounded border border-terminal-border bg-terminal-bg">
               <div className="h-full" style={{ width: `${gaugePct}%`, background: `linear-gradient(90deg,#ff4d4f 0%,#ffb74d 35%,#00c176 70%,#007a4b 100%)` }} />
             </div>
@@ -117,7 +119,7 @@ export function PCRPage() {
       </div>
 
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">PCR Trend (30D)</div>
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">{t("PCR Trend (30D)")}</div>
         <div className="h-64 w-full">
           {historyData.length ? (
             <ResponsiveContainer width="100%" height="100%">
@@ -133,13 +135,13 @@ export function PCRPage() {
               </LineChart>
             </ResponsiveContainer>
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-terminal-muted">No PCR trend data available</div>
+            <div className="flex h-full items-center justify-center text-xs text-terminal-muted">{t("No PCR trend data available")}</div>
           )}
         </div>
       </div>
 
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">PCR By Strike</div>
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">{t("PCR By Strike")}</div>
         <div className="h-64 w-full">
           {compactByStrike.length ? (
             <ResponsiveContainer width="100%" height="100%">
@@ -152,7 +154,7 @@ export function PCRPage() {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-terminal-muted">No by-strike PCR data available</div>
+            <div className="flex h-full items-center justify-center text-xs text-terminal-muted">{t("No by-strike PCR data available")}</div>
           )}
         </div>
       </div>

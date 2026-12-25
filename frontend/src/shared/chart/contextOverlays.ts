@@ -1,4 +1,5 @@
 import type { CorporateEvent, PitFundamentalsResponse } from "../../types";
+import { formatDateTime as fmtDateTime } from "../../i18n/format";
 
 export type ContextOverlayKind = "event" | "action";
 export type ContextOverlayTone = "positive" | "negative" | "warning" | "info" | "neutral";
@@ -267,7 +268,7 @@ export function describeSessionState(
     label === "RTH" ? "positive" : label === "PRE" ? "info" : "warning";
   return {
     label: replayEnabled ? `REPLAY ${label}` : label,
-    detail: new Date(bar.time * 1000).toLocaleString(),
+    detail: fmtDateTime(new Date(bar.time * 1000)),
     tone,
   };
 }

@@ -1,5 +1,6 @@
 import { TerminalButton } from "../../../components/terminal/TerminalButton";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 import type { ScreenerView } from "./ScreenerContext";
 import { useScreenerContext } from "./ScreenerContext";
 
@@ -13,13 +14,14 @@ const views: Array<{ id: ScreenerView; label: string }> = [
 ];
 
 export function ViewToggle() {
+  const t = useT();
   const { view, setView } = useScreenerContext();
   return (
-    <TerminalPanel title="View" subtitle="Workspace Mode">
+    <TerminalPanel title={t("View")} subtitle={t("Workspace Mode")}>
       <div className="flex flex-wrap gap-1">
         {views.map((item) => (
           <TerminalButton key={item.id} variant={view === item.id ? "accent" : "default"} onClick={() => setView(item.id)}>
-            {item.label}
+            {t(item.label)}
           </TerminalButton>
         ))}
       </div>

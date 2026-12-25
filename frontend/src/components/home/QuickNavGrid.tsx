@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useT } from "../../i18n";
+
 export type QuickNavItem = {
   id: string;
   label: string;
@@ -29,9 +31,10 @@ export function QuickNavGrid({
   selectedItemId = null,
   columnCount = 4,
   className = "",
-  ariaLabel = "Quick navigation grid",
+  ariaLabel,
   onSelect,
 }: QuickNavGridProps) {
+  const t = useT();
   const flatItems = useMemo(() => sections.flatMap((section) => section.items), [sections]);
   const [activeIndex, setActiveIndex] = useState(0);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -53,7 +56,7 @@ export function QuickNavGrid({
   let runningIndex = 0;
 
   return (
-    <div className={["ot-home-widget-nav", className].filter(Boolean).join(" ")} aria-label={ariaLabel}>
+    <div className={["ot-home-widget-nav", className].filter(Boolean).join(" ")} aria-label={ariaLabel ?? t("Quick navigation grid")}>
       {sections.map((section) => {
         const sectionStartIndex = runningIndex;
         runningIndex += section.items.length;
@@ -62,7 +65,7 @@ export function QuickNavGrid({
           <section key={section.id} className="ot-home-widget-nav-section" aria-labelledby={`quick-nav-${section.id}`}>
             <header className="ot-home-widget-nav-section-header">
               <h3 id={`quick-nav-${section.id}`} className="ot-home-widget-nav-section-title">
-                {section.title}
+                {t(section.title)}
               </h3>
             </header>
             <div
@@ -85,7 +88,7 @@ export function QuickNavGrid({
                     data-selected={isSelected ? "true" : "false"}
                     disabled={item.disabled}
                     aria-keyshortcuts={item.shortcut}
-                    aria-label={item.description ? `${item.label}. ${item.description}` : item.label}
+                    aria-label={item.description ? `${t(item.label)}. ${t(item.description)}` : t(item.label)}
                     tabIndex={isTabStop ? 0 : -1}
                     onClick={() => {
                       if (item.disabled) return;
@@ -128,9 +131,9 @@ export function QuickNavGrid({
                       }
                     }}
                   >
-                    <span className="ot-home-widget-nav-label">{item.label}</span>
+                    <span className="ot-home-widget-nav-label">{t(item.label)}</span>
                     <span className="ot-home-widget-shortcut">{item.shortcut}</span>
-                    {item.description ? <span className="ot-home-widget-nav-description">{item.description}</span> : null}
+                    {item.description ? <span className="ot-home-widget-nav-description">{t(item.description)}</span> : null}
                   </button>
                 );
               })}

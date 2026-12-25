@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { useT } from "../../../i18n";
+
 type CommandBarProps = {
   onSelectCommand: (command: string) => void;
 };
@@ -7,6 +9,7 @@ type CommandBarProps = {
 const COMMANDS = ["/bt run", "/chart equity", "/chart drawdown", "/chart monthly", "/risk summary"];
 
 export function CommandBar({ onSelectCommand }: CommandBarProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -35,7 +38,7 @@ export function CommandBar({ onSelectCommand }: CommandBarProps) {
           autoFocus
           value={query}
           onChange={(ev) => setQuery(ev.target.value)}
-          placeholder="Type /bt, /chart, /risk..."
+          placeholder={t("Type /bt, /chart, /risk...")}
           className="w-full border-b border-terminal-border bg-terminal-bg px-3 py-2 text-sm outline-none"
         />
         <div className="max-h-64 overflow-auto p-2">

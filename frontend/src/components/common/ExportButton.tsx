@@ -3,6 +3,7 @@ import { ArrowDownTrayIcon, ClipboardIcon, DocumentArrowDownIcon, TableCellsIcon
 import { TerminalButton } from "../terminal/TerminalButton";
 import { api } from "../../api/client";
 import { spreadsheetClipboardCell } from "../../utils/spreadsheetText";
+import { useT } from "../../i18n";
 
 interface ExportButtonProps {
   source: string;
@@ -12,6 +13,7 @@ interface ExportButtonProps {
 }
 
 export function ExportButton({ source, data, filename, disabled }: ExportButtonProps) {
+  const t = useT();
   const [loading, setLoading] = useState(false);
   const [showDropdown, setShowModal] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export function ExportButton({ source, data, filename, disabled }: ExportButtonP
       }
     } catch (e) {
       setFailed(true);
-      setMessage("Export failed. Check your connection and try again.");
+      setMessage(t("Export failed. Check your connection and try again."));
     } finally {
       setLoading(false);
       setShowModal(false);
@@ -48,10 +50,10 @@ export function ExportButton({ source, data, filename, disabled }: ExportButtonP
     try {
       await navigator.clipboard.writeText(content);
       setFailed(false);
-      setMessage("Copied spreadsheet text to clipboard.");
+      setMessage(t("Copied spreadsheet text to clipboard."));
     } catch {
       setFailed(true);
-      setMessage("Clipboard access is unavailable. Export to CSV instead.");
+      setMessage(t("Clipboard access is unavailable. Export to CSV instead."));
     }
     setShowModal(false);
   };
@@ -72,11 +74,11 @@ export function ExportButton({ source, data, filename, disabled }: ExportButtonP
       <TerminalButton
         onClick={() => setShowModal(!showDropdown)}
         disabled={disabled || !data.length || loading}
-        title="Export data"
+        title={t("Export data")}
       >
         <div className="flex items-center gap-1">
           <ArrowDownTrayIcon className="h-3.5 w-3.5" />
-          <span>{loading ? "..." : "Export"}</span>
+          <span>{loading ? "..." : t("Export")}</span>
         </div>
       </TerminalButton>
       {message && <p role={failed ? "alert" : "status"} className="mt-2 max-w-xs text-xs leading-5 text-terminal-text">{message}</p>}
@@ -91,21 +93,21 @@ export function ExportButton({ source, data, filename, disabled }: ExportButtonP
                 className="flex w-full items-center gap-2 px-3 py-2 text-xs text-terminal-muted hover:bg-terminal-bg hover:text-terminal-text"
               >
                 <DocumentArrowDownIcon className="h-3.5 w-3.5" />
-                <span>Export to CSV</span>
+                <span>{t("Export to CSV")}</span>
               </button>
               <button
                 onClick={() => handleExport("excel")}
                 className="flex w-full items-center gap-2 px-3 py-2 text-xs text-terminal-muted hover:bg-terminal-bg hover:text-terminal-text"
               >
                 <TableCellsIcon className="h-3.5 w-3.5" />
-                <span>Export to Excel</span>
+                <span>{t("Export to Excel")}</span>
               </button>
               <button
                 onClick={copyToClipboard}
                 className="flex w-full items-center gap-2 px-3 py-2 text-xs text-terminal-muted hover:bg-terminal-bg hover:text-terminal-text border-t border-terminal-border mt-1"
               >
                 <ClipboardIcon className="h-3.5 w-3.5" />
-                <span>Copy to Clipboard</span>
+                <span>{t("Copy to Clipboard")}</span>
               </button>
             </div>
           </div>

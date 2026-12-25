@@ -3,6 +3,7 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 import { TerminalBadge } from "../../components/terminal/TerminalBadge";
 import { TerminalPanel } from "../../components/terminal/TerminalPanel";
 import { terminalColors } from "../../theme/terminal";
+import { useT } from "../../i18n";
 
 export type NewsSentimentOverviewProps = {
   overallLabel: "Bullish" | "Bearish" | "Neutral";
@@ -39,6 +40,7 @@ function sectorBackground(avgSentiment: number) {
 }
 
 export function NewsSentimentOverview(props: NewsSentimentOverviewProps): JSX.Element {
+  const t = useT();
   const {
     overallLabel,
     averageScore,
@@ -56,15 +58,15 @@ export function NewsSentimentOverview(props: NewsSentimentOverviewProps): JSX.El
   } = props;
 
   return (
-    <TerminalPanel title="Sentiment" subtitle={`${totalArticles} articles · ${periodDays}d`}>
+    <TerminalPanel title={t("Sentiment")} subtitle={t("{count} articles · {days}d", { count: totalArticles, days: periodDays })}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <TerminalBadge variant={sentimentVariant(overallLabel)}>{overallLabel}</TerminalBadge>
+          <TerminalBadge variant={sentimentVariant(overallLabel)}>{t(overallLabel)}</TerminalBadge>
           <span className="text-sm font-semibold tabular-nums">{formatScore(averageScore)}</span>
         </div>
 
         <div>
-          <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">Distribution</div>
+          <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">{t("Distribution")}</div>
           <div className="h-2 w-full overflow-hidden rounded bg-terminal-bg">
             <div className="flex h-full w-full">
               <div style={{ width: `${bullishPct}%`, background: terminalColors.positive }} />
@@ -73,17 +75,17 @@ export function NewsSentimentOverview(props: NewsSentimentOverviewProps): JSX.El
             </div>
           </div>
           <div className="mt-1 flex justify-between text-[11px] text-terminal-muted">
-            <span>Bullish {bullishPct}%</span>
-            <span>Neutral {neutralPct}%</span>
-            <span>Bearish {bearishPct}%</span>
+            <span>{t("Bullish {pct}%", { pct: bullishPct })}</span>
+            <span>{t("Neutral {pct}%", { pct: neutralPct })}</span>
+            <span>{t("Bearish {pct}%", { pct: bearishPct })}</span>
           </div>
         </div>
 
         <div>
-          <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">{periodDays}-day trend</div>
+          <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-terminal-muted">{t("{days}-day trend", { days: periodDays })}</div>
           <div className="h-28 w-full">
           {dailySentiment.length < 2 ? (
-            <div className="flex h-full items-center justify-center rounded border border-dashed border-terminal-border text-[11px] text-terminal-muted">Not enough history yet</div>
+            <div className="flex h-full items-center justify-center rounded border border-dashed border-terminal-border text-[11px] text-terminal-muted">{t("Not enough history yet")}</div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={dailySentiment}>
@@ -97,7 +99,7 @@ export function NewsSentimentOverview(props: NewsSentimentOverviewProps): JSX.El
                     color: terminalColors.text,
                   }}
                 />
-                <Line type="monotone" dataKey="avg_score" stroke={terminalColors.accent} strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="avg_score" name={t("avg_score")} stroke={terminalColors.accent} strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -120,11 +122,11 @@ export function NewsSentimentOverview(props: NewsSentimentOverviewProps): JSX.El
         ) : null}
 
         <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-          <div className="mb-1 text-[11px] text-terminal-muted">Keyword Alerts (comma separated)</div>
+          <div className="mb-1 text-[11px] text-terminal-muted">{t("Keyword Alerts (comma separated)")}</div>
           <input
             value={keywordInput}
             onChange={(event) => onKeywordChange(event.target.value)}
-            placeholder="FDA approval, CEO resign, acquisition"
+            placeholder={t("FDA approval, CEO resign, acquisition")}
             className="w-full rounded border border-terminal-border bg-terminal-panel px-2 py-1 text-xs outline-none focus:border-terminal-accent"
           />
           {keywordHits.length ? (
@@ -143,7 +145,7 @@ export function NewsSentimentOverview(props: NewsSentimentOverviewProps): JSX.El
 
         {topSources.length ? (
           <div className="rounded border border-terminal-border bg-terminal-bg p-2">
-            <div className="mb-1 text-[11px] text-terminal-muted">Top News Sources ({periodDays}d)</div>
+            <div className="mb-1 text-[11px] text-terminal-muted">{t("Top News Sources ({days}d)", { days: periodDays })}</div>
             <div className="grid grid-cols-1 gap-1">
               {topSources.slice(0, 6).map((row) => (
                 <div key={row.source} className="flex items-center justify-between rounded border border-terminal-border px-2 py-1 text-[11px]">

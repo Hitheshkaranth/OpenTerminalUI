@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { useT } from "../../i18n";
+
 export type LiveClockZone = {
   id: string;
   label: string;
@@ -35,8 +37,9 @@ export function LiveClockStrip({
   now,
   updateIntervalMs = 1000,
   className = "",
-  ariaLabel = "Live timezone clocks",
+  ariaLabel,
 }: LiveClockStripProps) {
+  const t = useT();
   const [currentTime, setCurrentTime] = useState<Date>(() => now ?? new Date());
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export function LiveClockStrip({
   );
 
   return (
-    <div className={["ot-home-widget-clock-strip", className].filter(Boolean).join(" ")} role="list" aria-label={ariaLabel}>
+    <div className={["ot-home-widget-clock-strip", className].filter(Boolean).join(" ")} role="list" aria-label={ariaLabel ?? t("Live timezone clocks")}>
       {entries.map((entry) => (
         <div key={entry.id} className="ot-home-widget-clock-chip" role="listitem">
           <span className="ot-home-widget-clock-label">{entry.label}</span>

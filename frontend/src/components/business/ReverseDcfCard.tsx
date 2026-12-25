@@ -12,6 +12,7 @@ import { TerminalBadge } from "../terminal/TerminalBadge";
 import { TerminalInput } from "../terminal/TerminalInput";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { TerminalTable } from "../terminal/TerminalTable";
+import { useT } from "../../i18n";
 
 export type ReverseDcfCardProps = { symbol: string; market?: string; compact?: boolean };
 
@@ -74,6 +75,7 @@ function formatAssumption(
 const BASIS_LABELS: Record<ReverseDcfBasis, string> = { fcf: "Free cash flow", net_income: "Net income" };
 
 export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
+  const t = useT();
   const [discountState, setDiscountState] = useState("0.12");
   const [growthState, setGrowthState] = useState("0.04");
   const [yearsState, setYearsState] = useState("10");
@@ -119,31 +121,31 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
   const assumed = useMemo(() => {
     if (!reverseDcf) return null;
     const rows = [
-      { label: "Price", value: formatAssumption(reverseDcf.price, reverseDcf.currency) },
-      { label: "Market cap", value: formatAssumption(reverseDcf.market_cap, reverseDcf.currency, { large: true }) },
-      { label: "Net debt", value: formatAssumption(reverseDcf.net_debt, reverseDcf.currency, { large: true }) },
+      { label: t("Price"), value: formatAssumption(reverseDcf.price, reverseDcf.currency) },
+      { label: t("Market cap"), value: formatAssumption(reverseDcf.market_cap, reverseDcf.currency, { large: true }) },
+      { label: t("Net debt"), value: formatAssumption(reverseDcf.net_debt, reverseDcf.currency, { large: true }) },
       {
-        label: `Base cash flow (${BASIS_LABELS[reverseDcf.basis]})`,
+        label: t("Base cash flow ({basis})", { basis: t(BASIS_LABELS[reverseDcf.basis]) }),
         value: formatAssumption(reverseDcf.base_cash_flow, reverseDcf.currency, { large: true }),
       },
     ];
     return rows;
-  }, [reverseDcf]);
+  }, [reverseDcf, t]);
 
   if (isLoading) {
     return (
-      <TerminalPanel title="Reverse DCF" subtitle="Loading…">
-        <div className="px-2.5 py-6 text-terminal-muted text-[11px]">Loading reverse DCF…</div>
+      <TerminalPanel title={t("Reverse DCF")} subtitle={t("Loading…")}>
+        <div className="px-2.5 py-6 text-terminal-muted text-[11px]">{t("Loading reverse DCF…")}</div>
       </TerminalPanel>
     );
   }
 
   if (isError) {
     return (
-      <TerminalPanel title="Reverse DCF" subtitle="Error">
+      <TerminalPanel title={t("Reverse DCF")} subtitle={t("Error")}>
         <div className="px-2.5 py-6">
           <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-3 py-2 ot-type-ui text-[11px] text-terminal-neg">
-            {error instanceof Error ? error.message : "Failed to load reverse DCF."}
+            {error instanceof Error ? error.message : t("Failed to load reverse DCF.")}
           </div>
         </div>
       </TerminalPanel>
@@ -152,10 +154,10 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
 
   if (!reverseDcf) {
     return (
-      <TerminalPanel title="Reverse DCF" subtitle="Not available yet">
+      <TerminalPanel title={t("Reverse DCF")} subtitle={t("Not available yet")}>
         <div className="flex flex-col gap-2 px-2.5 py-6">
           <div className="rounded-sm border border-terminal-border bg-terminal-panel px-3 py-4 ot-type-ui text-center text-[11px] text-terminal-muted">
-            No valuation data to build a reverse DCF for this company yet.
+            {t("No valuation data to build a reverse DCF for this company yet.")}
           </div>
         </div>
       </TerminalPanel>
@@ -174,32 +176,32 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
     const revenueCagr = h.revenue_cagr_5y ?? h.revenue_cagr_3y;
     const profitCagr = h.profit_cagr_5y ?? h.profit_cagr_3y;
     return (
-      <TerminalPanel title="Reverse DCF" subtitle="What the price implies">
+      <TerminalPanel title={t("Reverse DCF")} subtitle={t("What the price implies")}>
         <div className="flex flex-col gap-3 px-2.5 py-3">
           {verdict === "not_meaningful" ? (
             <div className="rounded-sm border border-terminal-border bg-terminal-panel px-2.5 py-2 ot-type-ui text-terminal-muted text-[11px]">
-              Implied growth is not meaningful with the current inputs.
+              {t("Implied growth is not meaningful with the current inputs.")}
             </div>
           ) : null}
           <div className="flex items-baseline justify-between gap-2">
-            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">Implied growth</span>
+            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">{t("Implied growth")}</span>
             <span className="ot-type-data text-3xl font-semibold text-terminal-text">
               {fmtPctPoints(reverseDcf.implied_growth_pct)}
             </span>
           </div>
           <div className="flex flex-col gap-1 border-t border-terminal-border pt-2 ot-type-ui text-[11px] text-terminal-muted">
             <div className="flex items-center justify-between gap-3">
-              <span>Historical {revYears}y revenue CAGR</span>
+              <span>{t("Historical {years}y revenue CAGR", { years: revYears })}</span>
               <span className={growthFg(revenueCagr)}>{fmtPct(revenueCagr)}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span>Historical {profitYears}y profit CAGR</span>
+              <span>{t("Historical {years}y profit CAGR", { years: profitYears })}</span>
               <span className={growthFg(profitCagr)}>{fmtPct(profitCagr)}</span>
             </div>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">Read</span>
-            <TerminalBadge variant={meta.variant}>{meta.label}</TerminalBadge>
+            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">{t("Read")}</span>
+            <TerminalBadge variant={meta.variant}>{t(meta.label)}</TerminalBadge>
           </div>
         </div>
       </TerminalPanel>
@@ -208,18 +210,18 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
 
   return (
     <TerminalPanel
-      title="Reverse DCF"
-      subtitle={isRefetching ? "Recalculating…" : "What growth the price implies"}
+      title={t("Reverse DCF")}
+      subtitle={isRefetching ? t("Recalculating…") : t("What growth the price implies")}
       actions={
         isRefetching ? (
-          <span className="ot-type-ui text-[10px] text-terminal-muted">Recalculating…</span>
+          <span className="ot-type-ui text-[10px] text-terminal-muted">{t("Recalculating…")}</span>
         ) : null
       }
     >
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3 rounded-sm border border-terminal-border bg-terminal-panel p-3 sm:grid-cols-4">
           <label className="flex flex-col gap-1">
-            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">Discount rate</span>
+            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">{t("Discount rate")}</span>
             <TerminalInput
               as="input"
               type="number"
@@ -230,7 +232,7 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">Terminal growth</span>
+            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">{t("Terminal growth")}</span>
             <TerminalInput
               as="input"
               type="number"
@@ -241,7 +243,7 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">Years</span>
+            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">{t("Years")}</span>
             <TerminalInput
               as="input"
               type="number"
@@ -252,7 +254,7 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
             />
           </label>
           <div className="flex flex-col gap-1">
-            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">Basis</span>
+            <span className="ot-type-label uppercase text-terminal-muted text-[10px]">{t("Basis")}</span>
             <div className="inline-flex items-center gap-1 rounded-sm border border-terminal-border p-0.5">
               {(Object.keys(BASIS_LABELS) as ReverseDcfBasis[]).map((b) => {
                 const active = b === basisState;
@@ -268,7 +270,7 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
                       .join(" ")
                       .trim()}
                   >
-                    {b === "fcf" ? "FCF" : "Net income"}
+                    {b === "fcf" ? "FCF" : t("Net income")}
                   </button>
                 );
               })}
@@ -277,14 +279,14 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
         </div>
 
         <section className="flex flex-col gap-2">
-          <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-muted">Assumptions</h3>
+          <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-muted">{t("Assumptions")}</h3>
           <TerminalTable
             density="compact"
-            emptyText="No assumptions"
+            emptyText={t("No assumptions")}
             rowKey={(r) => r.label}
 columns={[
-          { key: "label", label: "Assumption", render: (row) => <span className="ot-type-data text-[11px] text-terminal-text">{row.label}</span> },
-          { key: "value", label: "Value", align: "right", render: (row) => <span className="ot-type-data text-right text-[11px] text-terminal-text">{row.value}</span> },
+          { key: "label", label: t("Assumption"), render: (row) => <span className="ot-type-data text-[11px] text-terminal-text">{row.label}</span> },
+          { key: "value", label: t("Value"), align: "right", render: (row) => <span className="ot-type-data text-right text-[11px] text-terminal-text">{row.value}</span> },
         ]}
             rows={assumed || []}
           />
@@ -292,7 +294,7 @@ columns={[
 
         <section className="flex flex-col gap-2">
           <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-muted">
-            Implied growth — sensitivity
+            {t("Implied growth — sensitivity")}
           </h3>
           <div className="overflow-x-auto">
             <div className="inline-block min-w-full border border-terminal-border bg-terminal-panel">
@@ -300,7 +302,7 @@ columns={[
                 <thead>
                   <tr>
                     <th className="sticky left-0 z-10 bg-terminal-panel px-2 py-1.5 text-left ot-type-label text-[10px] uppercase text-terminal-muted border-r border-terminal-border">
-                      Disc. \ Term.
+                      {t("Disc. \\ Term.")}
                     </th>
                     {(reverseDcf.sensitivity ?? EMPTY_SENSITIVITY).terminal_growths.map((g, idx) => (
                       <th key={idx} className="px-2 py-1.5 text-right ot-type-label text-[10px] uppercase text-terminal-muted">
@@ -320,7 +322,7 @@ columns={[
                         return (
                           <td
                             key={ci}
-                            title={`Discount ${pctLabel(r)} · Terminal ${pctLabel((reverseDcf.sensitivity ?? EMPTY_SENSITIVITY).terminal_growths[ci] ?? 0)} · Implied growth ${fmtPctPoints(cell)}`}
+                            title={t("Discount {discount} · Terminal {terminal} · Implied growth {growth}", { discount: pctLabel(r), terminal: pctLabel((reverseDcf.sensitivity ?? EMPTY_SENSITIVITY).terminal_growths[ci] ?? 0), growth: fmtPctPoints(cell) })}
                             style={{ background: style.bg }}
                             className={`border-r border-b border-terminal-border px-3 py-1.5 text-center ot-type-data text-[11px] min-w-[56px] ${style.fg}`}
                           >
@@ -338,7 +340,7 @@ columns={[
 
         {reverseDcf.notes?.length ? (
           <section className="flex flex-col gap-2">
-            <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-muted">Notes</h3>
+            <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-muted">{t("Notes")}</h3>
             <ul className="space-y-1 ot-type-ui text-[11px] text-terminal-text">
               {reverseDcf.notes.map((note, idx) => (
                 <li key={idx} className="flex gap-2 border-l border-terminal-border pl-2">

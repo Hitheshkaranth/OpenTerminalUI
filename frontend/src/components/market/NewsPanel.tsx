@@ -6,6 +6,8 @@ import { useSettingsStore } from "../../store/settingsStore";
 import { TerminalButton } from "../terminal/TerminalButton";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { TerminalTable } from "../terminal/TerminalTable";
+import { useT } from "../../i18n";
+import { formatTime as fmtTime } from "../../i18n/format";
 
 type Scope = "symbol" | "market";
 
@@ -27,7 +29,7 @@ type Row = {
 function formatTime(value: string): string {
   const ts = Date.parse(value);
   if (!Number.isFinite(ts)) return "--:--";
-  return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return fmtTime(new Date(ts), { hour: "2-digit", minute: "2-digit" });
 }
 
 function openNewsUrl(url: string) {
@@ -36,6 +38,7 @@ function openNewsUrl(url: string) {
 }
 
 export function NewsPanel({ symbol, market, limit = 14 }: Props) {
+  const t = useT();
   const newsAutoRefresh = useSettingsStore((s) => s.newsAutoRefresh);
   const newsRefreshSec = useSettingsStore((s) => s.newsRefreshSec);
   const [scope, setScope] = useState<Scope>("symbol");
@@ -123,15 +126,15 @@ export function NewsPanel({ symbol, market, limit = 14 }: Props) {
 
   return (
     <TerminalPanel
-      title="News"
-      subtitle="Up/Down select | Enter open | R refresh | / search | Esc clear"
+      title={t("News")}
+      subtitle={t("Up/Down select | Enter open | R refresh | / search | Esc clear")}
       actions={
         <div className="flex items-center gap-1">
           <TerminalButton variant={scope === "symbol" ? "accent" : "default"} onClick={() => setScope("symbol")}>
-            Symbol
+            {t("Symbol")}
           </TerminalButton>
           <TerminalButton variant={scope === "market" ? "accent" : "default"} onClick={() => setScope("market")}>
-            Market
+            {t("Market")}
           </TerminalButton>
         </div>
       }
@@ -143,10 +146,10 @@ export function NewsPanel({ symbol, market, limit = 14 }: Props) {
           ref={searchInputRef}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search news (/)"
+          placeholder={t("Search news (/)")}
           className="w-full rounded-sm border border-terminal-border bg-terminal-bg px-2 py-1 text-[11px] outline-none focus:border-terminal-accent"
         />
-        {query.isLoading && <div className="py-3 text-center text-[11px] text-terminal-muted">Loading news...</div>}
+        {query.isLoading && <div className="py-3 text-center text-[11px] text-terminal-muted">{t("Loading news...")}</div>}
         {!query.isLoading && (
           <TerminalTable
             rows={rows}
@@ -158,14 +161,14 @@ export function NewsPanel({ symbol, market, limit = 14 }: Props) {
               if (row?.url) openNewsUrl(row.url);
             }}
             density="compact"
-            emptyText="No news items"
+            emptyText={t("No news items")}
             className="max-h-64"
             columns={[
-              { key: "time", label: "Time", widthClassName: "w-20", render: (row) => row.timeLabel },
-              { key: "source", label: "Source", widthClassName: "w-28", render: (row) => <span className="truncate">{row.source}</span> },
+              { key: "time", label: t("Time"), widthClassName: "w-20", render: (row) => row.timeLabel },
+              { key: "source", label: t("Source"), widthClassName: "w-28", render: (row) => <span className="truncate">{row.source}</span> },
               {
                 key: "headline",
-                label: "Headline",
+                label: t("Headline"),
                 render: (row) => (
                   <button type="button" onClick={() => openNewsUrl(row.url)} className="w-full text-left">
                     <div className="truncate text-terminal-text">{row.headline}</div>

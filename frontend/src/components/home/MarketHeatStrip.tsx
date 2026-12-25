@@ -1,3 +1,5 @@
+import { useT } from "../../i18n";
+
 export type MarketHeatStripItem = {
   id: string;
   label: string;
@@ -36,10 +38,11 @@ export function MarketHeatStrip({
   formatValue = formatDefaultValue,
   onSelect,
   className = "",
-  ariaLabel = "Market heat strip",
+  ariaLabel,
 }: MarketHeatStripProps) {
+  const t = useT();
   return (
-    <div className={["ot-home-widget-strip", className].filter(Boolean).join(" ")} role="list" aria-label={ariaLabel}>
+    <div className={["ot-home-widget-strip", className].filter(Boolean).join(" ")} role="list" aria-label={ariaLabel ?? t("Market heat strip")}>
       {items.map((item) => {
         const tone = toneForChange(item.changePct);
         const isSelected = selectedItemId === item.id;
@@ -69,7 +72,7 @@ export function MarketHeatStrip({
                 data-tone={tone}
                 data-selected={isSelected ? "true" : "false"}
                 aria-pressed={isSelected}
-                aria-label={`${item.label} ${formatValue(item.value)} ${typeof item.changePct === "number" ? `${item.changePct.toFixed(2)} percent` : ""}`.trim()}
+                aria-label={`${item.label} ${formatValue(item.value)} ${typeof item.changePct === "number" ? t("{value} percent", { value: item.changePct.toFixed(2) }) : ""}`.trim()}
                 onClick={handleSelect}
               >
                 {content}
@@ -79,7 +82,7 @@ export function MarketHeatStrip({
                 className={`ot-home-widget-strip-chip ${item.flash ? `ot-flash-${item.flash}` : ""}`.trim()}
                 data-tone={tone}
                 data-selected={isSelected ? "true" : "false"}
-                aria-label={`${item.label} ${formatValue(item.value)} ${typeof item.changePct === "number" ? `${item.changePct.toFixed(2)} percent` : ""}`.trim()}
+                aria-label={`${item.label} ${formatValue(item.value)} ${typeof item.changePct === "number" ? t("{value} percent", { value: item.changePct.toFixed(2) }) : ""}`.trim()}
               >
                 {content}
               </div>

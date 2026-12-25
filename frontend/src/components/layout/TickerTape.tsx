@@ -6,6 +6,9 @@ import { useMarketStatus } from "../../hooks/useStocks";
 import { useQuotesStore, useQuotesStream } from "../../realtime/useQuotesStream";
 import { useSettingsStore } from "../../store/settingsStore";
 import { useStockStore } from "../../store/stockStore";
+import { useT, type TranslateVars } from "../../i18n";
+
+type Translate = (text: string, vars?: TranslateVars) => string;
 
 type TapeItem = {
   key: string;
@@ -50,15 +53,17 @@ function formatPct(value: number | null) {
   return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 }
 
-function qualityTitle(item: TapeItem) {
-  if (item.quality === "stale") return `${item.label}: delayed — last known value, live feed unavailable`;
-  if (item.quality === "unavailable") return `${item.label}: data unavailable`;
-  return `Load ${item.label} in active chart`;
+function qualityTitle(item: TapeItem, t: Translate) {
+  const label = t(item.label);
+  if (item.quality === "stale") return t("{label}: delayed — last known value, live feed unavailable", { label });
+  if (item.quality === "unavailable") return t("{label}: data unavailable", { label });
+  return t("Load {label} in active chart", { label });
 }
 
 function QualityBadge({ quality }: { quality?: TapeItem["quality"] }) {
-  if (quality === "stale") return <span className="rounded-sm border border-terminal-border px-1 text-[9px] uppercase text-terminal-muted">delayed</span>;
-  if (quality === "unavailable") return <span className="rounded-sm border border-terminal-border px-1 text-[9px] uppercase text-terminal-muted">n/a</span>;
+  const t = useT();
+  if (quality === "stale") return <span className="rounded-sm border border-terminal-border px-1 text-[9px] uppercase text-terminal-muted">{t("delayed")}</span>;
+  if (quality === "unavailable") return <span className="rounded-sm border border-terminal-border px-1 text-[9px] uppercase text-terminal-muted">{t("n/a")}</span>;
   return null;
 }
 
@@ -70,6 +75,7 @@ export function TickerTape() {
 }
 
 function TickerTapeInner() {
+  const t = useT();
   const navigate = useNavigate();
   const { data: polledStatus } = useMarketStatus();
   const realtimeStatus = useQuotesStore((s) => s.marketStatus);
@@ -217,10 +223,10 @@ function TickerTapeInner() {
                   flash === "up" ? "bg-emerald-500/10" : flash === "down" ? "bg-rose-500/10" : "",
                   item.quality && item.quality !== "live" ? "opacity-50" : "",
                 ].join(" ")}
-                title={qualityTitle(item)}
+                title={qualityTitle(item, t)}
                 data-quality={item.quality ?? "live"}
               >
-                <span className="text-[#FF6B00]">{item.label}</span>
+                <span className="text-[#FF6B00]">{t(item.label)}</span>
                 <span>{formatPrice(item.price)}</span>
                 <QualityBadge quality={item.quality} />
                 {item.change != null && (
@@ -242,7 +248,7 @@ function TickerTapeInner() {
                 key={`${item.key}:ghost`}
                 className={`inline-flex h-6 items-center gap-2 px-2 ot-type-data text-[12px] text-terminal-text ${item.quality && item.quality !== "live" ? "opacity-50" : ""}`}
               >
-                <span className="text-[#FF6B00]">{item.label}</span>
+                <span className="text-[#FF6B00]">{t(item.label)}</span>
                 <span>{formatPrice(item.price)}</span>
                 <QualityBadge quality={item.quality} />
                 {item.change != null && (

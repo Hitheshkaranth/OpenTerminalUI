@@ -27,8 +27,10 @@ import {
   OptimizeRequest,
   OptimizeResult,
 } from "../api/portfolioOptimizer";
+import { useT } from "../i18n";
 
 export function PortfolioOptimizer() {
+  const t = useT();
   // --- Form State ---
   const [tickers, setTickers] = useState("RELIANCE,TCS,INFY,HDFCBANK,ICICIBANK,SBIN");
   const [startDate, setStartDate] = useState("");
@@ -85,7 +87,7 @@ export function PortfolioOptimizer() {
     return (
       <div className="flex h-full items-center justify-center bg-terminal-bg text-terminal-accent">
         <Loader2 className="animate-spin mr-2" />
-        <span className="ot-type-label uppercase tracking-widest">Initializing Optimizer...</span>
+        <span className="ot-type-label uppercase tracking-widest">{t("Initializing Optimizer...")}</span>
       </div>
     );
   }
@@ -103,8 +105,8 @@ export function PortfolioOptimizer() {
             <PieChart className="text-terminal-accent" size={24} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-terminal-accent uppercase tracking-wider">Portfolio Optimizer</h1>
-            <p className="text-xs text-terminal-muted">Mean-Risk · HRP · Black-Litterman optimization</p>
+            <h1 className="text-xl font-bold text-terminal-accent uppercase tracking-wider">{t("Portfolio Optimizer")}</h1>
+            <p className="text-xs text-terminal-muted">{t("Mean-Risk · HRP · Black-Litterman optimization")}</p>
           </div>
         </div>
 
@@ -114,24 +116,24 @@ export function PortfolioOptimizer() {
           className="flex items-center gap-2 bg-terminal-accent text-terminal-bg px-4 py-2 rounded font-bold text-sm hover:bg-terminal-accent-bright disabled:opacity-50 transition-colors"
         >
           {optimizeMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : <Play size={16} />}
-          RUN OPTIMIZE
+          {t("RUN OPTIMIZE")}
         </button>
       </div>
 
       {optimizeMutation.isError && (
         <div className="mb-4 p-3 bg-terminal-neg/10 border border-terminal-neg/30 rounded flex items-center gap-2 text-terminal-neg text-xs">
           <AlertCircle size={14} />
-          {extractApiErrorMessage(optimizeMutation.error, "Optimization failed")}
+          {extractApiErrorMessage(optimizeMutation.error, t("Optimization failed"))}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1">
         {/* Left Column: Config */}
         <div className="lg:col-span-1 space-y-4">
-          <TerminalPanel title="Universe" subtitle="Assets & Timeframe">
+          <TerminalPanel title={t("Universe")} subtitle={t("Assets & Timeframe")}>
             <div className="space-y-3 p-1">
               <div className="flex flex-col">
-                <label className="text-[10px] text-terminal-muted uppercase">Universe (Tickers)</label>
+                <label className="text-[10px] text-terminal-muted uppercase">{t("Universe (Tickers)")}</label>
                 <textarea
                   className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none min-h-[80px]"
                   value={tickers}
@@ -142,7 +144,7 @@ export function PortfolioOptimizer() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Start Date</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Start Date")}</label>
                   <input
                     type="date"
                     className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
@@ -151,7 +153,7 @@ export function PortfolioOptimizer() {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">End Date</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("End Date")}</label>
                   <input
                     type="date"
                     className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
@@ -163,10 +165,10 @@ export function PortfolioOptimizer() {
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Model & Objective" subtitle="Optimization Logic">
+          <TerminalPanel title={t("Model & Objective")} subtitle={t("Optimization Logic")}>
             <div className="space-y-3 p-1">
               <div className="flex flex-col">
-                <label className="text-[10px] text-terminal-muted uppercase">Model</label>
+                <label className="text-[10px] text-terminal-muted uppercase">{t("Model")}</label>
                 <select
                   className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
                   value={model}
@@ -181,7 +183,7 @@ export function PortfolioOptimizer() {
               </div>
 
               <div className="flex flex-col">
-                <label className="text-[10px] text-terminal-muted uppercase">Covariance Estimator</label>
+                <label className="text-[10px] text-terminal-muted uppercase">{t("Covariance Estimator")}</label>
                 <select
                   className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none"
                   value={covMethod}
@@ -196,7 +198,7 @@ export function PortfolioOptimizer() {
               </div>
 
               <div className="flex flex-col">
-                <label className="text-[10px] text-terminal-muted uppercase">Objective</label>
+                <label className="text-[10px] text-terminal-muted uppercase">{t("Objective")}</label>
                 <select
                   disabled={isHRP || isRP}
                   className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none disabled:opacity-50"
@@ -212,7 +214,7 @@ export function PortfolioOptimizer() {
               </div>
 
               <div className="flex flex-col">
-                <label className="text-[10px] text-terminal-muted uppercase">Risk Measure</label>
+                <label className="text-[10px] text-terminal-muted uppercase">{t("Risk Measure")}</label>
                 <select
                   disabled={isHRP || isRP}
                   className="bg-terminal-bg border border-terminal-border rounded px-2 py-1 text-xs text-terminal-text focus:border-terminal-accent outline-none disabled:opacity-50"
@@ -229,22 +231,22 @@ export function PortfolioOptimizer() {
 
               {isHRP && (
                 <div className="text-[10px] text-terminal-accent italic">
-                  * Objective & Risk Measure are auto-managed by {model}
+                  {t("* Objective & Risk Measure are auto-managed by {model}", { model })}
                 </div>
               )}
               {isRP && (
                 <div className="text-[10px] text-terminal-accent italic">
-                  * Risk Parity equalizes risk contributions across assets.
+                  {t("* Risk Parity equalizes risk contributions across assets.")}
                 </div>
               )}
             </div>
           </TerminalPanel>
 
-          <TerminalPanel title="Constraints" subtitle="Risk & Weights">
+          <TerminalPanel title={t("Constraints")} subtitle={t("Risk & Weights")}>
             <div className="space-y-3 p-1">
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Min Weight</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Min Weight")}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -254,7 +256,7 @@ export function PortfolioOptimizer() {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Max Weight</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Max Weight")}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -267,7 +269,7 @@ export function PortfolioOptimizer() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Confidence</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Confidence")}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -277,7 +279,7 @@ export function PortfolioOptimizer() {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <label className="text-[10px] text-terminal-muted uppercase">Risk-Free Rate</label>
+                  <label className="text-[10px] text-terminal-muted uppercase">{t("Risk-Free Rate")}</label>
                   <input
                     type="number"
                     step="0.001"
@@ -289,7 +291,7 @@ export function PortfolioOptimizer() {
               </div>
 
               <div className="flex flex-col">
-                <label className="text-[10px] text-terminal-muted uppercase">Risk Aversion</label>
+                <label className="text-[10px] text-terminal-muted uppercase">{t("Risk Aversion")}</label>
                 <input
                   type="number"
                   step="0.1"
@@ -307,16 +309,16 @@ export function PortfolioOptimizer() {
           {!result && !optimizeMutation.isPending && (
             <div className="h-full flex flex-col items-center justify-center border-2 border-dashed border-terminal-border rounded-lg p-12 text-terminal-muted text-center">
               <TrendingUp size={48} className="mb-4 opacity-20" />
-              <div className="text-lg font-bold mb-1 uppercase tracking-tighter">No Optimization Data</div>
-              <div className="text-xs max-w-xs">Configure and click RUN OPTIMIZE to generate efficient frontier and weights.</div>
+              <div className="text-lg font-bold mb-1 uppercase tracking-tighter">{t("No Optimization Data")}</div>
+              <div className="text-xs max-w-xs">{t("Configure and click RUN OPTIMIZE to generate efficient frontier and weights.")}</div>
             </div>
           )}
 
           {optimizeMutation.isPending && (
             <div className="h-full flex flex-col items-center justify-center bg-terminal-panel/30 rounded-lg p-12 text-terminal-accent text-center">
               <Loader2 size={48} className="mb-4 animate-spin" />
-              <div className="text-lg font-bold mb-1 uppercase tracking-tighter">Optimizing...</div>
-              <div className="text-xs animate-pulse">Computing covariance matrices and solving convex objective</div>
+              <div className="text-lg font-bold mb-1 uppercase tracking-tighter">{t("Optimizing...")}</div>
+              <div className="text-xs animate-pulse">{t("Computing covariance matrices and solving convex objective")}</div>
             </div>
           )}
 
@@ -335,16 +337,16 @@ export function PortfolioOptimizer() {
                   { label: "CDaR", val: result.metrics.cdar, fmt: "%" },
                 ].map((m, i) => (
                   <div key={i} className="bg-terminal-panel border border-terminal-border p-2 rounded">
-                    <div className="text-[10px] text-terminal-muted uppercase">{m.label}</div>
+                    <div className="text-[10px] text-terminal-muted uppercase">{t(m.label)}</div>
                     <div className={`text-sm font-mono font-bold ${m.color || "text-terminal-text"}`}>
-                      {m.val != null ? (m.fmt === "%" ? (m.val * 100).toFixed(2) : m.val.toFixed(2)) : "N/A"}{m.fmt}
+                      {m.val != null ? (m.fmt === "%" ? (m.val * 100).toFixed(2) : m.val.toFixed(2)) : t("N/A")}{m.fmt}
                     </div>
                   </div>
                 ))}
               </div>
 
               {/* Efficient Frontier */}
-              <TerminalPanel title="Efficient Frontier" subtitle="Risk vs Return">
+              <TerminalPanel title={t("Efficient Frontier")} subtitle={t("Risk vs Return")}>
                 <div className="h-[300px] w-full mt-2">
                   <ResponsiveContainer width="100%" height="100%">
                     <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
@@ -352,7 +354,7 @@ export function PortfolioOptimizer() {
                       <XAxis
                         type="number"
                         dataKey="risk"
-                        name="Volatility"
+                        name={t("Volatility")}
                         stroke="#4B5563"
                         fontSize={10}
                         tickFormatter={(v) => (v * 100).toFixed(0) + "%"}
@@ -360,7 +362,7 @@ export function PortfolioOptimizer() {
                       <YAxis
                         type="number"
                         dataKey="return"
-                        name="Return"
+                        name={t("Return")}
                         stroke="#4B5563"
                         fontSize={10}
                         tickFormatter={(v) => (v * 100).toFixed(0) + "%"}
@@ -370,8 +372,8 @@ export function PortfolioOptimizer() {
                         cursor={{ strokeDasharray: "3 3" }}
                         contentStyle={{ backgroundColor: "#000", borderColor: "#374151", fontSize: "10px" }}
                       />
-                      <Scatter name="Frontier" data={result.frontier} fill="#4B5563" line shape="circle" />
-                      <Scatter name="Optimal" data={[result.selected_point]} fill="#3B82F6">
+                      <Scatter name={t("Frontier")} data={result.frontier} fill="#4B5563" line shape="circle" />
+                      <Scatter name={t("Optimal")} data={[result.selected_point]} fill="#3B82F6">
                         <Cell fill="#3B82F6" stroke="#fff" strokeWidth={2} />
                       </Scatter>
                     </ScatterChart>
@@ -381,7 +383,7 @@ export function PortfolioOptimizer() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Optimal Allocation */}
-                <TerminalPanel title="Optimal Allocation" subtitle="Portfolio Weights">
+                <TerminalPanel title={t("Optimal Allocation")} subtitle={t("Portfolio Weights")}>
                   <div className="space-y-2 p-1 overflow-auto max-h-[300px]">
                     {Object.entries(result.weights)
                       .filter(([_, w]) => w > 0.0001)
@@ -399,7 +401,7 @@ export function PortfolioOptimizer() {
                 </TerminalPanel>
 
                 {/* Risk Contribution */}
-                <TerminalPanel title="Risk Contribution" subtitle="Component Risk">
+                <TerminalPanel title={t("Risk Contribution")} subtitle={t("Component Risk")}>
                   <div className="space-y-2 p-1 overflow-auto max-h-[300px]">
                     {Object.entries(result.risk_contributions)
                       .sort((a, b) => b[1] - a[1])
@@ -418,7 +420,7 @@ export function PortfolioOptimizer() {
 
               {/* Cluster Structure */}
               {!!result?.clusters?.groups?.length && (
-                <TerminalPanel title="Cluster Structure" subtitle="Hierarchical asset grouping">
+                <TerminalPanel title={t("Cluster Structure")} subtitle={t("Hierarchical asset grouping")}>
                   <div className="space-y-3 p-1">
                     {result.clusters.groups.map((group, i) => {
                       const accents = [
@@ -456,15 +458,15 @@ export function PortfolioOptimizer() {
               )}
 
               {/* Asset Metrics Table */}
-              <TerminalPanel title="Per-Asset Metrics" subtitle="Individual Performance">
+              <TerminalPanel title={t("Per-Asset Metrics")} subtitle={t("Individual Performance")}>
                 <div className="overflow-auto -m-1">
                   <table className="w-full text-[10px] text-left">
                     <thead className="sticky top-0 bg-terminal-bg text-terminal-muted border-b border-terminal-border">
                       <tr>
-                        <th className="p-2 uppercase">Symbol</th>
-                        <th className="p-2 uppercase text-right">Ann. Return</th>
-                        <th className="p-2 uppercase text-right">Ann. Vol</th>
-                        <th className="p-2 uppercase text-right">Weight</th>
+                        <th className="p-2 uppercase">{t("Symbol")}</th>
+                        <th className="p-2 uppercase text-right">{t("Ann. Return")}</th>
+                        <th className="p-2 uppercase text-right">{t("Ann. Vol")}</th>
+                        <th className="p-2 uppercase text-right">{t("Weight")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-terminal-border/40">

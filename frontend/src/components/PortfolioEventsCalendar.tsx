@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 
 import { usePortfolioEvents } from "../hooks/useStocks";
 import type { CorporateEvent } from "../types";
+import { useT } from "../i18n";
+import { formatDate as fmtDate } from "../i18n/format";
 
 const DOT: Record<string, string> = {
   dividend: "bg-emerald-400",
@@ -33,6 +35,7 @@ function parseKey(raw: string): string {
 }
 
 export function PortfolioEventsCalendar({ symbols, days = 30 }: { symbols: string[]; days?: number }) {
+  const t = useT();
   const [cursor, setCursor] = useState(() => monthStart(new Date()));
   const [selectedDate, setSelectedDate] = useState<string>("");
   const { data = [], isLoading } = usePortfolioEvents(symbols, days);
@@ -68,15 +71,15 @@ export function PortfolioEventsCalendar({ symbols, days = 30 }: { symbols: strin
     <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_280px]">
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
         <div className="mb-2 flex items-center justify-between">
-          <div className="text-sm font-semibold text-terminal-accent">Portfolio Events Calendar</div>
+          <div className="text-sm font-semibold text-terminal-accent">{t("Portfolio Events Calendar")}</div>
           <div className="flex gap-1">
-            <button className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted" onClick={() => setCursor((c) => addMonths(c, -1))}>Prev</button>
-            <button className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted" onClick={() => setCursor((c) => addMonths(c, 1))}>Next</button>
+            <button className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted" onClick={() => setCursor((c) => addMonths(c, -1))}>{t("Prev")}</button>
+            <button className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted" onClick={() => setCursor((c) => addMonths(c, 1))}>{t("Next")}</button>
           </div>
         </div>
-        <div className="mb-2 text-xs text-terminal-muted">{cursor.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</div>
+        <div className="mb-2 text-xs text-terminal-muted">{fmtDate(cursor, { month: "long", year: "numeric", timeZone: "UTC" }, "en-US")}</div>
         <div className="grid grid-cols-7 gap-1 text-[11px] text-terminal-muted">
-          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="px-1">{d}</div>)}
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="px-1">{t(d)}</div>)}
         </div>
         <div className="mt-1 grid grid-cols-7 gap-1">
           {monthDays.map((cell) => {
@@ -102,9 +105,9 @@ export function PortfolioEventsCalendar({ symbols, days = 30 }: { symbols: strin
 
       <div className="space-y-3">
         <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-sm font-semibold text-terminal-accent">Next {days} Days</div>
-          {isLoading ? <div className="mt-2 text-xs text-terminal-muted">Loading events...</div> : null}
-          {!isLoading && nextRows.length === 0 ? <div className="mt-2 text-xs text-terminal-muted">No upcoming events.</div> : null}
+          <div className="text-sm font-semibold text-terminal-accent">{t("Next {days} Days", { days })}</div>
+          {isLoading ? <div className="mt-2 text-xs text-terminal-muted">{t("Loading events...")}</div> : null}
+          {!isLoading && nextRows.length === 0 ? <div className="mt-2 text-xs text-terminal-muted">{t("No upcoming events.")}</div> : null}
           <div className="mt-2 space-y-2">
             {nextRows.map((evt) => (
               <div key={`${evt.symbol}-${evt.event_type}-${evt.event_date}-${evt.title}`} className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs">
@@ -117,13 +120,13 @@ export function PortfolioEventsCalendar({ symbols, days = 30 }: { symbols: strin
         </div>
 
         <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-sm font-semibold text-terminal-accent">Selected Date</div>
-          {!selectedDate ? <div className="mt-2 text-xs text-terminal-muted">Select a date to view events.</div> : null}
-          {selectedDate && selectedEvents.length === 0 ? <div className="mt-2 text-xs text-terminal-muted">No events on {selectedDate}.</div> : null}
+          <div className="text-sm font-semibold text-terminal-accent">{t("Selected Date")}</div>
+          {!selectedDate ? <div className="mt-2 text-xs text-terminal-muted">{t("Select a date to view events.")}</div> : null}
+          {selectedDate && selectedEvents.length === 0 ? <div className="mt-2 text-xs text-terminal-muted">{t("No events on {date}.", { date: selectedDate })}</div> : null}
           <div className="mt-2 space-y-2">
             {selectedEvents.map((evt) => (
               <div key={`${evt.symbol}-${evt.event_type}-${evt.event_date}-${evt.title}`} className="rounded border border-terminal-border bg-terminal-bg p-2 text-xs">
-                <div className="font-semibold text-terminal-text">{evt.symbol} - {evt.event_type.replace(/_/g, " ")}</div>
+                <div className="font-semibold text-terminal-text">{evt.symbol} - {t(evt.event_type.replace(/_/g, " "))}</div>
                 <div className="text-terminal-muted">{evt.title}</div>
               </div>
             ))}

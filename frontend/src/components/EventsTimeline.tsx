@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 
 import type { CorporateEvent } from "../types";
 import { useStockEvents, useUpcomingEvents } from "../hooks/useStocks";
+import { useT } from "../i18n";
+import { formatDate as fmtDate } from "../i18n/format";
 
 const TYPE_CLASS: Record<string, string> = {
   dividend: "border-emerald-500/40 text-emerald-300",
@@ -27,29 +29,30 @@ const FILTERS: Array<{ id: string; label: string; types?: string[] }> = [
 function toDateLabel(raw: string): string {
   const dt = new Date(`${raw}T00:00:00Z`);
   if (!Number.isFinite(dt.getTime())) return raw;
-  return dt.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+  return fmtDate(dt, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }, "en-US");
 }
 
-function countdown(raw: string): string {
+function countdown(raw: string, t: (text: string, vars?: Record<string, string | number>) => string): string {
   const dt = new Date(`${raw}T00:00:00Z`);
   if (!Number.isFinite(dt.getTime())) return "";
   const now = new Date();
   const n = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const d = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
   const diff = Math.round((d - n) / (1000 * 60 * 60 * 24));
-  if (diff === 0) return "today";
-  if (diff === 1) return "tomorrow";
-  if (diff > 1) return `in ${diff} days`;
+  if (diff === 0) return t("today");
+  if (diff === 1) return t("tomorrow");
+  if (diff > 1) return t("in {days} days", { days: diff });
   return "";
 }
 
 function EventCard({ evt }: { evt: CorporateEvent }) {
+  const t = useT();
   const tone = TYPE_CLASS[evt.event_type] || "border-terminal-border text-terminal-accent";
   return (
     <div className="rounded border border-terminal-border bg-terminal-bg p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-xs text-terminal-muted">{toDateLabel(evt.event_date)}</div>
-        <span className={`rounded border px-2 py-0.5 text-[10px] uppercase tracking-wide ${tone}`}>{evt.event_type.replace(/_/g, " ")}</span>
+        <span className={`rounded border px-2 py-0.5 text-[10px] uppercase tracking-wide ${tone}`}>{t(evt.event_type.replace(/_/g, " "))}</span>
       </div>
       <div className="mt-1 text-sm font-semibold text-terminal-text">{evt.title}</div>
       <div className="mt-1 text-xs text-terminal-muted">{evt.description}</div>
@@ -59,6 +62,7 @@ function EventCard({ evt }: { evt: CorporateEvent }) {
 }
 
 export function EventsTimeline({ symbol }: { symbol: string }) {
+  const t = useT();
   const [filter, setFilter] = useState("all");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -104,30 +108,30 @@ export function EventsTimeline({ symbol }: { symbol: string }) {
               className={`rounded border px-2 py-1 text-xs ${filter === chip.id ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
               onClick={() => setFilter(chip.id)}
             >
-              {chip.label}
+              {t(chip.label)}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-end gap-2 text-xs">
           <label className="text-terminal-muted">
-            From
+            {t("From")}
             <input className="ml-2 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-terminal-text" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
           </label>
           <label className="text-terminal-muted">
-            To
+            {t("To")}
             <input className="ml-2 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-terminal-text" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
           </label>
         </div>
       </div>
 
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-sm font-semibold text-terminal-accent">Upcoming Events</div>
-        {upcomingLoading ? <div className="text-xs text-terminal-muted">Loading upcoming events...</div> : null}
-        {!upcomingLoading && upcomingFiltered.length === 0 ? <div className="text-xs text-terminal-muted">No upcoming events in the selected range.</div> : null}
+        <div className="mb-2 text-sm font-semibold text-terminal-accent">{t("Upcoming Events")}</div>
+        {upcomingLoading ? <div className="text-xs text-terminal-muted">{t("Loading upcoming events...")}</div> : null}
+        {!upcomingLoading && upcomingFiltered.length === 0 ? <div className="text-xs text-terminal-muted">{t("No upcoming events in the selected range.")}</div> : null}
         <div className="space-y-2 border-l border-terminal-border pl-3">
           {upcomingFiltered.map((evt) => (
             <div key={`${evt.symbol}-${evt.event_type}-${evt.event_date}-${evt.title}`}>
-              <div className="mb-1 text-[11px] text-terminal-muted">{countdown(evt.event_date)}</div>
+              <div className="mb-1 text-[11px] text-terminal-muted">{countdown(evt.event_date, t)}</div>
               <EventCard evt={evt} />
             </div>
           ))}
@@ -136,21 +140,21 @@ export function EventsTimeline({ symbol }: { symbol: string }) {
 
       <div className="rounded border border-terminal-border bg-terminal-panel p-3">
         <div className="mb-2 flex items-center justify-between">
-          <div className="text-sm font-semibold text-terminal-accent">Past Events</div>
+          <div className="text-sm font-semibold text-terminal-accent">{t("Past Events")}</div>
           <button className="text-xs text-terminal-muted hover:text-terminal-text" onClick={() => setShowPast((v) => !v)}>
-            {showPast ? "Collapse" : "Expand"}
+            {showPast ? t("Collapse") : t("Expand")}
           </button>
         </div>
-        {isLoading ? <div className="text-xs text-terminal-muted">Loading event timeline...</div> : null}
+        {isLoading ? <div className="text-xs text-terminal-muted">{t("Loading event timeline...")}</div> : null}
         {showPast ? (
           <div className="space-y-2 border-l border-terminal-border pl-3">
-            {pastFiltered.length === 0 ? <div className="text-xs text-terminal-muted">No past events.</div> : null}
+            {pastFiltered.length === 0 ? <div className="text-xs text-terminal-muted">{t("No past events.")}</div> : null}
             {pastFiltered.map((evt) => (
               <EventCard key={`${evt.symbol}-${evt.event_type}-${evt.event_date}-${evt.title}`} evt={evt} />
             ))}
           </div>
         ) : (
-          <div className="text-xs text-terminal-muted">Hidden</div>
+          <div className="text-xs text-terminal-muted">{t("Hidden")}</div>
         )}
       </div>
     </div>

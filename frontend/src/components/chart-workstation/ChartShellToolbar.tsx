@@ -7,6 +7,7 @@ import { TerminalDropdown } from "../terminal/TerminalDropdown";
 import { TerminalInput } from "../terminal/TerminalInput";
 import { WorkspaceSaveDialog } from "../chart/WorkspaceSaveDialog";
 import type { ChartSlot, ChartSlotTimeframe, ChartSlotType, GridTemplate, SlotMarket } from "../../store/chartWorkstationStore";
+import { useT } from "../../i18n";
 
 const TIMEFRAMES: ChartSlotTimeframe[] = ["1m", "5m", "15m", "1h", "1D", "1W", "1M"];
 const CHART_TYPES: ChartSlotType[] = ["candle", "line", "area"];
@@ -177,6 +178,7 @@ function LinkMatrix({
   linkSettings: WorkspaceLinkSettings;
   onSetLinkDimension: Props["onSetLinkDimension"];
 }) {
+  const t = useT();
   return (
     <div className="grid gap-1 sm:grid-cols-2 xl:grid-cols-5" data-testid="chart-shell-link-matrix">
       {LINK_DIMENSIONS.map((dimension) => (
@@ -188,7 +190,7 @@ function LinkMatrix({
           className="justify-start px-2"
           onClick={() => onSetLinkDimension(dimension.id, !linkSettings[dimension.id])}
         >
-          {dimension.short} {linkSettings[dimension.id] ? "On" : "Local"}
+          {dimension.short} {linkSettings[dimension.id] ? t("On") : t("Local")}
         </TerminalButton>
       ))}
     </div>
@@ -218,6 +220,7 @@ function ReplayNavControls({
   onSetReplayDateDraft: Props["onSetReplayDateDraft"];
   onCommitReplayDate: Props["onCommitReplayDate"];
 }) {
+  const t = useT();
   return (
     <div className="grid gap-2" data-testid="chart-shell-replay-controls">
       <div className="flex flex-wrap gap-1">
@@ -239,7 +242,7 @@ function ReplayNavControls({
           onClick={onReplayStepBack}
           data-testid={testIdPrefix ? `${testIdPrefix}-replay-step-back` : undefined}
         >
-          Step -
+          {t("Step -")}
         </TerminalButton>
         <TerminalButton
           type="button"
@@ -249,7 +252,7 @@ function ReplayNavControls({
           onClick={onReplayStepForward}
           data-testid={testIdPrefix ? `${testIdPrefix}-replay-step-forward` : undefined}
         >
-          Step +
+          {t("Step +")}
         </TerminalButton>
         <TerminalButton
           type="button"
@@ -259,7 +262,7 @@ function ReplayNavControls({
           onClick={onReplayPrevSession}
           data-testid={testIdPrefix ? `${testIdPrefix}-replay-prev-session` : undefined}
         >
-          Prev Session
+          {t("Prev Session")}
         </TerminalButton>
         <TerminalButton
           type="button"
@@ -269,7 +272,7 @@ function ReplayNavControls({
           onClick={onReplayNextSession}
           data-testid={testIdPrefix ? `${testIdPrefix}-replay-next-session` : undefined}
         >
-          Next Session
+          {t("Next Session")}
         </TerminalButton>
       </div>
       <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
@@ -279,7 +282,7 @@ function ReplayNavControls({
           value={replayDateDraft}
           onChange={(event) => onSetReplayDateDraft(event.target.value)}
           onKeyDown={(event) => handleEnter(event, onCommitReplayDate)}
-          aria-label="Replay go to date"
+          aria-label={t("Replay go to date")}
           data-testid={testIdPrefix ? `${testIdPrefix}-replay-date` : undefined}
         />
         <TerminalButton
@@ -290,7 +293,7 @@ function ReplayNavControls({
           onClick={onCommitReplayDate}
           data-testid={testIdPrefix ? `${testIdPrefix}-replay-go-date` : undefined}
         >
-          Go To Date
+          {t("Go To Date")}
         </TerminalButton>
       </div>
     </div>
@@ -371,13 +374,14 @@ export function ChartShellToolbar({
   onSaveCurrentTemplate,
   onDrillInto,
 }: Props) {
+  const t = useT();
   const activeTicker = activeSlot?.ticker?.toUpperCase() ?? null;
-  const paneLabel = activePaneIndex > 0 ? `Pane ${activePaneIndex}` : "No active pane";
+  const paneLabel = activePaneIndex > 0 ? t("Pane {index}", { index: activePaneIndex }) : t("No active pane");
   const focusSummary = activeSlot
-    ? `${activeSlot.timeframe} ${chartTypeLabel(activeSlot.chartType)}`
-    : "Select a pane to drive shell actions";
-  const replayScopeLabel = linkSettings.replay && activeLinkGroup !== "off" ? `Replay Link ${activeLinkGroup}` : "Replay Active";
-  const rangeScopeLabel = linkSettings.dateRange && activeLinkGroup !== "off" ? `Range Link ${activeLinkGroup}` : "Range Active";
+    ? `${activeSlot.timeframe} ${t(chartTypeLabel(activeSlot.chartType))}`
+    : t("Select a pane to drive shell actions");
+  const replayScopeLabel = linkSettings.replay && activeLinkGroup !== "off" ? t("Replay Link {group}", { group: activeLinkGroup }) : t("Replay Active");
+  const rangeScopeLabel = linkSettings.dateRange && activeLinkGroup !== "off" ? t("Range Link {group}", { group: activeLinkGroup }) : t("Range Active");
 
   return (
     <div
@@ -389,10 +393,10 @@ export function ChartShellToolbar({
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] uppercase tracking-[0.22em] text-terminal-muted">Chart Shell</span>
+              <span className="text-[10px] uppercase tracking-[0.22em] text-terminal-muted">{t("Chart Shell")}</span>
               <TerminalBadge variant="accent">{paneLabel}</TerminalBadge>
               <TerminalBadge variant="info">{focusSummary}</TerminalBadge>
-              <TerminalBadge variant={dense ? "warn" : "neutral"}>{dense ? "Dense Desktop" : "Comfort Layout"}</TerminalBadge>
+              <TerminalBadge variant={dense ? "warn" : "neutral"}>{dense ? t("Dense Desktop") : t("Comfort Layout")}</TerminalBadge>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-1" data-testid="chart-shell-workspace-tabs">
               {workspaceTabs.map((tab) => (
@@ -414,7 +418,7 @@ export function ChartShellToolbar({
                       type="button"
                       className="px-1 text-terminal-muted hover:text-terminal-neg"
                       onClick={() => onRemoveWorkspaceTab(tab.id)}
-                      aria-label={`Close ${tab.name}`}
+                      aria-label={t("Close {name}", { name: tab.name })}
                     >
                       x
                     </button>
@@ -422,31 +426,31 @@ export function ChartShellToolbar({
                 </div>
               ))}
               <TerminalButton type="button" size="sm" variant="ghost" className="px-2" onClick={onAddWorkspaceTab}>
-                + Tab
+                {t("+ Tab")}
               </TerminalButton>
             </div>
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             <TerminalBadge variant={connectionBadgeVariant(quotesConnectionState)} size="sm" dot className="font-bold">
-              DATA: {quotesConnectionState.toUpperCase()}
+              {t("DATA")}: {t(quotesConnectionState.toUpperCase())}
             </TerminalBadge>
             {batchLoadingAny ? (
               <TerminalBadge variant="live" size="sm" dot className="animate-pulse font-bold">
-                LOADING CHARTS
+                {t("LOADING CHARTS")}
               </TerminalBadge>
             ) : null}
             {!batchLoadingAny && chartBatchSource !== "idle" ? (
               <TerminalBadge variant={sourceBadgeVariant(chartBatchSource)} size="sm" className="font-bold">
-                SOURCE: {chartBatchSource.toUpperCase()}
+                {t("SOURCE")}: {t(chartBatchSource.toUpperCase())}
               </TerminalBadge>
             ) : null}
             <span className="text-[10px] font-bold uppercase text-terminal-muted">
-              {visiblePaneCount}/{totalPaneCount} panes
+              {t("{visible}/{total} panes", { visible: visiblePaneCount, total: totalPaneCount })}
             </span>
             {hiddenPaneCount > 0 ? (
               <TerminalBadge variant="info" size="sm" dot className="font-bold">
-                {hiddenPaneCount} hidden
+                {t("{count} hidden", { count: hiddenPaneCount })}
               </TerminalBadge>
             ) : null}
             <span data-testid="chart-shell-active-pane">
@@ -462,29 +466,29 @@ export function ChartShellToolbar({
               <LayoutSelector current={gridTemplate} onChange={onLayoutChange} />
               {canAddVisibleSlot ? (
                 <TerminalButton type="button" size="sm" variant="ghost" className="px-2" onClick={onAddPane}>
-                  + Add Pane
+                  {t("+ Add Pane")}
                 </TerminalButton>
               ) : null}
               <TerminalButton type="button" size="sm" variant="ghost" className="px-2" onClick={onApplyMultiTimeframePreset}>
-                4-TF Preset
+                {t("4-TF Preset")}
               </TerminalButton>
               <TerminalButton type="button" size="sm" variant="ghost" className="px-2" onClick={onApplyCustomSplit}>
-                Custom Split
+                {t("Custom Split")}
               </TerminalButton>
               <TerminalButton type="button" size="sm" variant={isMaximized ? "accent" : "ghost"} className="px-2" disabled={!activeTicker} onClick={onToggleMaximize}>
-                {isMaximized ? "Restore Grid" : "Maximize Active"}
+                {isMaximized ? t("Restore Grid") : t("Maximize Active")}
               </TerminalButton>
             </div>
             <div className="text-[10px] leading-4 text-terminal-muted">
-              Layout stays available on mobile and desktop so pane-count changes don&apos;t depend on hidden controls.
+              {t("Layout stays available on mobile and desktop so pane-count changes don't depend on hidden controls.")}
             </div>
           </div>
         </div>
         <section className="rounded border border-terminal-border bg-terminal-bg/50 p-2 text-[11px]" data-testid="chart-shell-shortcuts">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-            <div className="ot-type-label text-terminal-muted">Keyboard Workflows</div>
+            <div className="ot-type-label text-terminal-muted">{t("Keyboard Workflows")}</div>
             <span className="text-[10px] text-terminal-muted">
-              Focus a pane with `1-9` or click a chart before using pane-local shortcuts.
+              {t("Focus a pane with `1-9` or click a chart before using pane-local shortcuts.")}
             </span>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -494,7 +498,7 @@ export function ChartShellToolbar({
                 className="inline-flex items-center gap-1 rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-[10px]"
               >
                 <span className="text-terminal-accent">{shortcut.combo}</span>
-                <span className="text-terminal-text">{shortcut.label}</span>
+                <span className="text-terminal-text">{t(shortcut.label)}</span>
               </span>
             ))}
           </div>
@@ -502,9 +506,9 @@ export function ChartShellToolbar({
         <div className="grid gap-2 md:hidden" data-testid="chart-shell-mobile-layout">
           <section className="rounded border border-terminal-border bg-terminal-bg/50 p-2 text-[11px]">
             <div className="flex items-center justify-between gap-2">
-              <div className="ot-type-label text-terminal-muted">Mobile Focus</div>
+              <div className="ot-type-label text-terminal-muted">{t("Mobile Focus")}</div>
               <TerminalBadge variant={activeTicker ? "accent" : "neutral"} size="sm">
-                {activeTicker || "No focus"}
+                {activeTicker || t("No focus")}
               </TerminalBadge>
             </div>
             <div className="mt-2 grid gap-2">
@@ -514,7 +518,7 @@ export function ChartShellToolbar({
                 onChange={onTickerChange}
                 className="min-w-0"
                 inputClassName="w-full"
-                placeholder={activeTicker ? `Rotate ${activeTicker}` : "Search active pane symbol"}
+                placeholder={activeTicker ? t("Rotate {symbol}", { symbol: activeTicker }) : t("Search active pane symbol")}
                 inputTestId="chart-shell-symbol-input-mobile"
               />
               <div className="grid grid-cols-2 gap-2">
@@ -523,7 +527,7 @@ export function ChartShellToolbar({
                   size="sm"
                   value={activeSlot?.timeframe ?? "1D"}
                   onChange={(event) => onTimeframeChange(event.target.value as ChartSlotTimeframe)}
-                  aria-label="Mobile chart timeframe"
+                  aria-label={t("Mobile chart timeframe")}
                 >
                   {TIMEFRAMES.map((timeframe) => (
                     <option key={timeframe} value={timeframe}>
@@ -536,11 +540,11 @@ export function ChartShellToolbar({
                   size="sm"
                   value={activeSlot?.chartType ?? "candle"}
                   onChange={(event) => onChartTypeChange(event.target.value as ChartSlotType)}
-                  aria-label="Mobile chart type"
+                  aria-label={t("Mobile chart type")}
                 >
                   {CHART_TYPES.map((chartType) => (
                     <option key={chartType} value={chartType}>
-                      {chartTypeLabel(chartType)}
+                      {t(chartTypeLabel(chartType))}
                     </option>
                   ))}
                 </TerminalInput>
@@ -551,23 +555,23 @@ export function ChartShellToolbar({
                   size="sm"
                   value={activeLinkGroup}
                   onChange={(event) => onLinkGroupChange(event.target.value as WorkspaceLinkGroup)}
-                  aria-label="Mobile link group"
+                  aria-label={t("Mobile link group")}
                 >
-                  <option value="off">Link Off</option>
-                  <option value="A">Link A</option>
-                  <option value="B">Link B</option>
-                  <option value="C">Link C</option>
+                  <option value="off">{t("Link Off")}</option>
+                  <option value="A">{t("Link {group}", { group: "A" })}</option>
+                  <option value="B">{t("Link {group}", { group: "B" })}</option>
+                  <option value="C">{t("Link {group}", { group: "C" })}</option>
                 </TerminalInput>
                 <TerminalInput
                   as="select"
                   size="sm"
                   value={activeRangePreset}
                   onChange={(event) => onSetRangePreset(event.target.value as RangePresetId)}
-                  aria-label="Mobile date range preset"
+                  aria-label={t("Mobile date range preset")}
                 >
                   {RANGE_PRESETS.map((preset) => (
                     <option key={preset.id} value={preset.id}>
-                      {preset.label}
+                      {t(preset.label)}
                     </option>
                   ))}
                 </TerminalInput>
@@ -581,27 +585,27 @@ export function ChartShellToolbar({
 
           <section className="rounded border border-terminal-border bg-terminal-bg/50 p-2 text-[11px]">
             <div className="flex items-center justify-between gap-2">
-              <div className="ot-type-label text-terminal-muted">Compare + Layout</div>
-              <TerminalBadge variant="neutral" size="sm">{linkedSymbolCount} linked</TerminalBadge>
+              <div className="ot-type-label text-terminal-muted">{t("Compare + Layout")}</div>
+              <TerminalBadge variant="neutral" size="sm">{t("{count} linked", { count: linkedSymbolCount })}</TerminalBadge>
             </div>
             <div className="mt-2 grid gap-2">
               <div className="flex flex-wrap items-center gap-1">
                 <TerminalButton type="button" size="sm" variant={actionVariant(compareMode === "normalized")} className="px-2" onClick={() => onSetCompareMode("normalized")}>
-                  Perf %
+                  {t("Perf %")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant={actionVariant(compareMode === "price")} className="px-2" onClick={() => onSetCompareMode("price")}>
-                  Price
+                  {t("Price")}
                 </TerminalButton>
                 <TerminalInput
                   as="select"
                   size="sm"
                   value={comparePlacement}
                   onChange={(event) => onSetComparePlacement(event.target.value as ComparePlacement)}
-                  aria-label="Mobile compare placement"
+                  aria-label={t("Mobile compare placement")}
                 >
-                  <option value="active">Active Pane</option>
-                  <option value="linked">Linked Panes</option>
-                  <option value="all">All Visible</option>
+                  <option value="active">{t("Active Pane")}</option>
+                  <option value="linked">{t("Linked Panes")}</option>
+                  <option value="all">{t("All Visible")}</option>
                 </TerminalInput>
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -609,13 +613,13 @@ export function ChartShellToolbar({
                   size="sm"
                   value={compareInput}
                   data-testid="chart-shell-compare-input-mobile"
-                  placeholder={activeTicker ? `Add compare for ${activeTicker}` : "Select a pane first"}
+                  placeholder={activeTicker ? t("Add compare for {symbol}", { symbol: activeTicker }) : t("Select a pane first")}
                   disabled={!activeTicker}
                   onChange={(event) => onSetCompareInput(event.target.value)}
                   onKeyDown={(event) => handleEnter(event, onAddCompareSymbol)}
                 />
                 <TerminalButton type="button" size="sm" variant="default" disabled={!compareInput.trim() || !activeTicker} onClick={onAddCompareSymbol}>
-                  Add
+                  {t("Add")}
                 </TerminalButton>
               </div>
               <ReplayNavControls
@@ -631,22 +635,22 @@ export function ChartShellToolbar({
               />
               <div className="grid grid-cols-2 gap-2">
                 <TerminalButton type="button" size="sm" variant="default" disabled={!activeTicker} onClick={onOpenAlerts}>
-                  Alerts
+                  {t("Alerts")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant={isMaximized ? "accent" : "ghost"} disabled={!activeTicker} onClick={onToggleMaximize}>
-                  {isMaximized ? "Restore Grid" : "Maximize"}
+                  {isMaximized ? t("Restore Grid") : t("Maximize")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" disabled={!hasSavedDefault} onClick={onRestoreWorkspaceDefault}>
-                  Load Default
+                  {t("Load Default")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" onClick={onSaveWorkspaceSnapshot}>
-                  Snapshot
+                  {t("Snapshot")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" onClick={onCopyShareLink}>
-                  Share Link
+                  {t("Share Link")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" onClick={onExportWorkspaceJson}>
-                  Export JSON
+                  {t("Export JSON")}
                 </TerminalButton>
               </div>
             </div>
@@ -655,9 +659,9 @@ export function ChartShellToolbar({
         <div className="hidden gap-2 md:grid xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.1fr)] [&>section]:min-w-0 [&_.grid]:min-w-0">
           <section className="rounded border border-terminal-border bg-terminal-bg/50 p-2 text-[11px]">
             <div className="flex items-center justify-between gap-2">
-              <div className="ot-type-label text-terminal-muted">Focus</div>
+              <div className="ot-type-label text-terminal-muted">{t("Focus")}</div>
               <TerminalBadge variant={activeTicker ? "accent" : "neutral"} size="sm">
-                {activeTicker || "No focus"}
+                {activeTicker || t("No focus")}
               </TerminalBadge>
             </div>
             <div className="mt-2 grid gap-2">
@@ -667,28 +671,28 @@ export function ChartShellToolbar({
                 onChange={onTickerChange}
                 className="min-w-0"
                 inputClassName="w-full min-h-8"
-                placeholder={activeTicker ? `Rotate ${activeTicker}` : "Search active pane symbol"}
+                placeholder={activeTicker ? t("Rotate {symbol}", { symbol: activeTicker }) : t("Search active pane symbol")}
                 inputTestId="chart-shell-symbol-input-desktop"
               />
               <div className="flex flex-wrap items-center gap-2">
                 <TerminalBadge variant="neutral" size="sm">{paneLabel}</TerminalBadge>
                 {activeSlot ? <TerminalBadge variant="neutral" size="sm">{activeSlot.market}</TerminalBadge> : null}
                 <TerminalBadge variant={activeLinkGroup === "off" ? "neutral" : "accent"} size="sm">
-                  {activeLinkGroup === "off" ? "Unlinked" : `Link ${activeLinkGroup}`}
+                  {activeLinkGroup === "off" ? t("Unlinked") : t("Link {group}", { group: activeLinkGroup })}
                 </TerminalBadge>
               </div>
               <div className="grid gap-2 lg:grid-cols-[auto_minmax(0,1fr)]">
                 <div data-testid="chart-shell-link-menu">
                   <TerminalDropdown
-                    label={`Link ${activeLinkGroup === "off" ? "OFF" : activeLinkGroup}`}
-                    aria-label="Change active pane link group"
+                    label={t("Link {group}", { group: activeLinkGroup === "off" ? t("OFF") : activeLinkGroup })}
+                    aria-label={t("Change active pane link group")}
                     size="sm"
                     variant="ghost"
                     items={[
-                      { id: "off", label: "OFF", badge: activeLinkGroup === "off" ? "ACTIVE" : undefined },
-                      { id: "A", label: "A", badge: activeLinkGroup === "A" ? "ACTIVE" : undefined },
-                      { id: "B", label: "B", badge: activeLinkGroup === "B" ? "ACTIVE" : undefined },
-                      { id: "C", label: "C", badge: activeLinkGroup === "C" ? "ACTIVE" : undefined },
+                      { id: "off", label: t("OFF"), badge: activeLinkGroup === "off" ? t("ACTIVE") : undefined },
+                      { id: "A", label: "A", badge: activeLinkGroup === "A" ? t("ACTIVE") : undefined },
+                      { id: "B", label: "B", badge: activeLinkGroup === "B" ? t("ACTIVE") : undefined },
+                      { id: "C", label: "C", badge: activeLinkGroup === "C" ? t("ACTIVE") : undefined },
                     ]}
                     onSelect={(id) => {
                       if (id === "off" || id === "A" || id === "B" || id === "C") {
@@ -698,7 +702,7 @@ export function ChartShellToolbar({
                   />
                 </div>
                 <div className="text-[10px] leading-4 text-terminal-muted">
-                  Active-pane context stays locked while you tab across the shell. Link policies make symbol, interval, crosshair, replay, and range behavior explicit instead of hidden behind one toggle.
+                  {t("Active-pane context stays locked while you tab across the shell. Link policies make symbol, interval, crosshair, replay, and range behavior explicit instead of hidden behind one toggle.")}
                 </div>
               </div>
               <LinkMatrix linkSettings={linkSettings} onSetLinkDimension={onSetLinkDimension} />
@@ -707,7 +711,7 @@ export function ChartShellToolbar({
 
           <section className="rounded border border-terminal-border bg-terminal-bg/50 p-2 text-[11px]">
             <div className="flex items-center justify-between gap-2">
-              <div className="ot-type-label text-terminal-muted">Chart</div>
+              <div className="ot-type-label text-terminal-muted">{t("Chart")}</div>
               <span className="text-[10px] text-terminal-muted">{focusSummary}</span>
             </div>
             <div className="mt-2 grid gap-2">
@@ -715,25 +719,25 @@ export function ChartShellToolbar({
                 <div className="grid gap-2 md:grid-cols-2" data-testid="chart-shell-dense-selects">
                   <TerminalDropdown
                     label={activeSlot?.timeframe ?? "1D"}
-                    aria-label="Change active pane timeframe"
+                    aria-label={t("Change active pane timeframe")}
                     size="sm"
                     variant="ghost"
                     items={TIMEFRAMES.map((timeframe) => ({
                       id: timeframe,
                       label: timeframe,
-                      badge: timeframe === activeSlot?.timeframe ? "ACTIVE" : undefined,
+                      badge: timeframe === activeSlot?.timeframe ? t("ACTIVE") : undefined,
                     }))}
                     onSelect={(id) => onTimeframeChange(id as ChartSlotTimeframe)}
                   />
                   <TerminalDropdown
-                    label={chartTypeLabel(activeSlot?.chartType ?? "candle")}
-                    aria-label="Change active pane chart type"
+                    label={t(chartTypeLabel(activeSlot?.chartType ?? "candle"))}
+                    aria-label={t("Change active pane chart type")}
                     size="sm"
                     variant="ghost"
                     items={CHART_TYPES.map((chartType) => ({
                       id: chartType,
-                      label: chartTypeLabel(chartType),
-                      badge: chartType === activeSlot?.chartType ? "ACTIVE" : undefined,
+                      label: t(chartTypeLabel(chartType)),
+                      badge: chartType === activeSlot?.chartType ? t("ACTIVE") : undefined,
                     }))}
                     onSelect={(id) => onChartTypeChange(id as ChartSlotType)}
                   />
@@ -764,7 +768,7 @@ export function ChartShellToolbar({
                         className="px-2"
                         onClick={() => onChartTypeChange(chartType)}
                       >
-                        {chartTypeLabel(chartType)}
+                        {t(chartTypeLabel(chartType))}
                       </TerminalButton>
                     ))}
                   </div>
@@ -776,12 +780,12 @@ export function ChartShellToolbar({
                   size="sm"
                   value={activeRangePreset}
                   onChange={(event) => onSetRangePreset(event.target.value as RangePresetId)}
-                  aria-label="Active pane date range preset"
+                  aria-label={t("Active pane date range preset")}
                   data-testid="chart-shell-range-select"
                 >
                   {RANGE_PRESETS.map((preset) => (
                     <option key={preset.id} value={preset.id}>
-                      {preset.label}
+                      {t(preset.label)}
                     </option>
                   ))}
                 </TerminalInput>
@@ -790,49 +794,49 @@ export function ChartShellToolbar({
                 </TerminalBadge>
               </div>
               <div className="text-[10px] text-terminal-muted">
-                Range presets stay local until `RNG` is on. Interval sync is separately controlled through `INT`.
+                {t("Range presets stay local until `RNG` is on. Interval sync is separately controlled through `INT`.")}
               </div>
             </div>
           </section>
           <section className="rounded border border-terminal-border bg-terminal-bg/50 p-2 text-[11px]">
             <div className="flex items-center justify-between gap-2">
-              <div className="ot-type-label text-terminal-muted">Compare + Actions</div>
+              <div className="ot-type-label text-terminal-muted">{t("Compare + Actions")}</div>
               <div className="inline-flex items-center gap-1">
                 <TerminalButton type="button" size="sm" variant={actionVariant(compareMode === "normalized")} className="px-2" onClick={() => onSetCompareMode("normalized")}>
-                  Perf %
+                  {t("Perf %")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant={actionVariant(compareMode === "price")} className="px-2" onClick={() => onSetCompareMode("price")}>
-                  Price
+                  {t("Price")}
                 </TerminalButton>
               </div>
             </div>
             <div className="mt-2 grid gap-2">
               <div className="flex flex-wrap gap-1" data-testid="chart-shell-compare-placement">
                 <TerminalButton type="button" size="sm" variant={actionVariant(comparePlacement === "active")} className="px-2" onClick={() => onSetComparePlacement("active")}>
-                  Active Pane
+                  {t("Active Pane")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant={actionVariant(comparePlacement === "linked")} className="px-2" onClick={() => onSetComparePlacement("linked")}>
-                  Linked Panes
+                  {t("Linked Panes")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant={actionVariant(comparePlacement === "all")} className="px-2" onClick={() => onSetComparePlacement("all")}>
-                  All Visible
+                  {t("All Visible")}
                 </TerminalButton>
               </div>
               <div className="text-[10px] text-terminal-muted">
-                {comparePlacementLabel(comparePlacement)} using {compareMode === "normalized" ? "performance normalization" : "absolute price"}.
+                {t("{placement} using {mode}.", { placement: t(comparePlacementLabel(comparePlacement)), mode: compareMode === "normalized" ? t("performance normalization") : t("absolute price") })}
               </div>
               <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
                 <TerminalInput
                   size="sm"
                   value={compareInput}
                   data-testid="chart-shell-compare-input-desktop"
-                  placeholder={activeTicker ? `Add compare symbol for ${activeTicker}` : "Select an active chart first"}
+                  placeholder={activeTicker ? t("Add compare symbol for {symbol}", { symbol: activeTicker }) : t("Select an active chart first")}
                   disabled={!activeTicker}
                   onChange={(event) => onSetCompareInput(event.target.value)}
                   onKeyDown={(event) => handleEnter(event, onAddCompareSymbol)}
                 />
                 <TerminalButton type="button" size="sm" variant="default" disabled={!compareInput.trim() || !activeTicker} onClick={onAddCompareSymbol}>
-                  Add
+                  {t("Add")}
                 </TerminalButton>
               </div>
               <div className="flex min-h-8 flex-wrap gap-1">
@@ -847,15 +851,15 @@ export function ChartShellToolbar({
                     <span className="text-terminal-muted">x</span>
                   </button>
                 )) : (
-                  <div className="text-[10px] text-terminal-muted">Overlay up to three peers and choose which panes participate.</div>
+                  <div className="text-[10px] text-terminal-muted">{t("Overlay up to three peers and choose which panes participate.")}</div>
                 )}
               </div>
               <div className="grid gap-2 md:grid-cols-2">
                 <TerminalButton type="button" size="sm" variant="default" disabled={!activeTicker} onClick={onOpenAlerts}>
-                  Alert Center
+                  {t("Alert Center")}
                 </TerminalButton>
                 <div className="text-[10px] text-terminal-muted">
-                  Replay controls stay local unless `RPLY` is on for the active link group.
+                  {t("Replay controls stay local unless `RPLY` is on for the active link group.")}
                 </div>
               </div>
               <ReplayNavControls
@@ -872,19 +876,19 @@ export function ChartShellToolbar({
               />
               <div className="grid grid-cols-2 gap-2 xl:grid-cols-3">
                 <TerminalButton type="button" size="sm" variant="default" disabled={!activeTicker} onClick={() => onDrillInto("security")}>
-                  Security
+                  {t("Security")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="default" disabled={!activeTicker} onClick={() => onDrillInto("news")}>
-                  News
+                  {t("News")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="default" disabled={!activeTicker} onClick={() => onDrillInto("screener")}>
-                  Screener
+                  {t("Screener")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="default" disabled={!activeTicker} onClick={() => onDrillInto("compare")}>
-                  Compare
+                  {t("Compare")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" disabled={!activeTicker} onClick={() => onDrillInto("portfolio")}>
-                  Portfolio
+                  {t("Portfolio")}
                 </TerminalButton>
               </div>
             </div>
@@ -892,33 +896,33 @@ export function ChartShellToolbar({
 
           <section className="rounded border border-terminal-border bg-terminal-bg/50 p-2 text-[11px]">
             <div className="flex items-center justify-between gap-2">
-              <div className="ot-type-label text-terminal-muted">Workspace</div>
-              <span className="text-[10px] text-terminal-muted">{gridTemplate.cols}x{gridTemplate.rows} layout</span>
+              <div className="ot-type-label text-terminal-muted">{t("Workspace")}</div>
+              <span className="text-[10px] text-terminal-muted">{t("{layout} layout", { layout: `${gridTemplate.cols}x${gridTemplate.rows}` })}</span>
             </div>
             <div className="mt-2 grid gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <TerminalButton type="button" size="sm" variant="ghost" className="px-2" onClick={onSaveWorkspaceDefault}>
-                  Save Default
+                  {t("Save Default")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" className="px-2" disabled={!hasSavedDefault} onClick={onRestoreWorkspaceDefault}>
-                  Load Default
+                  {t("Load Default")}
                 </TerminalButton>
                 <div className="w-full text-[10px] leading-4 text-terminal-muted">
-                  Defaults persist the active tab’s layout, link matrix, compare scope, and range choices for future workstation launches.
+                  {t("Defaults persist the active tab’s layout, link matrix, compare scope, and range choices for future workstation launches.")}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <TerminalButton type="button" size="sm" variant="ghost" className="px-2" onClick={onSaveWorkspaceSnapshot}>
-                  Save Snapshot
+                  {t("Save Snapshot")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" className="px-2" onClick={onCopyShareLink}>
-                  Copy Share Link
+                  {t("Copy Share Link")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" className="px-2" onClick={onExportWorkspaceJson}>
-                  Export JSON
+                  {t("Export JSON")}
                 </TerminalButton>
                 <div className="w-full text-[10px] leading-4 text-terminal-muted" data-testid="chart-shell-persistence-note">
-                  {persistenceBoundaryNote}
+                  {t(persistenceBoundaryNote)}
                 </div>
               </div>
               <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
@@ -930,7 +934,7 @@ export function ChartShellToolbar({
                   disabled={snapshots.length === 0}
                   data-testid="chart-shell-snapshot-select"
                 >
-                  <option value="">{snapshots.length ? "Select saved snapshot" : "No saved snapshots"}</option>
+                  <option value="">{snapshots.length ? t("Select saved snapshot") : t("No saved snapshots")}</option>
                   {snapshots.map((snapshot) => (
                     <option key={snapshot.id} value={snapshot.id}>
                       {snapshot.label}
@@ -938,10 +942,10 @@ export function ChartShellToolbar({
                   ))}
                 </TerminalInput>
                 <TerminalButton type="button" size="sm" variant="default" disabled={!selectedSnapshotId} onClick={onApplySelectedSnapshot}>
-                  Load Snapshot
+                  {t("Load Snapshot")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" disabled={!selectedSnapshotId} onClick={onOpenSnapshotInNewTab}>
-                  Snapshot Tab
+                  {t("Snapshot Tab")}
                 </TerminalButton>
               </div>
               <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
@@ -952,7 +956,7 @@ export function ChartShellToolbar({
                   onChange={(event) => onSetSelectedTemplateId(event.target.value)}
                   disabled={templatesLoading || templates.length === 0}
                 >
-                  <option value="">{templatesLoading ? "Loading templates..." : "Select workstation template"}</option>
+                  <option value="">{templatesLoading ? t("Loading templates...") : t("Select workstation template")}</option>
                   {templates.map((template) => (
                     <option key={template.id} value={template.id}>
                       {template.name}
@@ -960,24 +964,24 @@ export function ChartShellToolbar({
                   ))}
                 </TerminalInput>
                 <TerminalButton type="button" size="sm" variant="default" disabled={!selectedTemplateId} onClick={onApplySelectedTemplate}>
-                  Apply
+                  {t("Apply")}
                 </TerminalButton>
                 <TerminalButton type="button" size="sm" variant="ghost" disabled={!selectedTemplateId} onClick={onOpenTemplateInNewTab}>
-                  New Tab
+                  {t("New Tab")}
                 </TerminalButton>
               </div>
               <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
                 <TerminalInput
                   size="sm"
                   value={templateDraftName}
-                  placeholder="Save current workstation as template"
+                  placeholder={t("Save current workstation as template")}
                   onChange={(event) => onSetTemplateDraftName(event.target.value)}
                   onKeyDown={(event) => handleEnter(event, () => {
                     void onSaveCurrentTemplate();
                   })}
                 />
                 <TerminalButton type="button" size="sm" variant="accent" onClick={() => void onSaveCurrentTemplate()}>
-                  Save Current
+                  {t("Save Current")}
                 </TerminalButton>
               </div>
             </div>

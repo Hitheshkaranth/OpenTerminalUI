@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { TerminalToast, TerminalToastViewport } from "../terminal/TerminalToast";
+import { useT } from "../../i18n";
 
 type AlertToastEventDetail = {
   title?: string;
@@ -54,6 +55,7 @@ function playChime() {
 }
 
 export function AlertToasts() {
+  const t = useT();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const timersRef = useRef<Record<string, number>>({});
 
@@ -106,21 +108,21 @@ export function AlertToasts() {
   if (!toasts.length) return null;
 
   return (
-    <TerminalToastViewport className="top-auto bottom-8" aria-live="polite" aria-label="Alert notifications">
+    <TerminalToastViewport className="top-auto bottom-8" aria-live="polite" aria-label={t("Alert notifications")}>
       {toasts.map((toast) => (
         <TerminalToast
           key={toast.id}
-          title={toast.title}
-          message={toast.message}
+          title={toast.title ? t(toast.title) : toast.title}
+          message={t(toast.message)}
           variant={toast.variant}
           action={
             <button
               type="button"
               onClick={() => setToasts((prev) => prev.filter((item) => item.id !== toast.id))}
-              aria-label={`Dismiss ${toast.title || toast.message} alert`}
+              aria-label={t("Dismiss {name} alert", { name: toast.title ? t(toast.title) : t(toast.message) })}
               className="rounded-sm border border-terminal-border px-2 py-0.5 text-[11px] text-terminal-muted hover:text-terminal-text"
             >
-              Dismiss
+              {t("Dismiss")}
             </button>
           }
         />

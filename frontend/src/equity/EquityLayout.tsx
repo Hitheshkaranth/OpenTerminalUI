@@ -25,9 +25,11 @@ import { useSettingsStore } from "../store/settingsStore";
 import { useStockStore } from "../store/stockStore";
 import { getWorkspacePresetConfig } from "../workspace/presets";
 import { SymbolContextRail } from "../components/layout/SymbolContextRail";
+import { useT } from "../i18n";
 import type { AlertRule, AuditEvent, KillSwitch, OmsOrder, PaperOrder, PaperPerformance, PaperPortfolio, PaperPosition, WatchlistItem } from "../types";
 
 function EquityRightRail() {
+  const t = useT();
   const location = useLocation();
   const { preset, rightRailOpen } = useTerminalShellWorkspace();
   const ticker = useStockStore((s) => s.ticker);
@@ -180,38 +182,38 @@ function EquityRightRail() {
 
   const presetConfig = getWorkspacePresetConfig(preset);
   const quickLinks = presetConfig.quickLinks;
-  const presetHintTitle = `${presetConfig.label} Flow`;
+  const presetHintTitle = t("{preset} Flow", { preset: t(presetConfig.label) });
 
   return (
     <aside className="hidden xl:flex h-full w-72 shrink-0 flex-col border-l border-terminal-border bg-terminal-panel">
       <div className="border-b border-terminal-border px-3 py-2">
-        <div className="ot-type-panel-title text-terminal-accent">Market Context</div>
-        <div className="ot-type-panel-subtitle text-terminal-muted">{routeLabel}</div>
+        <div className="ot-type-panel-title text-terminal-accent">{t("Market Context")}</div>
+        <div className="ot-type-panel-subtitle text-terminal-muted">{t(routeLabel)}</div>
       </div>
       <div className="flex-1 space-y-2 overflow-auto p-2">
         <SymbolContextRail />
         <TerminalPanel
-          title="Workspace"
-          subtitle="Preset + Session"
+          title={t("Workspace")}
+          subtitle={t("Preset + Session")}
           actions={<TerminalBadge variant="accent">{preset.toUpperCase()}</TerminalBadge>}
           bodyClassName="space-y-2"
         >
           <div className="grid grid-cols-2 gap-2 text-[11px]">
             <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-              <div className="text-terminal-muted">Ticker</div>
+              <div className="text-terminal-muted">{t("Ticker")}</div>
               <div className="text-terminal-text">{(ticker || "RELIANCE").toUpperCase()}</div>
             </div>
             <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-              <div className="text-terminal-muted">Alerts</div>
+              <div className="text-terminal-muted">{t("Alerts")}</div>
               <div className={unreadCount > 0 ? "text-terminal-accent" : "text-terminal-muted"}>{unreadCount}</div>
             </div>
           </div>
           <div className="text-[11px] text-terminal-muted">
-            Context rail is {rightRailOpen ? "open" : "closed"} for the current workspace and persists per module.
+            {t(rightRailOpen ? "Context rail is open for the current workspace and persists per module." : "Context rail is closed for the current workspace and persists per module.")}
           </div>
         </TerminalPanel>
 
-        <TerminalPanel title="Quick Jump" subtitle="Role-aware links" bodyClassName="space-y-1">
+        <TerminalPanel title={t("Quick Jump")} subtitle={t("Role-aware links")} bodyClassName="space-y-1">
           <div className="grid grid-cols-2 gap-1">
             {quickLinks.map((item) => (
               <Link
@@ -223,17 +225,17 @@ function EquityRightRail() {
                     : "border-terminal-border text-terminal-muted hover:text-terminal-text"
                 }`}
               >
-                {item.label}
+                {t(item.label)}
               </Link>
             ))}
           </div>
         </TerminalPanel>
 
-        <TerminalPanel title="Watchlist" subtitle="Live summary" bodyClassName="space-y-1">
+        <TerminalPanel title={t("Watchlist")} subtitle={t("Live summary")} bodyClassName="space-y-1">
           {watchlistQuery.isLoading ? (
-            <div className="text-[11px] text-terminal-muted">Loading watchlist...</div>
+            <div className="text-[11px] text-terminal-muted">{t("Loading watchlist...")}</div>
           ) : watchlistItems.length === 0 ? (
-            <div className="text-[11px] text-terminal-muted">No watchlist items found.</div>
+            <div className="text-[11px] text-terminal-muted">{t("No watchlist items found.")}</div>
           ) : (
             <div className="space-y-1">
               {watchlistItems.slice(0, 6).map((item) => (
@@ -247,15 +249,15 @@ function EquityRightRail() {
         </TerminalPanel>
 
         <TerminalPanel
-          title="Alerts"
-          subtitle="Active rules"
-          actions={<TerminalBadge variant={unreadCount > 0 ? "accent" : "neutral"}>{unreadCount} unread</TerminalBadge>}
+          title={t("Alerts")}
+          subtitle={t("Active rules")}
+          actions={<TerminalBadge variant={unreadCount > 0 ? "accent" : "neutral"}>{t("{count} unread", { count: unreadCount })}</TerminalBadge>}
           bodyClassName="space-y-1"
         >
           {alertsQuery.isLoading ? (
-            <div className="text-[11px] text-terminal-muted">Loading alerts...</div>
+            <div className="text-[11px] text-terminal-muted">{t("Loading alerts...")}</div>
           ) : activeAlerts.length === 0 ? (
-            <div className="text-[11px] text-terminal-muted">No active alerts.</div>
+            <div className="text-[11px] text-terminal-muted">{t("No active alerts.")}</div>
           ) : (
             activeAlerts.slice(0, 5).map((alert) => (
               <div key={alert.id} className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-[11px]">
@@ -271,11 +273,11 @@ function EquityRightRail() {
           )}
         </TerminalPanel>
 
-        <TerminalPanel title="News" subtitle={`Latest for ${(ticker || "RELIANCE").toUpperCase()}`} bodyClassName="space-y-1">
+        <TerminalPanel title={t("News")} subtitle={t("Latest for {symbol}", { symbol: (ticker || "RELIANCE").toUpperCase() })} bodyClassName="space-y-1">
           {newsQuery.isLoading ? (
-            <div className="text-[11px] text-terminal-muted">Loading news...</div>
+            <div className="text-[11px] text-terminal-muted">{t("Loading news...")}</div>
           ) : symbolNews.length === 0 ? (
-            <div className="text-[11px] text-terminal-muted">No recent symbol news.</div>
+            <div className="text-[11px] text-terminal-muted">{t("No recent symbol news.")}</div>
           ) : (
             symbolNews.slice(0, 4).map((item) => (
               <button
@@ -293,42 +295,42 @@ function EquityRightRail() {
 
         {isPaperRoute ? (
           <>
-            <TerminalPanel title="Paper Portfolio" subtitle="Quick status" bodyClassName="space-y-1">
+            <TerminalPanel title={t("Paper Portfolio")} subtitle={t("Quick status")} bodyClassName="space-y-1">
               {paperPortfoliosQuery.isLoading ? (
-                <div className="text-[11px] text-terminal-muted">Loading paper portfolios...</div>
+                <div className="text-[11px] text-terminal-muted">{t("Loading paper portfolios...")}</div>
               ) : !paperPortfolios.length ? (
-                <div className="text-[11px] text-terminal-muted">No paper portfolios found.</div>
+                <div className="text-[11px] text-terminal-muted">{t("No paper portfolios found.")}</div>
               ) : (
                 <>
                   <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-[11px]">
                     <div className="truncate text-terminal-text">{paperPortfolios[0].name}</div>
                     <div className="text-terminal-muted">
-                      Cash: {Number(paperPortfolios[0].current_cash || 0).toLocaleString()}
+                      {t("Cash")}: {Number(paperPortfolios[0].current_cash || 0).toLocaleString()}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-1 text-[11px]">
                     <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-                      <div className="text-terminal-muted">Positions</div>
+                      <div className="text-terminal-muted">{t("Positions")}</div>
                       <div>{paperPositions.length}</div>
                     </div>
                     <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-                      <div className="text-terminal-muted">Open Orders</div>
+                      <div className="text-terminal-muted">{t("Open Orders")}</div>
                       <div>{paperOrders.filter((o) => String(o.status).toLowerCase() !== "filled").length}</div>
                     </div>
                   </div>
                 </>
               )}
             </TerminalPanel>
-            <TerminalPanel title="Paper Performance" subtitle="P&L snapshot" bodyClassName="space-y-1 text-[11px]">
+            <TerminalPanel title={t("Paper Performance")} subtitle={t("P&L snapshot")} bodyClassName="space-y-1 text-[11px]">
               {paperPerfQuery.isLoading ? (
-                <div className="text-terminal-muted">Loading performance...</div>
+                <div className="text-terminal-muted">{t("Loading performance...")}</div>
               ) : !paperPerf ? (
-                <div className="text-terminal-muted">No performance data available.</div>
+                <div className="text-terminal-muted">{t("No performance data available.")}</div>
               ) : (
                 <>
-                  <div className="flex justify-between"><span className="text-terminal-muted">Equity</span><span>{Number(paperPerf.equity || 0).toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-terminal-muted">PnL</span><span className={Number(paperPerf.pnl || 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{Number(paperPerf.pnl || 0).toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-terminal-muted">Return</span><span>{Number(paperPerf.cumulative_return || 0).toFixed(2)}%</span></div>
+                  <div className="flex justify-between"><span className="text-terminal-muted">{t("Equity@@curve")}</span><span>{Number(paperPerf.equity || 0).toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-terminal-muted">{t("PnL")}</span><span className={Number(paperPerf.pnl || 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg"}>{Number(paperPerf.pnl || 0).toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-terminal-muted">{t("Return")}</span><span>{Number(paperPerf.cumulative_return || 0).toFixed(2)}%</span></div>
                 </>
               )}
             </TerminalPanel>
@@ -337,24 +339,24 @@ function EquityRightRail() {
 
         {isRiskRoute ? (
           <>
-            <TerminalPanel title="Risk Snapshot" subtitle="Summary metrics" bodyClassName="space-y-1 text-[11px]">
+            <TerminalPanel title={t("Risk Snapshot")} subtitle={t("Summary metrics")} bodyClassName="space-y-1 text-[11px]">
               {riskSummaryQuery.isLoading ? (
-                <div className="text-terminal-muted">Loading risk summary...</div>
+                <div className="text-terminal-muted">{t("Loading risk summary...")}</div>
               ) : !riskSummary ? (
-                <div className="text-terminal-muted">No risk summary available.</div>
+                <div className="text-terminal-muted">{t("No risk summary available.")}</div>
               ) : (
                 <>
-                  <div className="flex justify-between"><span className="text-terminal-muted">EWMA Vol</span><span>{Number(riskSummary.ewma_vol || 0).toFixed(4)}</span></div>
-                  <div className="flex justify-between"><span className="text-terminal-muted">Beta</span><span>{riskSummary.beta == null ? "N/A" : Number(riskSummary.beta).toFixed(4)}</span></div>
-                  <div className="flex justify-between"><span className="text-terminal-muted">MCR Assets</span><span>{Object.keys((riskSummary.marginal_contribution as Record<string, unknown>) || {}).length}</span></div>
+                  <div className="flex justify-between"><span className="text-terminal-muted">{t("EWMA Vol")}</span><span>{Number(riskSummary.ewma_vol || 0).toFixed(4)}</span></div>
+                  <div className="flex justify-between"><span className="text-terminal-muted">{t("Beta")}</span><span>{riskSummary.beta == null ? t("N/A") : Number(riskSummary.beta).toFixed(4)}</span></div>
+                  <div className="flex justify-between"><span className="text-terminal-muted">{t("MCR Assets")}</span><span>{Object.keys((riskSummary.marginal_contribution as Record<string, unknown>) || {}).length}</span></div>
                 </>
               )}
             </TerminalPanel>
-            <TerminalPanel title="Exposures" subtitle="Top entries" bodyClassName="space-y-1 text-[11px]">
+            <TerminalPanel title={t("Exposures")} subtitle={t("Top entries")} bodyClassName="space-y-1 text-[11px]">
               {riskExposuresQuery.isLoading ? (
-                <div className="text-terminal-muted">Loading exposures...</div>
+                <div className="text-terminal-muted">{t("Loading exposures...")}</div>
               ) : Object.keys(riskExposures).length === 0 ? (
-                <div className="text-terminal-muted">No exposure rows.</div>
+                <div className="text-terminal-muted">{t("No exposure rows.")}</div>
               ) : (
                 Object.entries(riskExposures)
                   .slice(0, 5)
@@ -371,30 +373,30 @@ function EquityRightRail() {
 
         {isOpsRoute ? (
           <>
-            <TerminalPanel title="Feed Health" subtitle="Ops snapshot" bodyClassName="space-y-1 text-[11px]">
+            <TerminalPanel title={t("Feed Health")} subtitle={t("Ops snapshot")} bodyClassName="space-y-1 text-[11px]">
               {opsFeedQuery.isLoading ? (
-                <div className="text-terminal-muted">Loading feed health...</div>
+                <div className="text-terminal-muted">{t("Loading feed health...")}</div>
               ) : (
                 <>
-                  <div className="flex justify-between"><span className="text-terminal-muted">State</span><span>{String(opsFeed.feed_state || "-")}</span></div>
-                  <div className="flex justify-between"><span className="text-terminal-muted">Kite Stream</span><span>{String(opsFeed.kite_stream_status || "-")}</span></div>
-                  <div className="flex justify-between"><span className="text-terminal-muted">WS Clients</span><span>{String(opsFeed.ws_connected_clients || 0)}</span></div>
+                  <div className="flex justify-between"><span className="text-terminal-muted">{t("State")}</span><span>{String(opsFeed.feed_state || "-")}</span></div>
+                  <div className="flex justify-between"><span className="text-terminal-muted">{t("Kite Stream")}</span><span>{String(opsFeed.kite_stream_status || "-")}</span></div>
+                  <div className="flex justify-between"><span className="text-terminal-muted">{t("WS Clients")}</span><span>{String(opsFeed.ws_connected_clients || 0)}</span></div>
                 </>
               )}
             </TerminalPanel>
-            <TerminalPanel title="Kill Switches" subtitle="Quick audit" bodyClassName="space-y-1">
+            <TerminalPanel title={t("Kill Switches")} subtitle={t("Quick audit")} bodyClassName="space-y-1">
               {opsSwitchesQuery.isLoading ? (
-                <div className="text-[11px] text-terminal-muted">Loading switches...</div>
+                <div className="text-[11px] text-terminal-muted">{t("Loading switches...")}</div>
               ) : !opsSwitches.length ? (
-                <div className="text-[11px] text-terminal-muted">No kill switches returned.</div>
+                <div className="text-[11px] text-terminal-muted">{t("No kill switches returned.")}</div>
               ) : (
                 opsSwitches.slice(0, 5).map((sw) => (
                   <div key={sw.id} className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-[11px]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-terminal-text">{sw.scope}</span>
-                      <TerminalBadge variant={sw.enabled ? "danger" : "neutral"}>{sw.enabled ? "ENABLED" : "DISABLED"}</TerminalBadge>
+                      <TerminalBadge variant={sw.enabled ? "danger" : "neutral"}>{sw.enabled ? t("ENABLED") : t("DISABLED")}</TerminalBadge>
                     </div>
-                    <div className="truncate text-terminal-muted">{sw.reason || "No reason"}</div>
+                    <div className="truncate text-terminal-muted">{sw.reason || t("No reason")}</div>
                   </div>
                 ))
               )}
@@ -404,20 +406,20 @@ function EquityRightRail() {
 
         {isOmsRoute ? (
           <>
-            <TerminalPanel title="OMS Orders" subtitle="Execution summary" bodyClassName="space-y-1 text-[11px]">
+            <TerminalPanel title={t("OMS Orders")} subtitle={t("Execution summary")} bodyClassName="space-y-1 text-[11px]">
               {omsOrdersQuery.isLoading ? (
-                <div className="text-terminal-muted">Loading OMS orders...</div>
+                <div className="text-terminal-muted">{t("Loading OMS orders...")}</div>
               ) : !omsOrders.length ? (
-                <div className="text-terminal-muted">No OMS orders found.</div>
+                <div className="text-terminal-muted">{t("No OMS orders found.")}</div>
               ) : (
                 <>
                   <div className="grid grid-cols-2 gap-1">
                     <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-                      <div className="text-terminal-muted">Total</div>
+                      <div className="text-terminal-muted">{t("Total")}</div>
                       <div>{omsOrders.length}</div>
                     </div>
                     <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-                      <div className="text-terminal-muted">Rejected</div>
+                      <div className="text-terminal-muted">{t("Rejected")}</div>
                       <div className="text-terminal-neg">
                         {omsOrders.filter((o) => String(o.status).toLowerCase().includes("reject")).length}
                       </div>
@@ -441,11 +443,11 @@ function EquityRightRail() {
                 </>
               )}
             </TerminalPanel>
-            <TerminalPanel title="Audit Log" subtitle="Latest events" bodyClassName="space-y-1">
+            <TerminalPanel title={t("Audit Log")} subtitle={t("Latest events")} bodyClassName="space-y-1">
               {omsAuditQuery.isLoading ? (
-                <div className="text-[11px] text-terminal-muted">Loading audit events...</div>
+                <div className="text-[11px] text-terminal-muted">{t("Loading audit events...")}</div>
               ) : !omsAudit.length ? (
-                <div className="text-[11px] text-terminal-muted">No audit events found.</div>
+                <div className="text-[11px] text-terminal-muted">{t("No audit events found.")}</div>
               ) : (
                 omsAudit.slice(0, 5).map((a) => (
                   <div key={a.id} className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-[11px]">
@@ -457,30 +459,30 @@ function EquityRightRail() {
                 ))
               )}
               <div className="text-[10px] text-terminal-muted">
-                Restricted-list read API not yet exposed in `client.ts`; rail currently summarizes orders + audit.
+                {t("Restricted-list read API not yet exposed in `client.ts`; rail currently summarizes orders + audit.")}
               </div>
             </TerminalPanel>
           </>
         ) : null}
 
-        <TerminalPanel title={presetHintTitle} subtitle="Keyboard-first workflow" bodyClassName="space-y-1 text-[11px] text-terminal-muted">
+        <TerminalPanel title={presetHintTitle} subtitle={t("Keyboard-first workflow")} bodyClassName="space-y-1 text-[11px] text-terminal-muted">
           {location.pathname.includes("/equity/screener") ? (
             <>
-              <div>Use table sorting on key columns (MCap / PE / ROE / ROCE).</div>
-              <div>Arrow keys navigate selected rows; Enter opens focused item context.</div>
-              <div>Compact density is enabled for high-row throughput.</div>
+              <div>{t("Use table sorting on key columns (MCap / PE / ROE / ROCE).")}</div>
+              <div>{t("Arrow keys navigate selected rows; Enter opens focused item context.")}</div>
+              <div>{t("Compact density is enabled for high-row throughput.")}</div>
             </>
           ) : location.pathname.includes("/equity/news") ? (
             <>
-              <div>`/` focuses search in News panel.</div>
-              <div>`R` refreshes feed; Arrow keys move selection; Enter opens story.</div>
-              <div>Use symbol/market scope toggle for breadth vs depth.</div>
+              <div>{t("`/` focuses search in News panel.")}</div>
+              <div>{t("`R` refreshes feed; Arrow keys move selection; Enter opens story.")}</div>
+              <div>{t("Use symbol/market scope toggle for breadth vs depth.")}</div>
             </>
           ) : (
             <>
-              <div>`Ctrl/Cmd+K` is reserved for command palette rollout (shell foundation now in place).</div>
-              <div>Workspace presets persist and will drive role-specific layouts in next iterations.</div>
-              <div>Right rail content is route-aware and can be expanded per page without shell rewrites.</div>
+              <div>{t("`Ctrl/Cmd+K` is reserved for command palette rollout (shell foundation now in place).")}</div>
+              <div>{t("Workspace presets persist and will drive role-specific layouts in next iterations.")}</div>
+              <div>{t("Right rail content is route-aware and can be expanded per page without shell rewrites.")}</div>
             </>
           )}
         </TerminalPanel>
@@ -490,6 +492,7 @@ function EquityRightRail() {
 }
 
 export function EquityLayout() {
+  const tr = useT();
   const setTicker = useStockStore((s) => s.setTicker);
   const location = useLocation();
 
@@ -516,7 +519,7 @@ export function EquityLayout() {
         fallback={
           <div className="flex min-h-[50vh] items-center justify-center p-4">
             <div className="rounded-sm border border-terminal-border bg-terminal-panel px-4 py-3 text-xs text-terminal-muted">
-              Loading workspace...
+              {tr("Loading workspace...")}
             </div>
           </div>
         }

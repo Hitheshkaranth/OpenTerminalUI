@@ -5,9 +5,11 @@ import { useStock } from "../../hooks/useStocks";
 import { useQuotesStore, useQuotesStream } from "../../realtime/useQuotesStream";
 import { isUSMarketCode, useUSQuotesStore, useUSQuotesStream } from "../../realtime/useUsQuotesStream";
 import { withWsAuth } from "../../realtime/wsAuth";
+import { useT } from "../../i18n";
 
 import { DepthChart, type DepthLevel } from "./DepthChart";
 import { TimeSalesTape, type TimeSalesRow } from "./TimeSalesTape";
+import { formatTime as fmtTime } from "../../i18n/format";
 
 type OrderBookView = "ladder" | "depth" | "tape";
 type DepthFeedState = "connecting" | "connected" | "disconnected";
@@ -242,6 +244,7 @@ export function OrderBookPanel({
   className = "",
   defaultView = "ladder",
 }: Props) {
+  const t = useT();
   const normalizedSymbol = normalizeSymbol(symbol);
   const normalizedMarket = String(market || "").trim().toUpperCase() || "NASDAQ";
   const depthMarket = normalizeMarket(normalizedMarket);
@@ -522,7 +525,7 @@ export function OrderBookPanel({
     <div className={`flex h-full min-h-0 flex-col ${className}`}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">Order Book</div>
+          <div className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">{t("Order Book")}</div>
           <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-[10px] text-terminal-text">
             {normalizedSymbol}
           </div>
@@ -531,7 +534,7 @@ export function OrderBookPanel({
           </div>
           {selectedPrice !== null ? (
             <div className="rounded border border-terminal-accent/40 bg-terminal-accent/10 px-2 py-1 text-[10px] text-terminal-accent">
-              Selected {formatPrice(selectedPrice)}
+              {t("Selected")} {formatPrice(selectedPrice)}
             </div>
           ) : null}
         </div>
@@ -547,7 +550,7 @@ export function OrderBookPanel({
               }`}
               onClick={() => setView(option)}
             >
-              {option === "tape" ? "Time & Sales" : option}
+              {option === "tape" ? t("Time & Sales") : t(option)}
             </button>
           ))}
         </div>
@@ -555,24 +558,24 @@ export function OrderBookPanel({
 
       <div className="mb-2 grid grid-cols-4 gap-2 text-[10px] uppercase tracking-[0.14em]">
         <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-          <div className="text-terminal-muted">Last</div>
+          <div className="text-terminal-muted">{t("Last")}</div>
           <div className="mt-1 text-terminal-text">{lastPrice > 0 ? formatPrice(lastPrice) : "--"}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-          <div className="text-terminal-muted">Mid</div>
+          <div className="text-terminal-muted">{t("Mid")}</div>
           <div className="mt-1 text-terminal-text">{midPrice > 0 ? formatPrice(midPrice) : "--"}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-          <div className="text-terminal-muted">Spread</div>
+          <div className="text-terminal-muted">{t("Spread")}</div>
           <div className="mt-1 text-terminal-text">{spread > 0 ? formatPrice(spread) : "--"}</div>
         </div>
         <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-          <div className="text-terminal-muted">Feed</div>
+          <div className="text-terminal-muted">{t("Feed")}</div>
           <div className={`mt-1 ${depthConnectionState === "connected" ? "text-terminal-pos" : depthConnectionState === "connecting" ? "text-terminal-warn" : "text-terminal-neg"}`}>
-            {depthConnectionState}
+            {t(depthConnectionState)}
           </div>
-          <div className="mt-1 text-[9px] text-terminal-muted" title={depthSnapshot?.synthetic ? "Synthetic order book — no live depth provider is connected" : undefined}>
-            {depthSnapshot?.synthetic ? "SYNTHETIC" : depthSnapshot?.providerKey ?? (isUS ? usConnectionState : quotesConnectionState)}
+          <div className="mt-1 text-[9px] text-terminal-muted" title={depthSnapshot?.synthetic ? t("Synthetic order book — no live depth provider is connected") : undefined}>
+            {depthSnapshot?.synthetic ? t("SYNTHETIC") : depthSnapshot?.providerKey ?? t(String(isUS ? usConnectionState : quotesConnectionState))}
           </div>
         </div>
       </div>
@@ -587,17 +590,17 @@ export function OrderBookPanel({
             className="h-full min-h-[220px] overflow-auto rounded border border-terminal-border bg-terminal-bg outline-none focus-visible:ring-1 focus-visible:ring-terminal-accent"
           >
             <div className="sticky top-0 grid grid-cols-[1fr_1fr_0.7fr_auto_0.7fr_1fr_1fr] gap-2 border-b border-terminal-border bg-terminal-panel px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-terminal-muted">
-              <span className="text-left">Bid Size</span>
-              <span className="text-left">Bid Cum</span>
-              <span className="text-left">Ord</span>
-              <span className="text-center">Price</span>
-              <span className="text-right">Ord</span>
-              <span className="text-right">Ask Cum</span>
-              <span className="text-right">Ask Size</span>
+              <span className="text-left">{t("Bid Size")}</span>
+              <span className="text-left">{t("Bid Cum")}</span>
+              <span className="text-left">{t("Ord")}</span>
+              <span className="text-center">{t("Price")}</span>
+              <span className="text-right">{t("Ord")}</span>
+              <span className="text-right">{t("Ask Cum")}</span>
+              <span className="text-right">{t("Ask Size")}</span>
             </div>
             <div className="divide-y divide-terminal-border/50">
               {!ladderRows.length ? (
-                <div className="px-3 py-8 text-center text-[11px] text-terminal-muted">Depth unavailable</div>
+                <div className="px-3 py-8 text-center text-[11px] text-terminal-muted">{t("Depth unavailable")}</div>
               ) : null}
               {ladderRows.map((row, index) => {
                 const priceKey = row.price.toFixed(6);
@@ -609,9 +612,9 @@ export function OrderBookPanel({
                   <div key={priceKey}>
                     {showSpreadRow ? (
                       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-y border-terminal-border/60 bg-terminal-panel/60 px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-terminal-muted">
-                        <span>Best Ask {bestAsk ? formatPrice(bestAsk.price) : "--"}</span>
-                        <span className="text-center">Spread {spread > 0 ? formatPrice(spread) : "--"}</span>
-                        <span className="text-right">Best Bid {bestBid ? formatPrice(bestBid.price) : "--"}</span>
+                        <span>{t("Best Ask")} {bestAsk ? formatPrice(bestAsk.price) : "--"}</span>
+                        <span className="text-center">{t("Spread")} {spread > 0 ? formatPrice(spread) : "--"}</span>
+                        <span className="text-right">{t("Best Bid")} {bestBid ? formatPrice(bestBid.price) : "--"}</span>
                       </div>
                     ) : null}
                     <div
@@ -673,21 +676,21 @@ export function OrderBookPanel({
             {selectedRow ? (
               <div className="sticky bottom-0 grid grid-cols-4 gap-2 border-t border-terminal-border bg-terminal-panel px-3 py-2 text-[10px] uppercase tracking-[0.14em]">
                 <div>
-                  <div className="text-terminal-muted">Selected</div>
+                  <div className="text-terminal-muted">{t("Selected")}</div>
                   <div className="mt-1 text-terminal-text">{formatPrice(selectedRow.price)}</div>
                 </div>
                 <div>
-                  <div className="text-terminal-muted">Bid Qty</div>
+                  <div className="text-terminal-muted">{t("Bid Qty")}</div>
                   <div className="mt-1 text-terminal-pos">{selectedRow.bidSize ? formatCompactNumber(selectedRow.bidSize) : "--"}</div>
                 </div>
                 <div>
-                  <div className="text-terminal-muted">Ask Qty</div>
+                  <div className="text-terminal-muted">{t("Ask Qty")}</div>
                   <div className="mt-1 text-terminal-neg">{selectedRow.askSize ? formatCompactNumber(selectedRow.askSize) : "--"}</div>
                 </div>
                 <div>
-                  <div className="text-terminal-muted">Depth As Of</div>
+                  <div className="text-terminal-muted">{t("Depth As Of")}</div>
                   <div className="mt-1 text-terminal-text">
-                    {depthSnapshot?.asOf ? new Date(depthSnapshot.asOf).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "--"}
+                    {depthSnapshot?.asOf ? fmtTime(new Date(depthSnapshot.asOf), { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "--"}
                   </div>
                 </div>
               </div>

@@ -4,6 +4,7 @@ import { fetchCryptoSearch, searchSymbols, type SearchSymbolItem } from "../../a
 import { useNavigationHistory } from "../../hooks/useNavigationHistory";
 import { useSettingsStore } from "../../store/settingsStore";
 import { TerminalBadge, TerminalInput } from "../terminal";
+import { useT } from "../../i18n";
 
 import {
   CHART_WORKSTATION_COMMAND_SPECS,
@@ -45,6 +46,7 @@ function dedupeSearchMatches(items: SearchSymbolItem[]): SearchSymbolItem[] {
 }
 
 export function CommandPalette() {
+  const t = useT();
   const location = useLocation();
   const navigate = useNavigate();
   const selectedMarket = useSettingsStore((state) => state.selectedMarket);
@@ -291,10 +293,10 @@ export function CommandPalette() {
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Command Palette"
+        aria-label={t("Command Palette")}
       >
         <div className="border-b border-terminal-border px-3 py-2 text-xs uppercase tracking-[0.14em] text-terminal-muted">
-          Command Palette
+          {t("Command Palette")}
         </div>
         <TerminalInput
           as="input"
@@ -320,13 +322,13 @@ export function CommandPalette() {
           size="lg"
           tone="ui"
           className="h-11 rounded-none border-0 border-b border-terminal-border bg-terminal-bg px-3 text-sm text-terminal-text focus:border-terminal-accent"
-          placeholder="Type function code, alias, or ticker..."
-          aria-label="Search commands and symbols"
+          placeholder={t("Type function code, alias, or ticker...")}
+          aria-label={t("Search commands and symbols")}
           aria-autocomplete="list"
           aria-controls="command-palette-list"
           aria-activedescendant={`command-palette-item-${selected}`}
         />
-        <div id="command-palette-list" className="max-h-[52vh] overflow-auto py-1" role="listbox" aria-label="Command results">
+        <div id="command-palette-list" className="max-h-[52vh] overflow-auto py-1" role="listbox" aria-label={t("Command results")}>
           {items.map((item, idx) => (
             <button
               key={item.id}
@@ -338,27 +340,27 @@ export function CommandPalette() {
               onMouseEnter={() => setSelected(idx)}
               onClick={() => run(item)}
             >
-              <TerminalBadge variant={item.badge === "CHART" || item.badge === "FUNC" ? "accent" : "neutral"} size="sm">{item.badge}</TerminalBadge>
+              <TerminalBadge variant={item.badge === "CHART" || item.badge === "FUNC" ? "accent" : "neutral"} size="sm">{t(item.badge)}</TerminalBadge>
               <span className="min-w-0">
-                <span className="block truncate text-sm text-terminal-text">{item.label}</span>
-                <span className="block truncate text-xs text-terminal-muted">{item.description}</span>
+                <span className="block truncate text-sm text-terminal-text">{t(item.label)}</span>
+                <span className="block truncate text-xs text-terminal-muted">{t(item.description)}</span>
               </span>
               <span className="text-xs text-terminal-accent">{item.command}</span>
             </button>
           ))}
-          {!items.length ? <div className="px-3 py-3 text-xs text-terminal-muted">No matches</div> : null}
+          {!items.length ? <div className="px-3 py-3 text-xs text-terminal-muted">{t("No matches")}</div> : null}
         </div>
         {feedback ? (
           <div className="border-t border-terminal-border px-3 py-2 text-xs text-terminal-warn">
-            {feedback}
+            {t(feedback)}
           </div>
         ) : null}
         <div className="flex items-center justify-between border-t border-terminal-border px-3 py-2 text-[10px] text-terminal-muted">
-          <span>Enter: run | Esc: close | Ctrl/Cmd+/: shortcuts</span>
+          <span>{t("Enter: run | Esc: close | Ctrl/Cmd+/: shortcuts")}</span>
           {shortcutConflicts.length ? (
-            <span className="text-amber-400">{shortcutConflicts.length} conflict(s)</span>
+            <span className="text-amber-400">{t("{count} conflict(s)", { count: shortcutConflicts.length })}</span>
           ) : (
-            <span className="text-emerald-400">No shortcut conflicts</span>
+            <span className="text-emerald-400">{t("No shortcut conflicts")}</span>
           )}
         </div>
       </div>
@@ -368,7 +370,7 @@ export function CommandPalette() {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="border-b border-terminal-border px-3 py-2 text-xs uppercase tracking-[0.14em] text-terminal-muted">
-            Shortcut Help
+            {t("Shortcut Help")}
           </div>
           <div className="grid gap-2 p-3 text-xs">
             {(["global", "command-bar", "chart-workstation", "chart-panel"] as ShortcutScope[]).map((scope) => {
@@ -377,13 +379,13 @@ export function CommandPalette() {
               return (
                 <div key={scope} className="rounded border border-terminal-border/70">
                   <div className="border-b border-terminal-border/70 px-2 py-1 uppercase tracking-[0.12em] text-terminal-muted">
-                    {scope}
+                    {t(scope)}
                   </div>
                   <div className="divide-y divide-terminal-border/60">
                     {rows.map((row) => (
                       <div key={row.id} className="grid grid-cols-[auto_1fr] gap-2 px-2 py-1.5">
                         <span className="text-terminal-accent">{row.combo}</span>
-                        <span className="text-terminal-text">{row.description}</span>
+                        <span className="text-terminal-text">{t(row.description)}</span>
                       </div>
                     ))}
                   </div>
@@ -392,12 +394,12 @@ export function CommandPalette() {
             })}
             {shortcutConflicts.length ? (
               <div className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-amber-200">
-                Review conflicts: {shortcutConflicts.map((c) => c.combo).join(", ")}
+                {t("Review conflicts: {combos}", { combos: shortcutConflicts.map((c) => c.combo).join(", ") })}
               </div>
             ) : null}
             {onChartWorkstation ? (
               <div className="rounded border border-terminal-accent/30 bg-terminal-accent/10 px-2 py-1 text-terminal-text">
-                Chart pane shortcuts apply only when a chart pane has focus. Use `1-9` or click a pane first.
+                {t("Chart pane shortcuts apply only when a chart pane has focus. Use `1-9` or click a pane first.")}
               </div>
             ) : null}
           </div>

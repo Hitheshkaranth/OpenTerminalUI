@@ -15,8 +15,11 @@ import { ResponsiveContainer, AreaChart, Area } from "recharts";
 import { fetchEconomicCalendar, fetchMacroIndicators } from "../../api/economic";
 import { TerminalPanel } from "../../components/terminal/TerminalPanel";
 import { EconomicEvent, MacroIndicator } from "../../types";
+import { useT } from "../../i18n";
+import { dateFnsLocale } from "../../i18n/format";
 
 export function EconomicTerminal() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [view, setView] = useState<"calendar" | "macro" | "data">((searchParams.get("tab") as any) || "calendar");
 
@@ -77,21 +80,21 @@ export function EconomicTerminal() {
       {/* Header / Tabs */}
       <div className="flex items-center justify-between border-b border-terminal-border pb-4">
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold text-terminal-accent">ECONOMIC TERMINAL</h1>
+          <h1 className="text-xl font-bold text-terminal-accent">{t("ECONOMIC TERMINAL")}</h1>
           <div className="flex rounded border border-terminal-border p-0.5 bg-terminal-panel">
             <button
               onClick={() => handleSetView("calendar")}
               className={`flex items-center gap-2 px-4 py-1 text-xs font-bold rounded-sm transition-colors ${view === "calendar" ? "bg-terminal-accent text-terminal-bg" : "text-terminal-muted hover:text-terminal-text"}`}
             >
-              <CalendarIcon size={14} /> CALENDAR
+              <CalendarIcon size={14} /> {t("CALENDAR")}
             </button>
             <button
               onClick={() => handleSetView("macro")}
               className={`flex items-center gap-2 px-4 py-1 text-xs font-bold rounded-sm transition-colors ${view === "macro" ? "bg-terminal-accent text-terminal-bg" : "text-terminal-muted hover:text-terminal-text"}`}
             >
-              <LayoutGrid size={14} /> MACRO DASHBOARD
+              <LayoutGrid size={14} /> {t("MACRO DASHBOARD")}
             </button>
-            <button onClick={() => handleSetView("data")} className="px-4 py-1 text-xs font-bold">DATA EXPLORER</button>
+            <button onClick={() => handleSetView("data")} className="px-4 py-1 text-xs font-bold">{t("DATA EXPLORER")}</button>
           </div>
         </div>
         <a href="https://fxmacrodata.com/?utm_source=openterminalui&amp;utm_medium=integration&amp;utm_campaign=open_source_integrations&amp;utm_content=app" target="_blank" rel="noopener noreferrer" className="text-xs underline">FXMacroData · UTC</a>
@@ -100,16 +103,16 @@ export function EconomicTerminal() {
       <div className="flex-grow min-h-0 overflow-auto">
         {view === "data" ? <FXMacroDataExplorer /> : view === "calendar" ? (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-4 h-full">
-            {(eventsUnavailable || (!loadingEvents && !events?.length)) && <p role="status">Calendar data unavailable for this window.</p>}
+            {(eventsUnavailable || (!loadingEvents && !events?.length)) && <p role="status">{t("Calendar data unavailable for this window.")}</p>}
             {/* Calendar Main View */}
             <div className="lg:col-span-3 flex flex-col gap-4 h-full">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <button aria-label="Previous month" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="text-terminal-muted hover:text-terminal-accent">
+                  <button aria-label={t("Previous month")} onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="text-terminal-muted hover:text-terminal-accent">
                     <ChevronLeft size={20} />
                   </button>
-                  <h2 className="text-lg font-bold uppercase">{format(currentMonth, "MMMM yyyy")}</h2>
-                  <button aria-label="Next month" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="text-terminal-muted hover:text-terminal-accent">
+                  <h2 className="text-lg font-bold uppercase">{dateFnsLocale() ? format(currentMonth, "yyyy年M月") : format(currentMonth, "MMMM yyyy")}</h2>
+                  <button aria-label={t("Next month")} onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="text-terminal-muted hover:text-terminal-accent">
                     <ChevronRight size={20} />
                   </button>
                 </div>
@@ -127,7 +130,7 @@ export function EconomicTerminal() {
                         className="hidden"
                       />
                       <div className={`h-2 w-2 rounded-full ${impact === 'high' ? 'bg-terminal-neg' : impact === 'medium' ? 'bg-orange-500' : 'bg-gray-500'} ${filters.impacts.includes(impact) ? 'ring-1 ring-offset-1 ring-terminal-accent' : 'opacity-30'}`} />
-                      {impact}
+                      {t(impact)}
                     </label>
                   ))}
                 </div>
@@ -135,7 +138,7 @@ export function EconomicTerminal() {
 
               <div className="grid grid-cols-7 gap-px bg-terminal-border flex-grow overflow-auto border border-terminal-border">
                 {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map(d => (
-                  <div key={d} className="bg-terminal-bg-accent p-2 text-center text-[10px] font-bold text-terminal-muted">{d}</div>
+                  <div key={d} className="bg-terminal-bg-accent p-2 text-center text-[10px] font-bold text-terminal-muted">{t(d)}</div>
                 ))}
                 {days.map((day, idx) => {
                   const dayEvents = filteredEvents.filter(ev => ev.date === format(day, "yyyy-MM-dd"));
@@ -153,7 +156,7 @@ export function EconomicTerminal() {
                         <span className={`text-xs font-mono ${isToday(day) ? 'text-terminal-accent font-bold' : 'text-terminal-muted'}`}>
                           {format(day, "d")}
                         </span>
-                        {isUpcoming && <div className="h-1.5 w-1.5 rounded-full bg-terminal-accent animate-pulse" title="Upcoming in 24h" />}
+                        {isUpcoming && <div className="h-1.5 w-1.5 rounded-full bg-terminal-accent animate-pulse" title={t("Upcoming in 24h")} />}
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {dayEvents.slice(0, 8).map((ev, i) => (
@@ -174,45 +177,45 @@ export function EconomicTerminal() {
 
             {/* Side Panel Detail */}
             <div className="flex flex-col gap-4 h-full overflow-hidden">
-              <TerminalPanel title="EVENT DETAILS" className="flex-grow">
+              <TerminalPanel title={t("EVENT DETAILS")} className="flex-grow">
                 {selectedEvent ? (
                   <div className="space-y-4 p-2 text-xs">
                     <div className="flex items-center gap-2 mb-2">
                       <div className={`h-2 w-2 rounded-full ${selectedEvent.impact === 'high' ? 'bg-terminal-neg' : selectedEvent.impact === 'medium' ? 'bg-orange-500' : 'bg-gray-500'}`} />
-                      <span className="font-bold text-terminal-accent uppercase tracking-wider">{selectedEvent.impact} IMPACT</span>
+                      <span className="font-bold text-terminal-accent uppercase tracking-wider">{t("{impact} IMPACT", { impact: t(selectedEvent.impact) })}</span>
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-terminal-text">{selectedEvent.event_name}</h3>
-                      <p className="text-[10px] text-terminal-muted">{selectedEvent.country} | {selectedEvent.date} {selectedEvent.time} UTC{selectedEvent.release_time_assumed ? " (time assumed)" : ""}</p>
+                      <p className="text-[10px] text-terminal-muted">{selectedEvent.country} | {selectedEvent.date} {selectedEvent.time} UTC{selectedEvent.release_time_assumed ? t(" (time assumed)") : ""}</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 border-t border-terminal-border pt-4">
                       <div className="rounded bg-terminal-bg-accent p-2">
-                        <div className="text-[10px] text-terminal-muted uppercase">ACTUAL</div>
+                        <div className="text-[10px] text-terminal-muted uppercase">{t("ACTUAL")}</div>
                         <div className="text-sm font-mono font-bold">{selectedEvent.actual ?? "--"}</div>
                       </div>
                       <div className="rounded bg-terminal-bg-accent p-2">
-                        <div className="text-[10px] text-terminal-muted uppercase">FORECAST</div>
+                        <div className="text-[10px] text-terminal-muted uppercase">{t("FORECAST")}</div>
                         <div className="text-sm font-mono font-bold text-terminal-accent">{selectedEvent.forecast ?? "--"}</div>
                       </div>
                       <div className="rounded bg-terminal-bg-accent p-2">
-                        <div className="text-[10px] text-terminal-muted uppercase">PREVIOUS</div>
+                        <div className="text-[10px] text-terminal-muted uppercase">{t("PREVIOUS")}</div>
                         <div className="text-sm font-mono font-bold">{selectedEvent.previous ?? "--"}</div>
                       </div>
                       <div className="rounded bg-terminal-bg-accent p-2">
-                        <div className="text-[10px] text-terminal-muted uppercase">UNIT</div>
+                        <div className="text-[10px] text-terminal-muted uppercase">{t("UNIT")}</div>
                         <div className="text-sm font-mono font-bold">{selectedEvent.unit || selectedEvent.currency || "--"}</div>
                       </div>
                     </div>
 
                     <div className="mt-4 p-2 rounded border border-terminal-border/50 bg-terminal-accent/5 italic text-[10px] text-terminal-muted">
                       <Info size={12} className="inline mr-1" />
-                      Forecast is market consensus when supplied. Missing values remain unavailable.
+                      {t("Forecast is market consensus when supplied. Missing values remain unavailable.")}
                     </div>
                   </div>
                 ) : (
                   <div className="flex h-full items-center justify-center text-xs text-terminal-muted italic text-center p-4">
-                    Select an event dot on the calendar to view details.
+                    {t("Select an event dot on the calendar to view details.")}
                   </div>
                 )}
               </TerminalPanel>
@@ -221,9 +224,9 @@ export function EconomicTerminal() {
         ) : (
           /* Macro Dashboard View */
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {(macroUnavailable || (!loadingMacro && !Object.keys(macro || {}).length)) && <p role="status">Macro observations are unavailable.</p>}
+            {(macroUnavailable || (!loadingMacro && !Object.keys(macro || {}).length)) && <p role="status">{t("Macro observations are unavailable.")}</p>}
             {macro && Object.entries(macro).map(([region, indicators]) => (
-              <TerminalPanel key={region} title={`${region.toUpperCase()} MACRO`}>
+              <TerminalPanel key={region} title={t("{region} MACRO", { region: region.toUpperCase() })}>
                 <div className="flex flex-col gap-3 p-1">
                   {Object.entries(indicators as Record<string, MacroIndicator>).map(([name, data]) => {
                     const isImproving = data.last_value !== null && (name.includes('unemployment') ? data.value < data.last_value : data.value > data.last_value);
@@ -258,7 +261,7 @@ export function EconomicTerminal() {
                             </ResponsiveContainer>
                           </div>
                         </div>
-                        <div className="text-[8px] text-terminal-muted uppercase">AS OF {data.date}</div>
+                        <div className="text-[8px] text-terminal-muted uppercase">{t("AS OF {date}", { date: data.date })}</div>
                       </div>
                     );
                   })}

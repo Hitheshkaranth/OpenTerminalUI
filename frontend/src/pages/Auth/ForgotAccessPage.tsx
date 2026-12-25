@@ -2,11 +2,14 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 
+import { useT } from "../../i18n";
+
 type Step = "request" | "reset";
 
 const inputClass = "w-full rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-sm";
 
 export function ForgotAccessPage() {
+  const t = useT();
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("request");
   const [email, setEmail] = useState("");
@@ -94,23 +97,23 @@ export function ForgotAccessPage() {
 
   return (
     <div className="mx-auto mt-16 max-w-md rounded border border-terminal-border bg-terminal-panel p-5">
-      <h1 className="mb-4 text-lg font-semibold text-terminal-accent">Forgot access</h1>
+      <h1 className="mb-4 text-lg font-semibold text-terminal-accent">{t("Forgot access")}</h1>
       {step === "request" ? (
         <form className="space-y-3" onSubmit={onRequest}>
           <input
             className={inputClass}
-            placeholder="Email"
+            placeholder={t("Email")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="username"
           />
-          {error ? <div className="text-xs text-terminal-neg">{error}</div> : null}
-          {message ? <div className="text-xs text-terminal-pos">{message}</div> : null}
+          {error ? <div className="text-xs text-terminal-neg">{t(error)}</div> : null}
+          {message ? <div className="text-xs text-terminal-pos">{t(message)}</div> : null}
           <button
             disabled={isSubmitting}
             className="w-full rounded border border-terminal-accent px-3 py-2 text-sm text-terminal-accent disabled:opacity-60"
           >
-            {isSubmitting ? "Requesting..." : "Request reset token"}
+            {isSubmitting ? t("Requesting...") : t("Request reset token")}
           </button>
           <button
             type="button"
@@ -121,14 +124,14 @@ export function ForgotAccessPage() {
               setStep("reset");
             }}
           >
-            I already have a reset token
+            {t("I already have a reset token")}
           </button>
         </form>
       ) : (
         <form className="space-y-3" onSubmit={onReset}>
           <input
             className={inputClass}
-            placeholder="Reset token"
+            placeholder={t("Reset token")}
             value={token}
             onChange={(e) => setToken(e.target.value)}
             autoComplete="one-time-code"
@@ -136,7 +139,7 @@ export function ForgotAccessPage() {
           />
           <input
             className={inputClass}
-            placeholder="New password"
+            placeholder={t("New password")}
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
@@ -144,19 +147,19 @@ export function ForgotAccessPage() {
           />
           <input
             className={inputClass}
-            placeholder="Confirm new password"
+            placeholder={t("Confirm new password")}
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             autoComplete="new-password"
           />
-          {error ? <div className="text-xs text-terminal-neg">{error}</div> : null}
-          {message ? <div className="text-xs text-terminal-pos">{message}</div> : null}
+          {error ? <div className="text-xs text-terminal-neg">{t(error)}</div> : null}
+          {message ? <div className="text-xs text-terminal-pos">{t(message)}</div> : null}
           <button
             disabled={isSubmitting}
             className="w-full rounded border border-terminal-accent px-3 py-2 text-sm text-terminal-accent disabled:opacity-60"
           >
-            {isSubmitting ? "Updating access..." : "Set new password"}
+            {isSubmitting ? t("Updating access...") : t("Set new password")}
           </button>
           <button
             type="button"
@@ -167,12 +170,12 @@ export function ForgotAccessPage() {
               setStep("request");
             }}
           >
-            Request a new token
+            {t("Request a new token")}
           </button>
         </form>
       )}
       <div className="mt-3 text-xs text-terminal-muted">
-        Back to <Link className="text-terminal-accent underline" to="/login">Login</Link>
+        {t("Back to")} <Link className="text-terminal-accent underline" to="/login">{t("Login")}</Link>
       </div>
     </div>
   );

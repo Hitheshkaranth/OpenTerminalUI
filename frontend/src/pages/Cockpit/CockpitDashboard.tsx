@@ -44,6 +44,8 @@ import { useStockStore } from "../../store/stockStore";
 import type { ChartPoint, CorporateEvent, PortfolioResponse, PortfolioRiskMetrics } from "../../types";
 import { normalizeTicker } from "../../utils/ticker";
 import { getWorkspacePresetConfig } from "../../workspace/presets";
+import { useT } from "../../i18n";
+import { formatDate as fmtDate, formatDateTime as fmtDateTime } from "../../i18n/format";
 
 type CockpitSummary = {
   portfolio_snapshot?: {
@@ -159,16 +161,16 @@ function formatDateLabel(value: string | null | undefined, withTime = false): st
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return value;
   return withTime
-    ? date.toLocaleString("en-US", {
+    ? fmtDateTime(date, {
         month: "short",
         day: "numeric",
         hour: "numeric",
         minute: "2-digit",
-      })
-    : date.toLocaleDateString("en-US", {
+      }, "en-US")
+    : fmtDate(date, {
         month: "short",
         day: "numeric",
-      });
+      }, "en-US");
 }
 
 function toNewsArray(summary: CockpitSummary | null | undefined) {
@@ -282,6 +284,7 @@ function buildDeskEvents(
 }
 
 function FocusChart({ ticker, points }: { ticker: string; points: ChartPoint[] }) {
+  const t = useT();
   const closes = points
     .map((point) => asNumber(point.c))
     .filter((value): value is number => value != null);
@@ -289,7 +292,7 @@ function FocusChart({ ticker, points }: { ticker: string; points: ChartPoint[] }
   if (closes.length < 2) {
     return (
       <div className="flex h-32 items-center justify-center rounded-sm border border-terminal-border bg-terminal-bg text-xs text-terminal-muted">
-        No 6M trend data available for {ticker}.
+        {t("No 6M trend data available for {symbol}.", { symbol: ticker })}
       </div>
     );
   }
@@ -312,7 +315,7 @@ function FocusChart({ ticker, points }: { ticker: string; points: ChartPoint[] }
 
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-bg p-2">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-32 w-full" preserveAspectRatio="none" aria-label={`${ticker} six month trend`}>
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-32 w-full" preserveAspectRatio="none" aria-label={t("{symbol} six month trend", { symbol: ticker })}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={up ? "#00c176" : "#ff5a67"} stopOpacity="0.35" />
@@ -326,9 +329,9 @@ function FocusChart({ ticker, points }: { ticker: string; points: ChartPoint[] }
         <polyline points={polylinePoints} fill="none" stroke={up ? "#00c176" : "#ff5a67"} strokeWidth="2.5" />
       </svg>
       <div className="mt-2 flex items-center justify-between text-[11px] text-terminal-muted">
-        <span>Low {fmtNumber(min, 2)}</span>
-        <span>{closes.length} sessions</span>
-        <span>High {fmtNumber(max, 2)}</span>
+        <span>{t("Low@@ohlc")} {fmtNumber(min, 2)}</span>
+        <span>{t("{count} sessions", { count: closes.length })}</span>
+        <span>{t("High@@ohlc")} {fmtNumber(max, 2)}</span>
       </div>
     </div>
   );
@@ -345,9 +348,10 @@ function MetricCard({
   context?: string;
   tone?: string;
 }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-terminal-border bg-terminal-panel/70 px-3 py-2">
-      <div className="ot-type-label text-terminal-muted">{label}</div>
+      <div className="ot-type-label text-terminal-muted">{t(label)}</div>
       <div className={`mt-2 ot-type-data text-sm ${tone}`}>{value}</div>
       {context ? <div className="mt-1 text-[11px] text-terminal-muted">{context}</div> : null}
     </div>
@@ -363,6 +367,7 @@ function SignalMeter({
   value: number | null;
   tone: "positive" | "negative" | "accent";
 }) {
+  const t = useT();
   const clamped = Math.max(0, Math.min(100, value ?? 0));
   const fillClass =
     tone === "positive"
@@ -374,7 +379,7 @@ function SignalMeter({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-terminal-muted">{label}</span>
+        <span className="text-terminal-muted">{t(label)}</span>
         <span className="ot-type-data text-terminal-text">{value == null ? "--" : `${clamped.toFixed(0)}%`}</span>
       </div>
       <div className="h-2 rounded bg-terminal-bg">
@@ -387,6 +392,7 @@ function SignalMeter({
 type DeskRoute = "security" | "chart" | "news" | "screener" | "portfolio" | "risk" | "macro";
 
 export function CockpitDashboard() {
+  const t = useT();
   const navigate = useNavigate();
   const { preset } = useTerminalShellWorkspace();
   const presetConfig = getWorkspacePresetConfig(preset);
@@ -504,7 +510,7 @@ export function CockpitDashboard() {
   // Portfolio-labelled risk must come from the portfolio, never the focus stock.
   const hasHoldings = portfolio.items.length > 0;
   const portfolioBeta = asNumber(portfolioRiskQuery.data?.beta);
-  const portfolioRiskLabel = !hasHoldings ? "No positions" : portfolioBeta != null ? `Beta ${fmtNumber(portfolioBeta, 2)}` : "—";
+  const portfolioRiskLabel = !hasHoldings ? t("No positions") : portfolioBeta != null ? `${t("Beta")} ${fmtNumber(portfolioBeta, 2)}` : "—";
   const focusVar95 = asNumber(focusRisk.var_95 ?? cockpit?.risk_summary?.var_95);
   const focusEwmaVol = asNumber(focusRisk.ewma_vol ?? cockpit?.risk_summary?.ewma_vol);
   const marketToneBadge = marketTone(sentimentSummaryQuery.data?.overall_label ?? null, asNumber(sentimentSummaryQuery.data?.average_score));
@@ -621,49 +627,49 @@ export function CockpitDashboard() {
       [
         {
           rank: 1,
-          title: "Portfolio Risk",
+          title: t("Portfolio Risk"),
           value: portfolioRiskLabel,
-          detail: !hasHoldings ? "Add holdings to track portfolio risk." : portfolioRiskQuery.data?.max_drawdown != null ? `Max DD ${fmtPct(portfolioRiskQuery.data.max_drawdown, 2, true)}` : "Open risk dashboard",
+          detail: !hasHoldings ? t("Add holdings to track portfolio risk.") : portfolioRiskQuery.data?.max_drawdown != null ? `${t("Max DD")} ${fmtPct(portfolioRiskQuery.data.max_drawdown, 2, true)}` : t("Open risk dashboard"),
           tone: "text-terminal-warn",
           action: () => openDeskRoute("risk"),
         },
         {
           rank: 2,
-          title: "Alerts",
-          value: primaryError ? "Degraded" : "Monitor",
-          detail: primaryError || "Review triggered alerts and create new guardrails.",
+          title: t("Alerts"),
+          value: primaryError ? t("Degraded") : t("Monitor"),
+          detail: primaryError || t("Review triggered alerts and create new guardrails."),
           tone: primaryError ? "text-terminal-neg" : "text-terminal-accent",
           action: () => navigate("/equity/alerts"),
         },
         {
           rank: 3,
-          title: "Catalysts",
-          value: `${deskEvents.length} queued`,
-          detail: deskEvents[0]?.title || "No dated catalysts in scope.",
+          title: t("Catalysts"),
+          value: t("{count} queued", { count: deskEvents.length }),
+          detail: deskEvents[0]?.title || t("No dated catalysts in scope."),
           tone: deskEvents.length ? "text-terminal-accent" : "text-terminal-muted",
           action: () => openDeskRoute("security"),
         },
         {
           rank: 4,
-          title: "News Shock",
-          value: headlines[0]?.sentiment?.label || marketToneBadge.label,
-          detail: headlines[0]?.title || "Add symbols to seed the news shock monitor.",
+          title: t("News Shock"),
+          value: t(headlines[0]?.sentiment?.label || marketToneBadge.label),
+          detail: headlines[0]?.title || t("Add symbols to seed the news shock monitor."),
           tone: String(headlines[0]?.sentiment?.label || "").toLowerCase().includes("bear") ? "text-terminal-neg" : "text-terminal-pos",
           action: () => openDeskRoute("news"),
         },
         {
           rank: 5,
-          title: "Top Movers",
+          title: t("Top Movers"),
           value: focusTicker,
-          detail: `Last move ${fmtPct(changePct)} with ${fmtCurrency(currentPrice, currency, 2)} last price.`,
+          detail: t("Last move {move} with {price} last price.", { move: fmtPct(changePct), price: fmtCurrency(currentPrice, currency, 2) }),
           tone: changePct != null && changePct < 0 ? "text-terminal-neg" : "text-terminal-pos",
           action: () => openDeskRoute("chart"),
         },
         {
           rank: 6,
-          title: "Model Signals",
-          value: `${resultsQuery.data?.modelLab.length ?? 0} validated`,
-          detail: resultsQuery.data?.modelLab[0]?.name || resultsQuery.data?.modelLab[0]?.strategy || "Run Model Lab to publish signals.",
+          title: t("Model Signals"),
+          value: t("{count} validated", { count: resultsQuery.data?.modelLab.length ?? 0 }),
+          detail: resultsQuery.data?.modelLab[0]?.name || resultsQuery.data?.modelLab[0]?.strategy || t("Run Model Lab to publish signals."),
           tone: "text-terminal-accent",
           action: () => navigate("/backtesting/model-lab"),
         },
@@ -682,6 +688,7 @@ export function CockpitDashboard() {
       portfolioRiskQuery.data?.max_drawdown,
       primaryError,
       resultsQuery.data?.modelLab,
+      t,
     ],
   );
 
@@ -693,16 +700,16 @@ export function CockpitDashboard() {
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <TerminalBadge variant="accent" dot>
-                  Analyst Desk
+                  {t("Analyst Desk")}
                 </TerminalBadge>
-                <TerminalBadge variant={marketToneBadge.variant}>{marketToneBadge.label}</TerminalBadge>
+                <TerminalBadge variant={marketToneBadge.variant}>{t(marketToneBadge.label)}</TerminalBadge>
                 <TerminalBadge variant="info">{selectedMarket}</TerminalBadge>
-                <TerminalBadge variant="neutral">Focus {focusTicker}</TerminalBadge>
+                <TerminalBadge variant="neutral">{t("Focus")} {focusTicker}</TerminalBadge>
               </div>
               <div>
-                <h1 className="ot-type-heading-lg text-terminal-text">Analyst Intelligence Workspace</h1>
+                <h1 className="ot-type-heading-lg text-terminal-text">{t("Analyst Intelligence Workspace")}</h1>
                 <p className="mt-1 max-w-3xl text-sm text-terminal-muted">
-                  Bloomberg-style desk packaging for security monitoring, sentiment, risk, and portfolio context with a single focus ticker.
+                  {t("Bloomberg-style desk packaging for security monitoring, sentiment, risk, and portfolio context with a single focus ticker.")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -726,7 +733,7 @@ export function CockpitDashboard() {
                       : "border-terminal-border bg-terminal-bg/60 text-terminal-muted hover:text-terminal-text"
                   }`}
                 >
-                  India
+                  {t("India")}
                 </button>
                 {quickFocusSymbols.map((symbol) => (
                   <button
@@ -756,23 +763,23 @@ export function CockpitDashboard() {
                 <TerminalInput
                   value={tickerDraft}
                   onChange={(event) => setTickerDraft(event.target.value.toUpperCase())}
-                  placeholder="Ticker or symbol"
+                  placeholder={t("Ticker or symbol")}
                   spellCheck={false}
                 />
                 <TerminalButton type="submit" variant="accent">
-                  Load Focus
+                  {t("Load Focus")}
                 </TerminalButton>
               </form>
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                <TerminalButton size="md" onClick={() => openDeskRoute("security")}>Security Hub</TerminalButton>
-                <TerminalButton size="md" onClick={() => openDeskRoute("chart")}>Chart Desk</TerminalButton>
-                <TerminalButton size="md" onClick={() => openDeskRoute("news")}>News</TerminalButton>
-                <TerminalButton size="md" onClick={() => openDeskRoute("screener")}>Screener</TerminalButton>
-                <TerminalButton size="md" onClick={() => openDeskRoute("portfolio")}>Portfolio</TerminalButton>
-                <TerminalButton size="md" onClick={() => openDeskRoute("risk")}>Risk</TerminalButton>
-                <TerminalButton size="md" onClick={() => openDeskRoute("macro")}>Macro</TerminalButton>
+                <TerminalButton size="md" onClick={() => openDeskRoute("security")}>{t("Security Hub")}</TerminalButton>
+                <TerminalButton size="md" onClick={() => openDeskRoute("chart")}>{t("Chart Desk")}</TerminalButton>
+                <TerminalButton size="md" onClick={() => openDeskRoute("news")}>{t("News")}</TerminalButton>
+                <TerminalButton size="md" onClick={() => openDeskRoute("screener")}>{t("Screener")}</TerminalButton>
+                <TerminalButton size="md" onClick={() => openDeskRoute("portfolio")}>{t("Portfolio")}</TerminalButton>
+                <TerminalButton size="md" onClick={() => openDeskRoute("risk")}>{t("Risk")}</TerminalButton>
+                <TerminalButton size="md" onClick={() => openDeskRoute("macro")}>{t("Macro")}</TerminalButton>
                 <TerminalButton size="md" variant="ghost" loading={refreshing} onClick={() => void refreshDesk()}>
-                  Refresh Desk
+                  {t("Refresh Desk")}
                 </TerminalButton>
                 <SavedViewsControl
                   pageLabel="Cockpit"
@@ -791,8 +798,8 @@ export function CockpitDashboard() {
         {portfolioSymbols.length > 0 && (
           <div className="grid grid-cols-1">
             <AiInsightCard
-              title="AI Portfolio Briefing"
-              description={`AI analysis of themes and posture for ${portfolioSymbols.length} active holdings`}
+              title={t("AI Portfolio Briefing")}
+              description={t("AI analysis of themes and posture for {count} active holdings", { count: portfolioSymbols.length })}
               fetcher={() => fetchCollectionBriefing(portfolioSymbols, "portfolio")}
             />
           </div>
@@ -800,37 +807,37 @@ export function CockpitDashboard() {
 
         {primaryError ? (
           <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-3 py-2 text-sm text-terminal-neg">
-            Desk data is partially unavailable: {primaryError}
+            {t("Desk data is partially unavailable: {error}", { error: primaryError })}
           </div>
         ) : null}
 
         <section className="grid gap-2 md:grid-cols-2 xl:grid-cols-6">
-          <MetricCard label="Desk Focus" value={focusTicker} context={stock?.company_name || "Active security"} tone="text-terminal-accent" />
-          <MetricCard label="Last Price" value={fmtCurrency(currentPrice, currency, 2)} context={stock?.exchange || stock?.sector || "Quote monitor"} />
+          <MetricCard label="Desk Focus" value={focusTicker} context={stock?.company_name || t("Active security")} tone="text-terminal-accent" />
+          <MetricCard label="Last Price" value={fmtCurrency(currentPrice, currency, 2)} context={stock?.exchange || stock?.sector || t("Quote monitor")} />
           <MetricCard
             label="Change %"
             value={fmtPct(changePct)}
-            context={sentimentQuery.data ? `${sentimentQuery.data.total_articles} articles in scope` : "Intraday move"}
+            context={sentimentQuery.data ? t("{count} articles in scope", { count: String(sentimentQuery.data.total_articles) }) : t("Intraday move")}
             tone={changePct != null && changePct < 0 ? "text-terminal-neg" : "text-terminal-pos"}
           />
-          <MetricCard label="Portfolio Value" value={fmtCurrency(portfolioValue, currency, 0)} context={`${portfolio.items.length} holdings on desk`} />
+          <MetricCard label="Portfolio Value" value={fmtCurrency(portfolioValue, currency, 0)} context={t("{count} holdings on desk", { count: portfolio.items.length })} />
           <MetricCard
             label="Day PnL"
             value={fmtSignedCurrency(dailyPnl, currency, 0)}
-            context={lifetimePnl != null ? `Lifetime ${fmtSignedCurrency(lifetimePnl, currency, 0)}` : "Daily monitor"}
+            context={lifetimePnl != null ? `${t("Lifetime")} ${fmtSignedCurrency(lifetimePnl, currency, 0)}` : t("Daily monitor")}
             tone={dailyPnl != null && dailyPnl < 0 ? "text-terminal-neg" : "text-terminal-pos"}
           />
           <MetricCard
             label="Desk Risk"
             value={portfolioRiskLabel}
-            context={activeJobs != null ? `${fmtNumber(activeJobs, 0)} active jobs` : "Risk snapshot"}
+            context={activeJobs != null ? t("{count} active jobs", { count: fmtNumber(activeJobs, 0) }) : t("Risk snapshot")}
             tone="text-terminal-warn"
           />
         </section>
 
         <section className="grid gap-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
           {showPanel("priority") ? (
-          <TerminalPanel title="Cockpit Priority Stack" subtitle="Ranked daily brief across risk, alerts, catalysts, shocks, movers, and model signals">
+          <TerminalPanel title={t("Cockpit Priority Stack")} subtitle={t("Ranked daily brief across risk, alerts, catalysts, shocks, movers, and model signals")}>
             <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               {priorityCards.map((card) => (
                 <button
@@ -841,7 +848,7 @@ export function CockpitDashboard() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] uppercase tracking-[0.14em] text-terminal-muted">P{card.rank} / {card.title}</span>
-                    <span className="text-[10px] text-terminal-accent">OPEN</span>
+                    <span className="text-[10px] text-terminal-accent">{t("OPEN@@action")}</span>
                   </div>
                   <div className={`mt-2 truncate text-sm font-semibold ${card.tone}`}>{card.value}</div>
                   <div className="mt-1 line-clamp-2 text-[11px] text-terminal-muted">{card.detail}</div>
@@ -860,8 +867,8 @@ export function CockpitDashboard() {
         <section className="grid gap-2 xl:grid-cols-[1.15fr_1fr_0.9fr]">
           <div className="grid gap-2">
             {showPanel("focus") ? <TerminalPanel
-              title="Focus Security"
-              subtitle={stock?.company_name || "Desk focus snapshot"}
+              title={t("Focus Security")}
+              subtitle={stock?.company_name || t("Desk focus snapshot")}
               actions={
                 <div className="flex flex-wrap items-center gap-1">
                   {stock?.sector ? <TerminalBadge variant="neutral">{stock.sector}</TerminalBadge> : null}
@@ -886,10 +893,10 @@ export function CockpitDashboard() {
               <FocusChart ticker={focusTicker} points={chartPoints} />
               <div className="grid gap-3 lg:grid-cols-2">
                 <div className="rounded-sm border border-terminal-border bg-terminal-bg p-3">
-                  <div className="mb-2 text-[11px] uppercase tracking-wide text-terminal-muted">Analyst Consensus</div>
+                  <div className="mb-2 text-[11px] uppercase tracking-wide text-terminal-muted">{t("Analyst Consensus")}</div>
                   <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <span className="text-lg text-terminal-text">{String(analyst.consensus || "No consensus")}</span>
-                    {analyst.target_price != null ? <TerminalBadge variant="accent">Target {fmtCurrency(analyst.target_price, currency, 2)}</TerminalBadge> : null}
+                    <span className="text-lg text-terminal-text">{t(String(analyst.consensus || "No consensus"))}</span>
+                    {analyst.target_price != null ? <TerminalBadge variant="accent">{t("Target")} {fmtCurrency(analyst.target_price, currency, 2)}</TerminalBadge> : null}
                   </div>
                   <div className="space-y-2">
                     <SignalMeter label="Buy" value={buyPct} tone="positive" />
@@ -898,7 +905,7 @@ export function CockpitDashboard() {
                   </div>
                 </div>
                 <div className="rounded-sm border border-terminal-border bg-terminal-bg p-3">
-                  <div className="mb-2 text-[11px] uppercase tracking-wide text-terminal-muted">Desk Signal Mix</div>
+                  <div className="mb-2 text-[11px] uppercase tracking-wide text-terminal-muted">{t("Desk Signal Mix")}</div>
                   <div className="space-y-2">
                     <SignalMeter label="Headline Bullish" value={bullishShare} tone="positive" />
                     <SignalMeter label="Headline Bearish" value={bearishShare} tone="negative" />
@@ -906,11 +913,11 @@ export function CockpitDashboard() {
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
                     <div className="rounded-sm border border-terminal-border px-2 py-1">
-                      <div className="text-terminal-muted">EWMA Vol</div>
+                      <div className="text-terminal-muted">{t("EWMA Vol")}</div>
                       <div className="ot-type-data text-terminal-text">{focusEwmaVol != null ? fmtPct(focusEwmaVol, 2, true) : "--"}</div>
                     </div>
                     <div className="rounded-sm border border-terminal-border px-2 py-1">
-                      <div className="text-terminal-muted">Market Cap</div>
+                      <div className="text-terminal-muted">{t("Market Cap")}</div>
                       <div className="ot-type-data text-terminal-text">{fmtCurrency(stock?.market_cap, currency, 0)}</div>
                     </div>
                   </div>
@@ -918,15 +925,15 @@ export function CockpitDashboard() {
               </div>
             </TerminalPanel> : null}
 
-            {showPanel("focus") ? <TerminalPanel title="Peers and Coverage Queue" subtitle="Benchmarking metrics and source mix" bodyClassName="space-y-3">
+            {showPanel("focus") ? <TerminalPanel title={t("Peers and Coverage Queue")} subtitle={t("Benchmarking metrics and source mix")} bodyClassName="space-y-3">
               <div className="rounded-sm border border-terminal-border bg-terminal-bg">
                 <table className="min-w-full text-xs">
                   <thead>
                     <tr className="border-b border-terminal-border text-terminal-muted">
-                      <th className="px-2 py-1 text-left">Metric</th>
-                      <th className="px-2 py-1 text-right">Target</th>
-                      <th className="px-2 py-1 text-right">Peer Median</th>
-                      <th className="px-2 py-1 text-right">Percentile</th>
+                      <th className="px-2 py-1 text-left">{t("Metric")}</th>
+                      <th className="px-2 py-1 text-right">{t("Target")}</th>
+                      <th className="px-2 py-1 text-right">{t("Peer Median")}</th>
+                      <th className="px-2 py-1 text-right">{t("Percentile")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -940,7 +947,7 @@ export function CockpitDashboard() {
                     ))}
                     {peerMetrics.length === 0 ? (
                       <tr>
-                        <td className="px-2 py-3 text-terminal-muted" colSpan={4}>Open Security Hub peers or run the screener to build comparable coverage.</td>
+                        <td className="px-2 py-3 text-terminal-muted" colSpan={4}>{t("Open Security Hub peers or run the screener to build comparable coverage.")}</td>
                       </tr>
                     ) : null}
                   </tbody>
@@ -948,7 +955,7 @@ export function CockpitDashboard() {
               </div>
               <div className="grid gap-2 md:grid-cols-2">
                 <div className="rounded-sm border border-terminal-border bg-terminal-bg p-3">
-                  <div className="mb-2 text-[11px] uppercase tracking-wide text-terminal-muted">Coverage Queue</div>
+                  <div className="mb-2 text-[11px] uppercase tracking-wide text-terminal-muted">{t("Coverage Queue")}</div>
                   <div className="space-y-2">
                     {topHoldings.slice(0, 4).map((item) => (
                       <button
@@ -963,24 +970,24 @@ export function CockpitDashboard() {
                     ))}
                     {topHoldings.length === 0 ? (
                       <GuidedEmptyState
-                        title="Create coverage"
-                        message="Add a watchlist or portfolio holding to build a coverage queue for the desk."
+                        title={t("Create coverage")}
+                        message={t("Add a watchlist or portfolio holding to build a coverage queue for the desk.")}
                         icon="WL"
                         actions={[
-                          { label: "Watchlist", onClick: () => navigate("/equity/watchlist") },
-                          { label: "Portfolio", onClick: () => navigate("/equity/portfolio") },
+                          { label: t("Watchlist"), onClick: () => navigate("/equity/watchlist") },
+                          { label: t("Portfolio"), onClick: () => navigate("/equity/portfolio") },
                         ]}
                       />
                     ) : null}
                   </div>
                 </div>
                 <div className="rounded-sm border border-terminal-border bg-terminal-bg p-3">
-                  <div className="mb-2 text-[11px] uppercase tracking-wide text-terminal-muted">Market Sentiment Sources</div>
+                  <div className="mb-2 text-[11px] uppercase tracking-wide text-terminal-muted">{t("Market Sentiment Sources")}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {topSources.map((source) => (
                       <TerminalBadge key={source.source} variant="info">{source.source} {source.count}</TerminalBadge>
                     ))}
-                    {topSources.length === 0 ? <span className="text-[11px] text-terminal-muted">Open News to seed source distribution.</span> : null}
+                    {topSources.length === 0 ? <span className="text-[11px] text-terminal-muted">{t("Open News to seed source distribution.")}</span> : null}
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
                     <MetricCard label="Bullish" value={fmtPct(sentimentSummaryQuery.data?.distribution?.bullish_pct, 1, true)} tone="text-terminal-pos" />
@@ -993,7 +1000,7 @@ export function CockpitDashboard() {
           </div>
 
           <div className="grid gap-2">
-            {showPanel("news") ? <TerminalPanel title="Headline Monitor" subtitle={`${headlines.length} focus headlines`} bodyClassName="space-y-2">
+            {showPanel("news") ? <TerminalPanel title={t("Headline Monitor")} subtitle={t("{count} focus headlines", { count: headlines.length })} bodyClassName="space-y-2">
               {headlines.slice(0, 8).map((headline) => {
                 const external = /^https?:\/\//i.test(headline.url);
                 // Feed URLs are untrusted: only allow http(s) or app-relative links (blocks javascript:/data:).
@@ -1009,7 +1016,7 @@ export function CockpitDashboard() {
                     <div className="flex flex-wrap items-center gap-2">
                       <TerminalBadge variant="neutral">{headline.source}</TerminalBadge>
                       {headline.sentiment ? <SentimentBadge label={headline.sentiment.label} score={headline.sentiment.score} confidence={headline.sentiment.confidence} /> : null}
-                      <span className="text-[11px] text-terminal-muted">{formatDateLabel(headline.publishedAt, true)}</span>
+                      <span className="text-[11px] text-terminal-muted">{t(formatDateLabel(headline.publishedAt, true))}</span>
                     </div>
                     <div className="mt-2 text-sm text-terminal-text">{headline.title}</div>
                     {headline.summary ? <div className="mt-1 text-[11px] text-terminal-muted">{headline.summary}</div> : null}
@@ -1018,27 +1025,27 @@ export function CockpitDashboard() {
               })}
               {headlines.length === 0 ? (
                 <GuidedEmptyState
-                  title="No shock headlines"
-                  message="Add alerts or open the news desk to bring ticker-specific shock headlines into the cockpit."
+                  title={t("No shock headlines")}
+                  message={t("Add alerts or open the news desk to bring ticker-specific shock headlines into the cockpit.")}
                   icon="WIRE"
                   actions={[
-                    { label: "Add Alert", onClick: () => navigate("/equity/alerts") },
-                    { label: "Open News", onClick: () => openDeskRoute("news") },
+                    { label: t("Add Alert"), onClick: () => navigate("/equity/alerts") },
+                    { label: t("Open News"), onClick: () => openDeskRoute("news") },
                   ]}
                 />
               ) : null}
             </TerminalPanel> : null}
 
             {showPanel("sentiment") ? <TerminalPanel
-              title="Sentiment Pulse"
-              subtitle={sentimentQuery.data ? `${sentimentQuery.data.total_articles} articles over ${sentimentQuery.data.period_days} days` : "News sentiment trend"}
+              title={t("Sentiment Pulse")}
+              subtitle={sentimentQuery.data ? t("{count} articles over {days} days", { count: String(sentimentQuery.data.total_articles), days: String(sentimentQuery.data.period_days) }) : t("News sentiment trend")}
               bodyClassName="space-y-3"
             >
               <SentimentChart data={(sentimentQuery.data?.daily_sentiment ?? []) as Array<{ date: string; avg_score: number; count?: number }>} height={190} />
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard
                   label="Overall"
-                  value={String(sentimentQuery.data?.overall_label || marketToneBadge.label)}
+                  value={t(String(sentimentQuery.data?.overall_label || marketToneBadge.label))}
                   tone={marketTone(sentimentQuery.data?.overall_label, asNumber(sentimentQuery.data?.average_score)).variant === "danger" ? "text-terminal-neg" : "text-terminal-pos"}
                 />
                 <MetricCard label="Average Score" value={fmtNumber(sentimentQuery.data?.average_score, 2)} />
@@ -1049,15 +1056,15 @@ export function CockpitDashboard() {
           </div>
 
           <div className="grid gap-2">
-            {showPanel("portfolio") ? <TerminalPanel title="Portfolio Monitor" subtitle="Largest active holdings" bodyClassName="space-y-2">
+            {showPanel("portfolio") ? <TerminalPanel title={t("Portfolio Monitor")} subtitle={t("Largest active holdings")} bodyClassName="space-y-2">
               <div className="rounded-sm border border-terminal-border bg-terminal-bg">
                 <table className="min-w-full text-xs">
                   <thead>
                     <tr className="border-b border-terminal-border text-terminal-muted">
-                      <th className="px-2 py-1 text-left">Ticker</th>
-                      <th className="px-2 py-1 text-left">Sector</th>
-                      <th className="px-2 py-1 text-right">Value</th>
-                      <th className="px-2 py-1 text-right">PnL</th>
+                      <th className="px-2 py-1 text-left">{t("Ticker")}</th>
+                      <th className="px-2 py-1 text-left">{t("Sector")}</th>
+                      <th className="px-2 py-1 text-right">{t("Value")}</th>
+                      <th className="px-2 py-1 text-right">{t("PnL")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1077,7 +1084,7 @@ export function CockpitDashboard() {
                     ))}
                     {topHoldings.length === 0 ? (
                       <tr>
-                        <td className="px-2 py-3 text-terminal-muted" colSpan={4}>Add holdings from Portfolio HQ to activate risk and exposure monitoring.</td>
+                        <td className="px-2 py-3 text-terminal-muted" colSpan={4}>{t("Add holdings from Portfolio HQ to activate risk and exposure monitoring.")}</td>
                       </tr>
                     ) : null}
                   </tbody>
@@ -1085,7 +1092,7 @@ export function CockpitDashboard() {
               </div>
             </TerminalPanel> : null}
 
-            {showPanel("risk") ? <TerminalPanel title="Risk Monitor" subtitle="Ticker and portfolio overlay" bodyClassName="space-y-3">
+            {showPanel("risk") ? <TerminalPanel title={t("Risk Monitor")} subtitle={t("Ticker and portfolio overlay")} bodyClassName="space-y-3">
               <div className="grid gap-2 sm:grid-cols-2">
                 <MetricCard label="Focus Beta" value={fmtNumber(focusBeta, 2)} />
                 <MetricCard label="VaR 95" value={fmtNumber(focusVar95, 2)} />
@@ -1093,37 +1100,37 @@ export function CockpitDashboard() {
                 <MetricCard label="Max Drawdown" value={fmtPct(portfolioRiskQuery.data?.max_drawdown, 2, true)} />
               </div>
               <div className="rounded-sm border border-terminal-border bg-terminal-bg p-3 text-[11px]">
-                <div className="mb-2 uppercase tracking-wide text-terminal-muted">Portfolio Risk Ratios</div>
+                <div className="mb-2 uppercase tracking-wide text-terminal-muted">{t("Portfolio Risk Ratios")}</div>
                 <div className="grid grid-cols-3 gap-2">
-                  <div><div className="text-terminal-muted">Sortino</div><div className="ot-type-data text-terminal-text">{fmtNumber(portfolioRiskQuery.data?.sortino_ratio, 2)}</div></div>
-                  <div><div className="text-terminal-muted">Alpha</div><div className="ot-type-data text-terminal-text">{fmtPct(portfolioRiskQuery.data?.alpha, 2, true)}</div></div>
-                  <div><div className="text-terminal-muted">Info Ratio</div><div className="ot-type-data text-terminal-text">{fmtNumber(portfolioRiskQuery.data?.information_ratio, 2)}</div></div>
+                  <div><div className="text-terminal-muted">{t("Sortino")}</div><div className="ot-type-data text-terminal-text">{fmtNumber(portfolioRiskQuery.data?.sortino_ratio, 2)}</div></div>
+                  <div><div className="text-terminal-muted">{t("Alpha")}</div><div className="ot-type-data text-terminal-text">{fmtPct(portfolioRiskQuery.data?.alpha, 2, true)}</div></div>
+                  <div><div className="text-terminal-muted">{t("Info Ratio")}</div><div className="ot-type-data text-terminal-text">{fmtNumber(portfolioRiskQuery.data?.information_ratio, 2)}</div></div>
                 </div>
               </div>
             </TerminalPanel> : null}
 
-            {showPanel("events") ? <TerminalPanel title="Catalyst Agenda" subtitle="Focus, portfolio, and cockpit events" bodyClassName="space-y-2">
+            {showPanel("events") ? <TerminalPanel title={t("Catalyst Agenda")} subtitle={t("Focus, portfolio, and cockpit events")} bodyClassName="space-y-2">
               {deskEvents.map((event) => (
                 <div key={event.key} className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <TerminalBadge variant={event.scope === "focus" ? "accent" : event.scope === "portfolio" ? "info" : "neutral"}>
-                      {event.scope.toUpperCase()}
+                      {t(event.scope.toUpperCase())}
                     </TerminalBadge>
                     <TerminalBadge variant="neutral">{event.symbol}</TerminalBadge>
                     <span className="text-[11px] text-terminal-muted">{formatDateLabel(event.date)}</span>
                   </div>
-                  <div className="mt-2 text-sm text-terminal-text">{event.title}</div>
-                  <div className="mt-1 text-[11px] text-terminal-muted">{event.eventType} | impact {event.impact}</div>
+                  <div className="mt-2 text-sm text-terminal-text">{t(event.title)}</div>
+                  <div className="mt-1 text-[11px] text-terminal-muted">{t(event.eventType.replace(/_/g, " "))} | {t("impact")} {t(event.impact)}</div>
                 </div>
               ))}
               {deskEvents.length === 0 ? (
                 <GuidedEmptyState
-                  title="No catalysts queued"
-                  message="Open Security Hub or add earnings/events coverage so catalysts appear in the daily agenda."
+                  title={t("No catalysts queued")}
+                  message={t("Open Security Hub or add earnings/events coverage so catalysts appear in the daily agenda.")}
                   icon="CAT"
                   actions={[
-                    { label: "Security Hub", onClick: () => openDeskRoute("security") },
-                    { label: "Open Screener", onClick: () => openDeskRoute("screener") },
+                    { label: t("Security Hub"), onClick: () => openDeskRoute("security") },
+                    { label: t("Open Screener"), onClick: () => openDeskRoute("screener") },
                   ]}
                 />
               ) : null}
@@ -1133,7 +1140,7 @@ export function CockpitDashboard() {
 
         <section className="grid gap-2 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           {showPanel("heatmap") ? <ExposureHeatmap
-            title="Cockpit Exposure Heatmap"
+            title={t("Cockpit Exposure Heatmap")}
             market={selectedMarket}
             items={portfolio.items || []}
             correlation={riskSummaryQuery.data}
@@ -1146,7 +1153,7 @@ export function CockpitDashboard() {
             symbol={focusTicker}
             symbols={portfolioSymbols}
             limit={12}
-            title="Cockpit Intelligence Timeline"
+            title={t("Cockpit Intelligence Timeline")}
             onAddAlert={() => navigate("/equity/alerts")}
             onOpenScreener={() => openDeskRoute("screener")}
           /> : null}

@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import { X } from "lucide-react";
 
+import { useT } from "../../i18n";
+
 type Props = {
   isOpen: boolean;
   onClose: () => void;
@@ -22,6 +24,7 @@ const navItems: Array<{ label: string; path: string; exact?: boolean }> = [
 ];
 
 export function MobileSidebar({ isOpen, onClose }: Props) {
+  const t = useT();
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
@@ -49,12 +52,12 @@ export function MobileSidebar({ isOpen, onClose }: Props) {
             type="button"
             className="rounded-sm border border-terminal-border p-1 text-terminal-muted transition-colors hover:text-terminal-text"
             onClick={onClose}
-            aria-label="Close menu"
+            aria-label={t("Close menu")}
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <nav className="flex flex-col gap-0.5 p-2" aria-label="Mobile navigation">
+        <nav className="flex flex-col gap-0.5 p-2" aria-label={t("Mobile navigation")}>
           {navItems.map((item) => (
             <NavLink
               key={item.path}
@@ -68,7 +71,7 @@ export function MobileSidebar({ isOpen, onClose }: Props) {
               }
               onClick={onClose}
             >
-              {item.label}
+              {t(item.label)}
             </NavLink>
           ))}
         </nav>

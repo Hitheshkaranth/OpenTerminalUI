@@ -12,6 +12,7 @@ import {
 } from "recharts";
 
 import type { OptionContractData } from "../../types/market";
+import { useT } from "../../i18n";
 
 interface Props {
   contracts: OptionContractData[];
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function OIBarChart({ contracts, spotPrice }: Props) {
+  const t = useT();
   const data = useMemo(() => {
     const strikeMap = new Map<number, { strike: number; call_oi: number; put_oi: number }>();
     for (const c of contracts) {
@@ -63,10 +65,10 @@ export function OIBarChart({ contracts, spotPrice }: Props) {
             x={Math.round(spotPrice / 50) * 50}
             stroke="#f59e0b"
             strokeDasharray="5 5"
-            label={{ value: "ATM", fill: "#f59e0b", fontSize: 10 }}
+            label={{ value: t("ATM"), fill: "#f59e0b", fontSize: 10 }}
           />
-          <Bar dataKey="call_oi" fill="#22c55e" name="Call OI" opacity={0.8} />
-          <Bar dataKey="put_oi" fill="#ef4444" name="Put OI" opacity={0.8} />
+          <Bar dataKey="call_oi" fill="#22c55e" name={t("Call OI")} opacity={0.8} />
+          <Bar dataKey="put_oi" fill="#ef4444" name={t("Put OI")} opacity={0.8} />
         </BarChart>
       </ResponsiveContainer>
     </div>

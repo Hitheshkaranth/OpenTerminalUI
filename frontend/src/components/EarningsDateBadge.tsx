@@ -1,4 +1,5 @@
 import type { EarningsDate } from "../types";
+import { useT } from "../i18n";
 
 function daysTo(rawDate: string): number | null {
   const dt = new Date(`${rawDate}T00:00:00Z`);
@@ -10,18 +11,19 @@ function daysTo(rawDate: string): number | null {
 }
 
 export function EarningsDateBadge({ event }: { event?: EarningsDate | null }) {
+  const t = useT();
   if (!event) return <span className="text-xs text-terminal-muted">-</span>;
   const diff = daysTo(event.earnings_date);
   const text =
     diff == null
       ? event.earnings_date
       : diff === 0
-      ? "Earnings today"
+      ? t("Earnings today")
       : diff === 1
-      ? "Earnings tomorrow"
+      ? t("Earnings tomorrow")
       : diff > 1
-      ? `Earnings in ${diff} days`
-      : `Earnings ${Math.abs(diff)} days ago`;
+      ? t("Earnings in {days} days", { days: diff })
+      : t("Earnings {days} days ago", { days: Math.abs(diff) });
 
   const tone =
     diff === 0 || diff === 1
@@ -33,7 +35,7 @@ export function EarningsDateBadge({ event }: { event?: EarningsDate | null }) {
   return (
     <span
       className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] ${tone} ${diff === 1 ? "animate-pulse" : ""}`}
-      title={`Est EPS: ${event.estimated_eps ?? "-"} | ${event.fiscal_quarter}`}
+      title={`${t("Est EPS: {value}", { value: event.estimated_eps ?? "-" })} | ${event.fiscal_quarter}`}
     >
       {text}
     </span>

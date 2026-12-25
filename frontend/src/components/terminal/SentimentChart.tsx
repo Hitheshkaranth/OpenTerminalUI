@@ -8,6 +8,8 @@ import {
   YAxis,
 } from "recharts";
 
+import { useT } from "../../i18n";
+
 type Point = { date: string; avg_score: number; count?: number };
 
 type Props = {
@@ -16,8 +18,9 @@ type Props = {
 };
 
 export function SentimentChart({ data, height = 180 }: Props) {
+  const t = useT();
   if (!data.length) {
-    return <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-3 text-xs text-terminal-muted">No sentiment trend data.</div>;
+    return <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-3 text-xs text-terminal-muted">{t("No sentiment trend data.")}</div>;
   }
   return (
     <div className="rounded border border-terminal-border bg-terminal-bg p-2">
@@ -29,7 +32,7 @@ export function SentimentChart({ data, height = 180 }: Props) {
           <Tooltip
             contentStyle={{ background: "#0F141B", border: "1px solid #2a3038", color: "#e6edf3" }}
           />
-          <Area type="monotone" dataKey="avg_score" stroke="#22c55e" fill="#22c55e33" />
+          <Area type="monotone" dataKey="avg_score" name={t("avg_score")} stroke="#22c55e" fill="#22c55e33" />
         </AreaChart>
       </ResponsiveContainer>
     </div>

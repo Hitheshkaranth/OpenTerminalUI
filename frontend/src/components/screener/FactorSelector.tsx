@@ -1,4 +1,5 @@
 import type { ScreenerFactorConfig } from "../../types";
+import { useT } from "../../i18n";
 
 type Props = {
   factors: ScreenerFactorConfig[];
@@ -23,6 +24,7 @@ export function FactorSelector({
   onFactorsChange,
   onSectorNeutralChange,
 }: Props) {
+  const t = useT();
   const update = (idx: number, patch: Partial<ScreenerFactorConfig>) => {
     onFactorsChange(factors.map((f, i) => (i === idx ? { ...f, ...patch } : f)));
   };
@@ -36,7 +38,7 @@ export function FactorSelector({
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-      <div className="mb-2 text-sm font-semibold">Factor Weights</div>
+      <div className="mb-2 text-sm font-semibold">{t("Factor Weights")}</div>
       <div className="space-y-2">
         {factors.map((f, idx) => (
           <div key={`${f.field}-${idx}`} className="grid grid-cols-[1fr_140px_80px_80px] gap-2">
@@ -71,14 +73,14 @@ export function FactorSelector({
               className="rounded border border-terminal-border px-2 py-1 text-xs"
               onClick={() => update(idx, { higher_is_better: !f.higher_is_better })}
             >
-              {f.higher_is_better ? "Higher" : "Lower"}
+              {f.higher_is_better ? t("Higher") : t("Lower")}
             </button>
           </div>
         ))}
       </div>
       <div className="mt-3 flex items-center gap-2 text-xs">
         <button className="rounded border border-terminal-border px-2 py-1" onClick={addFactor}>
-          Add Factor
+          {t("Add Factor")}
         </button>
         <label className="ml-2 flex items-center gap-2 text-terminal-muted">
           <input
@@ -86,7 +88,7 @@ export function FactorSelector({
             checked={sectorNeutral}
             onChange={(e) => onSectorNeutralChange(e.target.checked)}
           />
-          Sector neutral z-score
+          {t("Sector neutral z-score")}
         </label>
       </div>
     </div>

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { useT } from "../../i18n";
+
 type GuidedAction = {
   label: string;
   onClick?: () => void;
@@ -17,6 +19,7 @@ export function GuidedEmptyState({
   actions?: GuidedAction[];
   icon?: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="rounded-sm border border-dashed border-terminal-border bg-terminal-bg/60 px-3 py-4 text-sm">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -25,9 +28,9 @@ export function GuidedEmptyState({
             <span className="rounded-sm border border-terminal-border px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-terminal-accent">
               {icon}
             </span>
-            <span className="font-semibold uppercase tracking-[0.12em] text-terminal-text">{title}</span>
+            <span className="font-semibold uppercase tracking-[0.12em] text-terminal-text">{t(title)}</span>
           </div>
-          <p className="mt-2 max-w-2xl text-xs text-terminal-muted">{message}</p>
+          <p className="mt-2 max-w-2xl text-xs text-terminal-muted">{t(message)}</p>
         </div>
         {actions.length ? (
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -38,7 +41,7 @@ export function GuidedEmptyState({
                   href={action.href}
                   className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                 >
-                  {action.label}
+                  {t(action.label)}
                 </a>
               ) : (
                 <button
@@ -47,7 +50,7 @@ export function GuidedEmptyState({
                   onClick={action.onClick}
                   className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
                 >
-                  {action.label}
+                  {t(action.label)}
                 </button>
               ),
             )}

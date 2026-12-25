@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Navigate } from "react-router-dom";
 
+import { useT } from "../i18n";
 import { useAuth } from "../contexts/AuthContext";
 
 /**
@@ -9,6 +10,7 @@ import { useAuth } from "../contexts/AuthContext";
  * authenticated users are taken straight into the app at `/home`.
  */
 export function RootRedirect() {
+  const t = useT();
   const { isAuthenticated, isInitializing } = useAuth();
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export function RootRedirect() {
     return (
       <div className="flex min-h-[50vh] items-center justify-center p-4">
         <div className="rounded-sm border border-terminal-border bg-terminal-panel px-4 py-3 text-xs text-terminal-muted">
-          Restoring workspace...
+          {t("Restoring workspace...")}
         </div>
       </div>
     );

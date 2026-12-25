@@ -29,6 +29,7 @@ import { TerminalPanel } from "../terminal/TerminalPanel";
 import { TerminalTable } from "../terminal/TerminalTable";
 import { CitationHint, formatCitation } from "./citations";
 import { AiThinking } from "../ai/AiVisuals";
+import { useT } from "../../i18n";
 
 export type BusinessMetricsSectionProps = { symbol: string; market?: string };
 
@@ -83,8 +84,9 @@ type CategoryChipsProps = {
 };
 
 function CategoryChips({ value, onChange }: CategoryChipsProps) {
+  const t = useT();
   return (
-    <div className="inline-flex flex-wrap items-center gap-1.5" role="tablist" aria-label="KPI category">
+    <div className="inline-flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t("KPI category")}>
       <button
         role="tab"
         aria-selected={value === "all"}
@@ -99,7 +101,7 @@ function CategoryChips({ value, onChange }: CategoryChipsProps) {
           .join(" ")
           .trim()}
       >
-        All
+        {t("All")}
       </button>
       {KPI_CATEGORY_FILTERS.map((cat) => {
         const active = cat === value;
@@ -119,7 +121,7 @@ function CategoryChips({ value, onChange }: CategoryChipsProps) {
               .join(" ")
               .trim()}
           >
-            {CATEGORY_LABELS[cat]}
+            {t(CATEGORY_LABELS[cat])}
           </button>
         );
       })}
@@ -150,6 +152,7 @@ function KpiChartTooltip({ active, payload, unit }: KpiTooltipProps) {
 }
 
 function KpiSmallMultiple({ series }: { series: KpiSeries }) {
+  const t = useT();
   const points = series.points?.filter((p) => p != null) || [];
   const hasData = points.length > 0;
   return (
@@ -157,7 +160,7 @@ function KpiSmallMultiple({ series }: { series: KpiSeries }) {
       <div className="flex items-start justify-between gap-2 border-b border-terminal-border px-2.5 py-2">
         <div className="min-w-0">
           <div className="truncate ot-type-label text-[11px] text-terminal-text">{series.label}</div>
-          {series.unit ? <div className="text-terminal-muted text-[10px]">in {series.unit}</div> : null}
+          {series.unit ? <div className="text-terminal-muted text-[10px]">{t("in {unit}", { unit: series.unit })}</div> : null}
         </div>
         <CitationHint citation={points[points.length - 1]?.citation} />
       </div>
@@ -253,6 +256,7 @@ function RevenueMixChart({ data, names }: { data: MixRow[]; names: string[] }) {
 }
 
 function RevenueMixSection({ snapshots }: { snapshots: MixSnapshot[] }) {
+  const t = useT();
   const [dimension, setDimension] = useState<MixDimension | null>(null);
 
   const byDimension = useMemo(() => {
@@ -302,22 +306,22 @@ function RevenueMixSection({ snapshots }: { snapshots: MixSnapshot[] }) {
       </div>
       {latest ? (
         <div className="ot-type-label mb-1 uppercase text-terminal-muted text-[10px]">
-          {latest.period} · latest · {MIX_DIMENSION_LABELS[latest.dimension]}
+          {latest.period} · {t("latest")} · {t(MIX_DIMENSION_LABELS[latest.dimension])}
         </div>
       ) : null}
       <TerminalTable
-        emptyText="No items"
+        emptyText={t("No items")}
         density="dense"
         rowKey={(_row, idx) => `mix-${idx}`}
 columns={[
            {
              key: "name",
-             label: "Item",
+             label: t("Item"),
              render: (row) => <span className="truncate max-w-[240px]">{row.name || "—"}</span>,
            },
            {
              key: "display",
-             label: "Value",
+             label: t("Value"),
              align: "right",
              render: (row) => (
                <span className="ot-type-data text-right text-[11px] text-terminal-text">{row.display}</span>
@@ -378,6 +382,7 @@ function ShareTooltip({ active, payload }: { active?: boolean; payload?: Array<{
 }
 
 export function BusinessMetricsSection({ symbol }: BusinessMetricsSectionProps) {
+  const t = useT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
@@ -418,18 +423,18 @@ export function BusinessMetricsSection({ symbol }: BusinessMetricsSectionProps) 
 
   if (isLoading) {
     return (
-      <TerminalPanel title="Business metrics" subtitle="Loading…">
-        <div className="px-2.5 py-6 text-terminal-muted text-[11px]">Loading business metrics…</div>
+      <TerminalPanel title={t("Business metrics")} subtitle={t("Loading…")}>
+        <div className="px-2.5 py-6 text-terminal-muted text-[11px]">{t("Loading business metrics…")}</div>
       </TerminalPanel>
     );
   }
 
   if (isError) {
     return (
-      <TerminalPanel title="Business metrics" subtitle="Error">
+      <TerminalPanel title={t("Business metrics")} subtitle={t("Error")}>
         <div className="px-2.5 py-6">
           <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-3 py-2 ot-type-ui text-[11px] text-terminal-neg">
-            {error instanceof Error ? error.message : "Failed to load business metrics."}
+            {error instanceof Error ? error.message : t("Failed to load business metrics.")}
           </div>
         </div>
       </TerminalPanel>
@@ -439,21 +444,20 @@ export function BusinessMetricsSection({ symbol }: BusinessMetricsSectionProps) 
   if (!metrics) {
     return (
       <TerminalPanel
-        title="Business metrics"
-        subtitle="Not extracted yet"
+        title={t("Business metrics")}
+        subtitle={t("Not extracted yet")}
         actions={
           <TerminalButton size="sm" onClick={openFilings}>
-            Open Filings tab
+            {t("Open Filings tab")}
           </TerminalButton>
         }
       >
         <div className="flex flex-col gap-3 px-2.5 py-6">
           <div className="rounded-sm border border-terminal-border bg-terminal-panel px-3 py-4 ot-type-ui text-center text-[11px] text-terminal-muted">
-            No operating KPIs, revenue mix, or market share extracted for this company yet. Extract from filings to populate
-            this view.
+            {t("No operating KPIs, revenue mix, or market share extracted for this company yet. Extract from filings to populate this view.")}
           </div>
           <TerminalButton size="sm" onClick={openFilings}>
-            Open Filings tab
+            {t("Open Filings tab")}
           </TerminalButton>
         </div>
       </TerminalPanel>
@@ -462,18 +466,18 @@ export function BusinessMetricsSection({ symbol }: BusinessMetricsSectionProps) 
 
   return (
     <TerminalPanel
-      title="Business metrics"
-      subtitle={metrics.engine ? `Extracted · ${metrics.engine}` : "Derived from filings"}
+      title={t("Business metrics")}
+      subtitle={metrics.engine ? t("Extracted · {engine}", { engine: metrics.engine }) : t("Derived from filings")}
       actions={
         <span className="flex items-center gap-2">
-          {extractMutation.isPending ? <AiThinking activity="extracting" label="Extracting KPIs from filings…" /> : null}
+          {extractMutation.isPending ? <AiThinking activity="extracting" label={t("Extracting KPIs from filings…")} /> : null}
           <TerminalButton
             size="sm"
             variant="accent"
             loading={extractMutation.isPending}
             onClick={() => extractMutation.mutate()}
           >
-            Extract from filings
+            {t("Extract from filings")}
           </TerminalButton>
         </span>
       }
@@ -483,7 +487,7 @@ export function BusinessMetricsSection({ symbol }: BusinessMetricsSectionProps) 
 
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-text">Operating KPIs</h3>
+            <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-text">{t("Operating KPIs")}</h3>
             <CategoryChips
               value={category}
               onChange={(cat) => setCategory((prev) => (prev === cat ? "all" : cat))}
@@ -497,31 +501,31 @@ export function BusinessMetricsSection({ symbol }: BusinessMetricsSectionProps) 
             </div>
           ) : (
             <div className="rounded-sm border border-terminal-border bg-terminal-panel px-2.5 py-6 text-center text-terminal-muted text-[11px]">
-              No operating KPIs extracted.
+              {t("No operating KPIs extracted.")}
             </div>
           )}
         </section>
 
         <section className="flex flex-col gap-3">
-          <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-text">Revenue mix</h3>
+          <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-text">{t("Revenue mix")}</h3>
           {metrics.revenue_mix?.length ? (
             <RevenueMixSection snapshots={metrics.revenue_mix} />
           ) : (
             <div className="rounded-sm border border-terminal-border bg-terminal-panel px-2.5 py-6 text-center text-terminal-muted text-[11px]">
-              No revenue mix data.
+              {t("No revenue mix data.")}
             </div>
           )}
         </section>
 
         <section className="flex flex-col gap-3">
-          <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-text">Market share</h3>
+          <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-text">{t("Market share")}</h3>
           {metrics.market_share?.length ? (
             <div className="rounded-sm border border-terminal-border bg-terminal-panel p-2">
               <MarketShareChart series={metrics.market_share} />
             </div>
           ) : (
             <div className="rounded-sm border border-terminal-border bg-terminal-panel px-2.5 py-6 text-center text-terminal-muted text-[11px]">
-              No market share data.
+              {t("No market share data.")}
             </div>
           )}
         </section>

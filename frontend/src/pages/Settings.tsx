@@ -11,12 +11,16 @@ import { APIKeyManager } from "../components/settings/APIKeyManager";
 import { DataProvidersPanel } from "../components/settings/DataProvidersPanel";
 import { ErrorBoundary } from "../components/common/ErrorBoundary";
 import { useSettingsStore } from "../store/settingsStore";
+import { LANGUAGE_OPTIONS, useLanguageStore, useT, type Language } from "../i18n";
 import { COUNTRY_MARKETS } from "../types";
 import type { AlertRule, CountryCode, MarketCode } from "../types";
 import type { ThemeVariant } from "../store/settingsStore";
 import type { ScheduledReport } from "../types";
 
 export function SettingsPage() {
+  const t = useT();
+  const language = useLanguageStore((state) => state.language);
+  const setLanguage = useLanguageStore((state) => state.setLanguage);
   const selectedCountry = useSettingsStore((s) => s.selectedCountry);
   const selectedMarket = useSettingsStore((s) => s.selectedMarket);
   const displayCurrency = useSettingsStore((s) => s.displayCurrency);
@@ -75,7 +79,7 @@ export function SettingsPage() {
       setAlerts(alertsRes || []);
       setScheduled(reportsRes || []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load alerts");
+      setError(e instanceof Error ? e.message : t("Failed to load alerts"));
     }
   };
 
@@ -86,16 +90,29 @@ export function SettingsPage() {
   return (
     <div className="space-y-3 p-3">
       <div ref={providersRef}>
-        <TerminalPanel title="Data Providers" subtitle="What is live, what is missing, and what a key unlocks">
+        <TerminalPanel title={t("Data Providers")} subtitle={t("What is live, what is missing, and what a key unlocks")}>
           <DataProvidersPanel />
         </TerminalPanel>
       </div>
 
-      <TerminalPanel title="UI Settings" subtitle="Dense terminal defaults">
+      <TerminalPanel title={t("Language")} subtitle={t("Choose the interface language")}>
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          <span>Language / 语言</span>
+          <TerminalInput as="select" aria-label="Language / 语言" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
+            {LANGUAGE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </TerminalInput>
+        </label>
+      </TerminalPanel>
+
+      <TerminalPanel title={t("UI Settings")} subtitle={t("Dense terminal defaults")}>
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-6">
           <TerminalInput as="select" value={selectedCountry} onChange={(e) => setSelectedCountry(e.target.value as CountryCode)}>
-            <option value="IN">IN</option>
-            <option value="US">US</option>
+            <option value="IN">{t("IN")}</option>
+            <option value="US">{t("US")}</option>
           </TerminalInput>
           <TerminalInput as="select" value={selectedMarket} onChange={(e) => setSelectedMarket(e.target.value as MarketCode)}>
             {marketOptions.map((market) => (
@@ -104,46 +121,46 @@ export function SettingsPage() {
               </option>
             ))}
           </TerminalInput>
-          <TerminalInput as="select" value={displayCurrency} onChange={(e) => setDisplayCurrency(e.target.value as "INR" | "USD")} title="Display currency">
-            <option value="INR">INR</option>
-            <option value="USD">USD</option>
+          <TerminalInput as="select" value={displayCurrency} onChange={(e) => setDisplayCurrency(e.target.value as "INR" | "USD")} title={t("Display currency")}>
+            <option value="INR">{t("INR")}</option>
+            <option value="USD">{t("USD")}</option>
           </TerminalInput>
           <TerminalInput as="select" value={realtimeMode} onChange={(e) => setRealtimeMode(e.target.value as "polling" | "ws")}>
             <option value="polling">polling</option>
             <option value="ws">ws</option>
           </TerminalInput>
           <TerminalInput as="select" value={newsAutoRefresh ? "on" : "off"} onChange={(e) => setNewsAutoRefresh(e.target.value === "on")}>
-            <option value="on">news auto on</option>
-            <option value="off">news auto off</option>
+            <option value="on">{t("news auto on")}</option>
+            <option value="off">{t("news auto off")}</option>
           </TerminalInput>
           <TerminalInput
             type="number"
             min={5}
             value={newsRefreshSec}
             onChange={(e) => setNewsRefreshSec(Math.max(5, Number(e.target.value) || 60))}
-            placeholder="news refresh sec"
+            placeholder={t("news refresh sec")}
           />
         </div>
       </TerminalPanel>
 
-      <TerminalPanel title="Appearance">
+      <TerminalPanel title={t("Appearance")}>
         <div className="mb-4 flex flex-wrap items-center gap-4 text-sm">
-          <label>Density <select aria-label="Density" className="bg-terminal-bg p-2" value={density} onChange={(e) => setDensity(e.target.value as "compact" | "comfortable")}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
-          <label>Text size <select aria-label="Text size" className="bg-terminal-bg p-2" value={textScale} onChange={(e) => setTextScale(Number(e.target.value))}>{[0.9, 1, 1.15, 1.25, 1.4].map((scale) => <option key={scale} value={scale}>{Math.round(scale * 100)}%</option>)}</select></label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={terminalEffects} onChange={(e) => setTerminalEffects(e.target.checked)} />Decorative scanlines and vignette</label>
+          <label>{t("Density")} <select aria-label={t("Density")} className="bg-terminal-bg p-2" value={density} onChange={(e) => setDensity(e.target.value as "compact" | "comfortable")}><option value="comfortable">{t("Comfortable")}</option><option value="compact">{t("Compact")}</option></select></label>
+          <label>{t("Text size")} <select aria-label={t("Text size")} className="bg-terminal-bg p-2" value={textScale} onChange={(e) => setTextScale(Number(e.target.value))}>{[0.9, 1, 1.15, 1.25, 1.4].map((scale) => <option key={scale} value={scale}>{Math.round(scale * 100)}%</option>)}</select></label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={terminalEffects} onChange={(e) => setTerminalEffects(e.target.checked)} />{t("Decorative scanlines and vignette")}</label>
         </div>
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           <TerminalInput as="select" value={themeVariant} onChange={(e) => setThemeVariant(e.target.value as ThemeVariant)}>
-            <option value="terminal-noir">Terminal Noir</option>
-            <option value="classic-bloomberg">Classic Bloomberg</option>
-            <option value="light-desk">Light Desk</option>
-            <option value="custom">Custom</option>
+            <option value="terminal-noir">{t("Terminal Noir")}</option>
+            <option value="classic-bloomberg">{t("Classic Bloomberg")}</option>
+            <option value="light-desk">{t("Light Desk")}</option>
+            <option value="custom">{t("Custom")}</option>
           </TerminalInput>
           {themeVariant === "custom" ? (
             <input
               type="color"
               className="h-8 w-12 cursor-pointer rounded border border-terminal-border bg-transparent p-0"
-              aria-label="Custom accent color"
+              aria-label={t("Custom accent color")}
               value={customAccentColor}
               onChange={(e) => setCustomAccentColor(e.target.value)}
             />
@@ -155,7 +172,7 @@ export function SettingsPage() {
                 checked={hudOverlayEnabled}
                 onChange={(e) => setHudOverlayEnabled(e.target.checked)}
               />
-              <span className="text-terminal-muted">HUD overlay</span>
+              <span className="text-terminal-muted">{t("HUD overlay")}</span>
             </label>
           </div>
           <div className="flex items-center gap-2 rounded border border-terminal-border bg-terminal-bg px-2 py-1.5">
@@ -165,13 +182,13 @@ export function SettingsPage() {
                 checked={tickerTapeVisible}
                 onChange={(e) => setTickerTapeVisible(e.target.checked)}
               />
-              <span className="text-terminal-muted">Show ticker tape</span>
+              <span className="text-terminal-muted">{t("Show ticker tape")}</span>
             </label>
           </div>
         </div>
       </TerminalPanel>
 
-      <TerminalPanel title="Create Alert">
+      <TerminalPanel title={t("Create Alert")}>
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-6">
           <TerminalInput value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} />
           <TerminalInput as="select" value={alertType} onChange={(e) => setAlertType(e.target.value)}>
@@ -186,7 +203,7 @@ export function SettingsPage() {
             <option value="crosses">crosses</option>
           </TerminalInput>
           <TerminalInput type="number" value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} />
-          <TerminalInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="note" />
+          <TerminalInput value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("note")} />
           <TerminalButton
             variant="accent"
             onClick={async () => {
@@ -194,31 +211,31 @@ export function SettingsPage() {
                 await createAlert({ ticker, alert_type: alertType, condition, threshold, note });
                 await load();
               } catch (e) {
-                setError(e instanceof Error ? e.message : "Failed to create alert");
+                setError(e instanceof Error ? e.message : t("Failed to create alert"));
               }
             }}
           >
-            Add Alert
+            {t("Add Alert")}
           </TerminalButton>
         </div>
       </TerminalPanel>
 
       {error && <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 p-2 text-xs text-terminal-neg">{error}</div>}
 
-      <TerminalPanel title={`Alert Rules (${(alerts || []).length})`}>
+      <TerminalPanel title={t("Alert Rules ({count})", { count: (alerts || []).length })}>
         <TerminalTable
           rows={alerts || []}
           rowKey={(row) => String(row?.id || Math.random())}
-          emptyText="No alert rules configured"
+          emptyText={t("No alert rules configured")}
           columns={[
-            { key: "ticker", label: "Ticker", render: (row) => row.ticker },
-            { key: "type", label: "Type", render: (row) => row.alert_type },
-            { key: "condition", label: "Condition", render: (row) => row.condition },
-            { key: "threshold", label: "Threshold", align: "right", render: (row) => row.threshold },
-            { key: "note", label: "Note", render: (row) => row.note || "-" },
+            { key: "ticker", label: t("Ticker"), render: (row) => row.ticker },
+            { key: "type", label: t("Type"), render: (row) => row.alert_type },
+            { key: "condition", label: t("Condition"), render: (row) => row.condition },
+            { key: "threshold", label: t("Threshold"), align: "right", render: (row) => row.threshold },
+            { key: "note", label: t("Note"), render: (row) => row.note || "-" },
             {
               key: "action",
-              label: "Action",
+              label: t("Action"),
               align: "right",
               render: (row) => (
                 <TerminalButton
@@ -228,11 +245,11 @@ export function SettingsPage() {
                       await deleteAlert(row.id);
                       await load();
                     } catch (e) {
-                      setError(e instanceof Error ? e.message : "Failed to delete alert");
+                      setError(e instanceof Error ? e.message : t("Failed to delete alert"));
                     }
                   }}
                 >
-                  Delete
+                  {t("Delete")}
                 </TerminalButton>
               ),
             },
@@ -240,20 +257,20 @@ export function SettingsPage() {
         />
       </TerminalPanel>
 
-      <TerminalPanel title="Scheduled Reports">
+      <TerminalPanel title={t("Scheduled Reports")}>
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-5">
-          <TerminalInput value={reportType} onChange={(e) => setReportType(e.target.value)} placeholder="report type" />
+          <TerminalInput value={reportType} onChange={(e) => setReportType(e.target.value)} placeholder={t("report type")} />
           <TerminalInput as="select" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
-            <option value="daily">daily</option>
-            <option value="weekly">weekly</option>
+            <option value="daily">{t("daily@@dataset")}</option>
+            <option value="weekly">{t("weekly@@dataset")}</option>
           </TerminalInput>
-          <TerminalInput value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email" />
+          <TerminalInput value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("email")} />
           <TerminalInput as="select" value={dataType} onChange={(e) => setDataType(e.target.value)}>
-            <option value="positions">positions</option>
-            <option value="watchlist">watchlist</option>
-            <option value="trades">trades</option>
-            <option value="screening_results">screening_results</option>
-            <option value="backtest_trades">backtest_trades</option>
+            <option value="positions">{t("positions@@dataset")}</option>
+            <option value="watchlist">{t("watchlist@@dataset")}</option>
+            <option value="trades">{t("trades@@dataset")}</option>
+            <option value="screening_results">{t("screening_results@@dataset")}</option>
+            <option value="backtest_trades">{t("backtest_trades@@dataset")}</option>
           </TerminalInput>
           <TerminalButton
             variant="accent"
@@ -262,11 +279,11 @@ export function SettingsPage() {
                 await createScheduledReport({ report_type: reportType, frequency, email, data_type: dataType });
                 await load();
               } catch (e) {
-                setError(e instanceof Error ? e.message : "Failed to save schedule");
+                setError(e instanceof Error ? e.message : t("Failed to save schedule"));
               }
             }}
           >
-            Save
+            {t("Save")}
           </TerminalButton>
         </div>
         <div className="mt-3 space-y-2 text-xs">
@@ -280,19 +297,19 @@ export function SettingsPage() {
                   await load();
                 }}
               >
-                Delete
+                {t("Delete")}
               </TerminalButton>
             </div>
           ))}
-          {!scheduled.length ? <div className="text-terminal-muted">No schedules configured.</div> : null}
+          {!scheduled.length ? <div className="text-terminal-muted">{t("No schedules configured.")}</div> : null}
         </div>
       </TerminalPanel>
 
-      <TerminalPanel title="Data Export">
+      <TerminalPanel title={t("Data Export")}>
         <div className="flex flex-wrap gap-2">
           {["watchlist", "positions", "trades", "screening_results", "backtest_trades"].map((kind) => (
             <div key={kind} className="flex items-center gap-1 rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-              <span className="text-xs text-terminal-muted">{kind}</span>
+              <span className="text-xs text-terminal-muted">{t(`${kind}@@dataset`)}</span>
               {(["csv", "xlsx", "pdf"] as const).map((fmt) => (
                 <TerminalButton
                   key={`${kind}-${fmt}`}
@@ -314,7 +331,7 @@ export function SettingsPage() {
         </div>
       </TerminalPanel>
 
-      <TerminalPanel title="Backtest Data">
+      <TerminalPanel title={t("Backtest Data")}>
         <ErrorBoundary>
           <DataManager />
         </ErrorBoundary>

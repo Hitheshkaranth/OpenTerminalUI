@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { TerminalDropdown } from "../terminal/TerminalDropdown";
 import { extractApiErrorMessage } from "../../api/base";
+import { useT } from "../../i18n";
 import {
   downloadMarkdown,
   gatherResearchData,
@@ -23,6 +24,7 @@ const exportItems = [
 ];
 
 export function ResearchNoteButton({ symbol, market = "NSE" }: ResearchNoteButtonProps) {
+  const t = useT();
   const [phase, setPhase] = useState<Phase>("idle");
   const [data, setData] = useState<ResearchNoteData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,17 +69,17 @@ export function ResearchNoteButton({ symbol, market = "NSE" }: ResearchNoteButto
 
   const label =
     phase === "loading"
-      ? "Loading…"
+      ? t("Loading…")
       : phase === "error"
-        ? "Failed"
-        : "Research note";
+        ? t("Failed")
+        : t("Research note");
 
   return (
     <div className="relative inline-flex flex-col items-start">
       <TerminalDropdown
-        aria-label={`Export research note for ${symbol}`}
+        aria-label={t("Export research note for {symbol}", { symbol })}
         label={label}
-        items={exportItems}
+        items={exportItems.map((item) => ({ ...item, label: t(item.label) }))}
         onSelect={onItemSelect}
         size="md"
         variant={phase === "ready" ? "accent" : "default"}
@@ -86,7 +88,7 @@ export function ResearchNoteButton({ symbol, market = "NSE" }: ResearchNoteButto
       />
       {phase === "error" && error ? (
         <span role="status" aria-live="polite" className="mt-1 max-w-[14rem] break-all text-[10px] text-terminal-muted">
-          {error}
+          {t(error)}
         </span>
       ) : null}
     </div>

@@ -1,4 +1,7 @@
+import type { ReactNode } from "react";
+
 import { TerminalPanel } from "../../terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 
 export type PanelId =
   | "equity"
@@ -33,10 +36,15 @@ export const PANEL_LABELS: Record<PanelId, string> = {
   sweep: "Parameter Sweep",
 };
 
-export function renderPanel(id: PanelId, renderers: PanelRendererMap): JSX.Element {
+function PanelFrame({ id, children }: { id: PanelId; children: ReactNode }) {
+  const t = useT();
   return (
-    <TerminalPanel title={PANEL_LABELS[id]} subtitle="Pro Workspace Panel">
-      {renderers[id]()}
+    <TerminalPanel title={t(PANEL_LABELS[id])} subtitle={t("Pro Workspace Panel")}>
+      {children}
     </TerminalPanel>
   );
+}
+
+export function renderPanel(id: PanelId, renderers: PanelRendererMap): JSX.Element {
+  return <PanelFrame id={id}>{renderers[id]()}</PanelFrame>;
 }

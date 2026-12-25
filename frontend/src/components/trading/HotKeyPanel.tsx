@@ -14,6 +14,8 @@ import { useQuotesStore } from "../../realtime/useQuotesStream";
 import { useSettingsStore } from "../../store/settingsStore";
 import { useStockStore } from "../../store/stockStore";
 import { useStock } from "../../hooks/useStocks";
+import { t as translateNow, useT } from "../../i18n";
+import { formatTime as fmtTime } from "../../i18n/format";
 
 const PAPER_PORTFOLIO_KEY = "ot:paper:selected-portfolio:v1";
 
@@ -68,7 +70,7 @@ function emitToast(message: string, variant: "info" | "success" | "warning" | "d
   window.dispatchEvent(
     new CustomEvent("ot:alert-toast", {
       detail: {
-        title: "Paper Trading",
+        title: translateNow("Paper Trading"),
         message,
         variant,
         ttlMs: 3000,
@@ -90,6 +92,7 @@ export function HotKeyPanel({
   autoFocus?: boolean;
   embedded?: boolean;
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const flashTimerRef = useRef<number | null>(null);
@@ -221,10 +224,10 @@ export function HotKeyPanel({
     if (!sameCurrency || !Number.isFinite(cash) || !Number.isFinite(basis) || basis <= 0) return 0;
     return Math.max(0, Math.floor(cash / (basis * 1.002)));
   }, [lastPrice, limitPrice, orderMode, selectedPortfolio?.current_cash, sameCurrency]);
-  const maxHelp = !quoteCurrency || !ledgerCurrency ? "Max unavailable: quote and ledger currencies must be known."
-    : !sameCurrency ? `Max unavailable: ${quoteCurrency} quote and ${ledgerCurrency} ledger need a verified FX quote.`
-      : maxQty <= 0 ? "Max unavailable: usable price and spendable cash are required."
-        : "Max is a cash estimate with a 0.2% cost buffer; saved risk limits still apply.";
+  const maxHelp = !quoteCurrency || !ledgerCurrency ? t("Max unavailable: quote and ledger currencies must be known.")
+    : !sameCurrency ? t("Max unavailable: {quote} quote and {ledger} ledger need a verified FX quote.", { quote: quoteCurrency, ledger: ledgerCurrency })
+      : maxQty <= 0 ? t("Max unavailable: usable price and spendable cash are required.")
+        : t("Max is a cash estimate with a 0.2% cost buffer; saved risk limits still apply.");
 
   const submitOrder = useMutation({
     mutationFn: async (payload: {
@@ -233,8 +236,8 @@ export function HotKeyPanel({
       quantity: number;
       limitPrice?: number;
     }) => {
-      if (!selectedPortfolioId) throw new Error("Select a paper portfolio first.");
-      if (!payload.quantity || payload.quantity <= 0) throw new Error("Quantity must be greater than zero.");
+      if (!selectedPortfolioId) throw new Error(t("Select a paper portfolio first."));
+      if (!payload.quantity || payload.quantity <= 0) throw new Error(t("Quantity must be greater than zero."));
       return placePaperOrder({
         portfolio_id: selectedPortfolioId,
         symbol: `${selectedMarket}:${activeTicker}`,
@@ -251,24 +254,24 @@ export function HotKeyPanel({
         queryClient.invalidateQueries({ queryKey: ["paper", "portfolios"] }),
       ]);
       if (result.status === "rejected") {
-        emitToast(result.risk_rejection || "Paper order rejected by execution checks.", "danger");
+        emitToast(result.risk_rejection || t("Paper order rejected by execution checks."), "danger");
         return;
       }
       if (result.status !== "filled") {
-        emitToast(result.status === "pending" ? "Paper order pending. Awaiting a matching quote and execution checks."
-          : `Paper order status: ${result.status}. No fill confirmed.`, "info");
+        emitToast(result.status === "pending" ? t("Paper order pending. Awaiting a matching quote and execution checks.")
+          : t("Paper order status: {status}. No fill confirmed.", { status: result.status }), "info");
         return;
       }
       setFlash(variables.side);
       if (flashTimerRef.current != null) window.clearTimeout(flashTimerRef.current);
       flashTimerRef.current = window.setTimeout(() => setFlash(null), 450);
       emitToast(
-        `${variables.side === "buy" ? "Bought" : "Sold"} ${variables.quantity} ${activeTicker} @ ${result.base_currency || selectedPortfolio?.base_currency || "Currency unavailable"} ${formatPrice(result.fill_price)}`,
+        t(variables.side === "buy" ? "Bought {qty} {symbol} @ {currency} {price}" : "Sold {qty} {symbol} @ {currency} {price}", { qty: variables.quantity, symbol: activeTicker, currency: result.base_currency || selectedPortfolio?.base_currency || t("Currency unavailable"), price: formatPrice(result.fill_price) }),
         "success",
       );
     },
     onError: (error) => {
-      emitToast(extractApiErrorMessage(error, "Failed to place paper order."), "danger");
+      emitToast(extractApiErrorMessage(error, t("Failed to place paper order.")), "danger");
     },
   });
 
@@ -283,7 +286,7 @@ export function HotKeyPanel({
 
   const handleFlatten = () => {
     if (!activePosition || Math.abs(Number(activePosition.quantity || 0)) <= 0) {
-      emitToast("No open position to flatten.", "warning");
+      emitToast(t("No open position to flatten."), "warning");
       return;
     }
     const positionQty = Math.abs(Number(activePosition.quantity));
@@ -298,17 +301,17 @@ export function HotKeyPanel({
   const handleReverse = () => {
     const qty = Math.abs(Number(activePosition?.quantity || 0));
     if (!qty) {
-      emitToast("No position to reverse.", "warning");
+      emitToast(t("No position to reverse."), "warning");
       return;
     }
-    emitToast("Paper engine is currently long-only. Reverse will flatten only.", "warning");
+    emitToast(t("Paper engine is currently long-only. Reverse will flatten only."), "warning");
     handleFlatten();
   };
 
   const handleCancelDraft = () => {
     setOrderMode("market");
     setLimitPrice(lastPrice > 0 ? lastPrice : 0);
-    emitToast("Draft cleared. Cancel pending orders on the Paper Trading page.", "info");
+    emitToast(t("Draft cleared. Cancel pending orders on the Paper Trading page."), "info");
   };
 
   useEffect(() => {
@@ -394,13 +397,13 @@ export function HotKeyPanel({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.22em] text-terminal-muted">Hot Key Trading</div>
+          <div className="text-[10px] uppercase tracking-[0.22em] text-terminal-muted">{t("Hot Key Trading")}</div>
           <div className="mt-1 flex items-center gap-2">
             <div className="text-2xl font-semibold text-terminal-text" data-testid="hotkey-symbol">{activeTicker}</div>
             <span className="rounded-sm border border-amber-500/70 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">
-              Paper
+              {t("Paper")}
             </span>
-            {focused ? <span className="text-[10px] uppercase tracking-[0.18em] text-terminal-accent">Focused</span> : null}
+            {focused ? <span className="text-[10px] uppercase tracking-[0.18em] text-terminal-accent">{t("Focused")}</span> : null}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-terminal-muted">
             <span className="font-mono text-terminal-text">{formatPrice(lastPrice)}</span>
@@ -409,12 +412,12 @@ export function HotKeyPanel({
             ) : (
               <span className={change >= 0 ? "text-emerald-300" : "text-red-300"}>{formatSignedPrice(change)} ({formatSignedPct(changePct)})</span>
             )}
-            <span>BID {formatPrice(bestBid)}</span>
-            <span>ASK {formatPrice(bestAsk)}</span>
+            <span>{t("BID")} {formatPrice(bestBid)}</span>
+            <span>{t("ASK")} {formatPrice(bestAsk)}</span>
           </div>
         </div>
         <div className="min-w-[120px] text-right">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Portfolio</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Portfolio")}</div>
           <select
             value={selectedPortfolioId}
             onChange={(event) => {
@@ -423,7 +426,7 @@ export function HotKeyPanel({
             }}
             className="mt-1 w-full rounded-sm border border-terminal-border bg-terminal-bg px-2 py-1 text-[11px] text-terminal-text outline-none"
           >
-            <option value="">{portfoliosQuery.data?.length ? "Select" : "No portfolio"}</option>
+            <option value="">{portfoliosQuery.data?.length ? t("Select") : t("No portfolio")}</option>
             {portfoliosQuery.data?.map((row) => (
               <option key={row.id} value={row.id}>
                 {row.name}
@@ -431,7 +434,7 @@ export function HotKeyPanel({
             ))}
           </select>
           {!selectedPortfolio && !portfoliosQuery.isLoading ? (
-            <div className="mt-1 text-[10px] text-terminal-muted">Create a paper portfolio on the Paper Trading page.</div>
+            <div className="mt-1 text-[10px] text-terminal-muted">{t("Create a paper portfolio on the Paper Trading page.")}</div>
           ) : null}
         </div>
       </div>
@@ -439,23 +442,23 @@ export function HotKeyPanel({
       {activePosition ? (
         <div className="mt-3 grid gap-2 rounded-sm border border-terminal-border bg-terminal-bg/60 p-2 text-xs sm:grid-cols-4">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Position</div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Position")}</div>
             <div className={`mt-1 font-mono ${activePosition.quantity >= 0 ? "text-emerald-300" : "text-red-300"}`}>
-              {activePosition.quantity >= 0 ? "+" : ""}{activePosition.quantity} {activePosition.quantity >= 0 ? "LONG" : "SHORT"}
+              {activePosition.quantity >= 0 ? "+" : ""}{activePosition.quantity} {activePosition.quantity >= 0 ? t("LONG") : t("SHORT")}
             </div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Avg Entry</div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Avg Entry")}</div>
             <div className="mt-1 font-mono text-terminal-text">{formatPrice(activePosition.avg_entry_price)}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Unrealized</div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Unrealized")}</div>
             <div className={`mt-1 font-mono ${activePosition.unrealized_pnl >= 0 ? "text-emerald-300" : "text-red-300"}`}>
               {formatSignedPrice(activePosition.unrealized_pnl)}
             </div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Market Value</div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Market Value")}</div>
             <div className="mt-1 font-mono text-terminal-text">{formatPrice(activePosition.quantity * activePosition.mark_price)}</div>
           </div>
         </div>
@@ -464,7 +467,7 @@ export function HotKeyPanel({
       <div className="mt-3 space-y-3">
         <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
           <div className="space-y-2">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Quantity</div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Quantity")}</div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -479,7 +482,7 @@ export function HotKeyPanel({
                 type="number"
                 min={1}
                 className="w-24 rounded-sm border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-terminal-text outline-none"
-                aria-label="Quantity"
+                aria-label={t("Quantity")}
               />
               <button
                 type="button"
@@ -512,13 +515,13 @@ export function HotKeyPanel({
                 aria-describedby={maxHelpId}
                 className="rounded-sm border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text disabled:opacity-50"
               >
-                Max
+                {t("Max")}
               </button>
             </div>
             <p id={maxHelpId} className="text-[11px] text-terminal-text">{maxHelp}</p>
           </div>
           <div className="space-y-2">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Order Type</div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Order Type")}</div>
             <div className="flex items-center gap-1">
               {(["market", "limit"] as OrderMode[]).map((item) => (
                 <button
@@ -531,7 +534,7 @@ export function HotKeyPanel({
                       : "border-terminal-border text-terminal-muted hover:text-terminal-text"
                   }`}
                 >
-                  {item}
+                  {t(item)}
                 </button>
               ))}
             </div>
@@ -542,7 +545,7 @@ export function HotKeyPanel({
                 type="number"
                 step="0.05"
                 className="w-full rounded-sm border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-terminal-text outline-none"
-                aria-label="Limit Price"
+                aria-label={t("Limit Price")}
               />
             ) : null}
           </div>
@@ -555,7 +558,7 @@ export function HotKeyPanel({
             onClick={() => handleSubmit("buy", orderMode)}
             className="rounded-sm border border-emerald-500/60 bg-emerald-500/12 px-3 py-2 text-sm font-semibold text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            BUY ({orderMode === "market" ? "B" : "SHIFT+B"})
+            {t("BUY")} ({orderMode === "market" ? "B" : "SHIFT+B"})
           </button>
           <button
             type="button"
@@ -563,7 +566,7 @@ export function HotKeyPanel({
             onClick={() => handleSubmit("sell", orderMode)}
             className="rounded-sm border border-red-500/60 bg-red-500/12 px-3 py-2 text-sm font-semibold text-red-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            SELL ({orderMode === "market" ? "S" : "SHIFT+S"})
+            {t("SELL")} ({orderMode === "market" ? "S" : "SHIFT+S"})
           </button>
         </div>
 
@@ -573,45 +576,45 @@ export function HotKeyPanel({
             onClick={handleFlatten}
             className="rounded-sm border border-terminal-border px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-terminal-muted hover:text-terminal-text"
           >
-            Flatten (F)
+            {t("Flatten (F)")}
           </button>
           <button
             type="button"
             onClick={handleReverse}
             className="rounded-sm border border-terminal-border px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-terminal-muted hover:text-terminal-text"
           >
-            Reverse (R)
+            {t("Reverse (R)")}
           </button>
           <button
             type="button"
             onClick={handleCancelDraft}
             className="rounded-sm border border-terminal-border px-3 py-2 text-[11px] uppercase tracking-[0.16em] text-terminal-muted hover:text-terminal-text"
           >
-            Clear Draft (Esc)
+            {t("Clear Draft (Esc)")}
           </button>
         </div>
       </div>
 
       <div className="mt-3 rounded-sm border border-terminal-border bg-terminal-bg/50 p-2">
         <div className="flex items-center justify-between">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Recent Orders</div>
-          {embedded ? <div className="text-[10px] text-terminal-muted">Embedded on Paper Trading</div> : null}
+          <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Recent Orders")}</div>
+          {embedded ? <div className="text-[10px] text-terminal-muted">{t("Embedded on Paper Trading")}</div> : null}
         </div>
         <div className="mt-2 space-y-1 text-[11px]">
           {recentOrders.length ? (
             recentOrders.map((row) => (
               <div key={row.id} className="grid grid-cols-[74px_1fr_54px_72px] gap-2 rounded-sm border border-terminal-border px-2 py-1">
-                <div className="font-mono text-terminal-muted">{row.fill_time ? new Date(row.fill_time).toLocaleTimeString() : "--:--:--"}</div>
+                <div className="font-mono text-terminal-muted">{row.fill_time ? fmtTime(new Date(row.fill_time)) : "--:--:--"}</div>
                 <div className={`${row.side === "buy" ? "text-emerald-300" : "text-red-300"}`}>
-                  {row.side.toUpperCase()} {row.quantity}
+                  {t(row.side.toUpperCase())} {row.quantity}
                 </div>
                 <div className="text-right font-mono text-terminal-text">{formatPrice(row.fill_price ?? row.limit_price)}</div>
-                <div className="text-right uppercase text-terminal-muted">{row.status}</div>
+                <div className="text-right uppercase text-terminal-muted">{t(row.status)}</div>
               </div>
             ))
           ) : (
             <div className="rounded-sm border border-dashed border-terminal-border px-2 py-3 text-center text-terminal-muted">
-              No recent orders for {activeTicker}.
+              {t("No recent orders for {symbol}.", { symbol: activeTicker })}
             </div>
           )}
         </div>

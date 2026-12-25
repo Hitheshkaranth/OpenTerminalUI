@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../contexts/AuthContext";
+import { useT } from "../../i18n";
 
 export function LoginPage() {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -34,17 +36,17 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto mt-16 max-w-md rounded border border-terminal-border bg-terminal-panel p-5">
-      <h1 className="mb-4 text-lg font-semibold text-terminal-accent">Login</h1>
+      <h1 className="mb-4 text-lg font-semibold text-terminal-accent">{t("Login")}</h1>
       <form className="space-y-3" onSubmit={onSubmit}>
-        <input className="w-full rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-sm" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className="w-full rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-sm" placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        {error ? <div className="text-xs text-terminal-neg">{error}</div> : null}
+        <input className="w-full rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-sm" placeholder={t("Email")} value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input className="w-full rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-sm" placeholder={t("Password")} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error ? <div className="text-xs text-terminal-neg">{t(error)}</div> : null}
         <button disabled={isLoading} className="w-full rounded border border-terminal-accent px-3 py-2 text-sm text-terminal-accent disabled:opacity-60">
-          {isLoading ? "Signing in..." : "Sign in"}
+          {isLoading ? t("Signing in...") : t("Sign in")}
         </button>
       </form>
       <div className="mt-3 text-xs text-terminal-muted">
-        No account? <Link className="text-terminal-accent underline" to="/register">Register</Link>
+        {t("No account?")} <Link className="text-terminal-accent underline" to="/register">{t("Register")}</Link>
       </div>
     </div>
   );

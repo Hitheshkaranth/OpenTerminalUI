@@ -2,9 +2,11 @@ import { TerminalBadge } from "../../../components/terminal/TerminalBadge";
 import { TerminalButton } from "../../../components/terminal/TerminalButton";
 import { TerminalInput } from "../../../components/terminal/TerminalInput";
 import { TerminalPanel } from "../../../components/terminal/TerminalPanel";
+import { useT } from "../../../i18n";
 import { useScreenerContext } from "./ScreenerContext";
 
 export function QueryBar() {
+  const t = useT();
   const {
     query,
     setQuery,
@@ -22,14 +24,14 @@ export function QueryBar() {
   const activePreset = presets.find((preset) => preset.id === selectedPresetId) ?? null;
   const activeSavedScreen = savedScreens.find((screen) => screen.id === activeSavedScreenId) ?? null;
   const activeLabel = activeSavedScreen
-    ? `Saved screen: ${activeSavedScreen.name}`
+    ? t("Saved screen: {name}", { name: activeSavedScreen.name })
     : activePreset
-      ? `Preset: ${activePreset.name}`
-      : "Custom query";
+      ? t("Preset: {name}", { name: activePreset.name })
+      : t("Custom query");
 
   return (
     <TerminalPanel
-      title="Query"
+      title={t("Query")}
       subtitle={activeLabel}
       actions={(
         <div className="flex items-center gap-1">
@@ -38,7 +40,7 @@ export function QueryBar() {
             className="h-7 py-0 text-[11px]"
             value={universe}
             onChange={(event) => setUniverse(event.target.value)}
-            title="Screening universe"
+            title={t("Screening universe")}
           >
             {universes.length > 0 ? (
               universes.map((item) => (
@@ -51,7 +53,7 @@ export function QueryBar() {
             )}
           </TerminalInput>
           <TerminalButton variant="default" size="sm" onClick={() => void run({ query, preset_id: activeSavedScreen ? null : selectedPresetId })} disabled={loading}>
-            {loading ? "Running" : "Run"}
+            {loading ? t("Running") : t("Run")}
           </TerminalButton>
           {activeSavedScreen || activePreset ? (
             <TerminalButton
@@ -60,7 +62,7 @@ export function QueryBar() {
               onClick={() => void run({ query: activeSavedScreen?.query ?? query, preset_id: activeSavedScreen ? null : activePreset?.id ?? null })}
               disabled={loading}
             >
-              Run Active
+              {t("Run Active")}
             </TerminalButton>
           ) : null}
         </div>

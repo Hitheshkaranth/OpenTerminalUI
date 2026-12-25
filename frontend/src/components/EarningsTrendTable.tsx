@@ -1,4 +1,5 @@
 import { useEarningsAnalysis } from "../hooks/useStocks";
+import { useT } from "../i18n";
 
 function pctCell(value: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) return <span className="text-terminal-muted">-</span>;
@@ -13,37 +14,38 @@ function trendArrow(value: string): string {
 }
 
 export function EarningsTrendTable({ symbol }: { symbol: string }) {
+  const t = useT();
   const { data, isLoading } = useEarningsAnalysis(symbol);
 
-  if (isLoading) return <div className="text-xs text-terminal-muted">Loading earnings analysis...</div>;
-  if (!data) return <div className="text-xs text-terminal-muted">No earnings analysis available.</div>;
+  if (isLoading) return <div className="text-xs text-terminal-muted">{t("Loading earnings analysis...")}</div>;
+  if (!data) return <div className="text-xs text-terminal-muted">{t("No earnings analysis available.")}</div>;
 
   const rows = (data.quarterly_financials || []).slice(-12).reverse();
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-semibold text-terminal-accent">Earnings Trend</div>
+        <div className="text-sm font-semibold text-terminal-accent">{t("Earnings Trend")}</div>
         <div className="text-xs text-terminal-muted">
-          Revenue {trendArrow(data.revenue_trend)} {data.revenue_trend} | Profit {trendArrow(data.profit_trend)} {data.profit_trend}
+          {t("Revenue")} {trendArrow(data.revenue_trend)} {t(data.revenue_trend)} | {t("Profit")} {trendArrow(data.profit_trend)} {t(data.profit_trend)}
         </div>
       </div>
       <div className="mb-2 text-xs text-terminal-muted">
-        Consecutive Beats: {data.consecutive_beats} | Avg EPS Surprise (4Q): {data.avg_eps_surprise_pct.toFixed(2)}%
+        {t("Consecutive Beats: {count}", { count: data.consecutive_beats })} | {t("Avg EPS Surprise (4Q): {pct}%", { pct: data.avg_eps_surprise_pct.toFixed(2) })}
       </div>
       <div className="overflow-auto">
         <table className="min-w-full text-xs">
           <thead>
             <tr className="border-b border-terminal-border text-terminal-muted">
-              <th className="px-2 py-1 text-left">Quarter</th>
-              <th className="px-2 py-1 text-right">Revenue</th>
-              <th className="px-2 py-1 text-right">Rev QoQ%</th>
-              <th className="px-2 py-1 text-right">Rev YoY%</th>
-              <th className="px-2 py-1 text-right">Net Profit</th>
-              <th className="px-2 py-1 text-right">NP QoQ%</th>
-              <th className="px-2 py-1 text-right">NP YoY%</th>
+              <th className="px-2 py-1 text-left">{t("Quarter")}</th>
+              <th className="px-2 py-1 text-right">{t("Revenue")}</th>
+              <th className="px-2 py-1 text-right">{t("Rev QoQ%")}</th>
+              <th className="px-2 py-1 text-right">{t("Rev YoY%")}</th>
+              <th className="px-2 py-1 text-right">{t("Net Profit")}</th>
+              <th className="px-2 py-1 text-right">{t("NP QoQ%")}</th>
+              <th className="px-2 py-1 text-right">{t("NP YoY%")}</th>
               <th className="px-2 py-1 text-right">EPS</th>
-              <th className="px-2 py-1 text-right">EPS Surprise</th>
+              <th className="px-2 py-1 text-right">{t("EPS Surprise")}</th>
             </tr>
           </thead>
           <tbody>

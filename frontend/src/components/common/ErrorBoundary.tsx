@@ -1,5 +1,7 @@
 import React from "react";
 
+import { useT } from "../../i18n";
+
 const BRAND_ICON_SRC = "/favicon.png";
 
 type Props = {
@@ -33,6 +35,7 @@ function ErrorBoundaryFallback({
   onRetry: () => void;
   onGoHome: () => void;
 }) {
+  const t = useT();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-terminal-bg p-4">
       <div className="flex max-w-md flex-col items-center gap-5 text-center">
@@ -53,15 +56,15 @@ function ErrorBoundaryFallback({
         {/* Status text */}
         {isAutoRetrying ? (
           <>
-            <div className="text-sm font-medium text-terminal-text">Recovering...</div>
+            <div className="text-sm font-medium text-terminal-text">{t("Recovering...")}</div>
             <div className="text-xs text-terminal-muted">
-              Auto-retry {autoRetryCount + 1} of {MAX_AUTO_RETRIES}
+              {t("Auto-retry {current} of {max}", { current: autoRetryCount + 1, max: MAX_AUTO_RETRIES })}
             </div>
           </>
         ) : (
           <>
             <div className="text-sm font-medium text-terminal-text">
-              Screen failed to load
+              {t("Screen failed to load")}
             </div>
             <div className="rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-[11px] text-terminal-muted break-all max-h-20 overflow-auto">
               {message}
@@ -70,22 +73,22 @@ function ErrorBoundaryFallback({
               <button
                 type="button"
                 onClick={onRetry}
-                aria-label="Retry loading the screen"
+                aria-label={t("Retry loading the screen")}
                 className="rounded-sm border border-terminal-accent bg-terminal-accent/10 px-4 py-1.5 text-xs font-medium text-terminal-accent hover:bg-terminal-accent/20 transition-colors"
               >
-                Retry
+                {t("Retry")}
               </button>
               <button
                 type="button"
                 onClick={onGoHome}
-                aria-label="Go to home page"
+                aria-label={t("Go to home page")}
                 className="rounded-sm border border-terminal-border px-4 py-1.5 text-xs text-terminal-muted hover:text-terminal-text hover:border-terminal-text/30 transition-colors"
               >
-                Go Home
+                {t("Go Home")}
               </button>
             </div>
             <div className="text-[10px] text-terminal-muted">
-              If this persists, try refreshing the page.
+              {t("If this persists, try refreshing the page.")}
             </div>
           </>
         )}

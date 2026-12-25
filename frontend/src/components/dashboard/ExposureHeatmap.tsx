@@ -1,5 +1,6 @@
 import type { PortfolioItem } from "../../types";
 import { GuidedEmptyState } from "./GuidedEmptyState";
+import { useT } from "../../i18n";
 
 type HeatmapMode = "sector" | "factor" | "currency" | "correlation";
 
@@ -118,6 +119,7 @@ export function ExposureHeatmap({
   onCreateWatchlist?: () => void;
   onOpenRisk?: () => void;
 }) {
+  const t = useT();
   const modes: HeatmapMode[] = ["sector", "factor", "currency", "correlation"];
   const cellsByMode: Record<HeatmapMode, ExposureCell[]> = {
     sector: sectorCells(items),
@@ -132,8 +134,10 @@ export function ExposureHeatmap({
     <div className="rounded-sm border border-terminal-border bg-terminal-panel/80 p-3">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{title}</h3>
-          <p className="mt-1 text-xs text-terminal-muted">Sector, factor, currency, and correlation concentration for {scopeLabel ? `${scopeLabel} (${market} desk)` : `the ${market} desk`}.</p>
+          <h3 className="ot-type-panel-title uppercase tracking-[0.14em] text-terminal-accent">{t(title)}</h3>
+          <p className="mt-1 text-xs text-terminal-muted">{scopeLabel
+            ? t("Sector, factor, currency, and correlation concentration for {scope} ({market} desk).", { scope: t(scopeLabel), market })
+            : t("Sector, factor, currency, and correlation concentration for the {market} desk.", { market })}</p>
         </div>
         <div className="flex flex-wrap gap-1">
           {modes.map((mode) => (
@@ -143,7 +147,7 @@ export function ExposureHeatmap({
                 mode === activeMode ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
               }`}
             >
-              {mode}
+              {t(mode)}
             </span>
           ))}
         </div>
@@ -154,24 +158,24 @@ export function ExposureHeatmap({
             const magnitude = Math.min(100, Math.max(10, Math.abs(cell.value)));
             return (
               <div key={`${activeMode}-${cell.label}`} className={`rounded-sm border p-2 ${toneClass(cell)}`}>
-                <div className="truncate text-[11px] uppercase tracking-[0.1em]">{cell.label}</div>
+                <div className="truncate text-[11px] uppercase tracking-[0.1em]">{t(cell.label)}</div>
                 <div className="mt-2 text-lg font-semibold tabular-nums">{pct(cell.value)}</div>
                 <div className="mt-2 h-1.5 rounded bg-terminal-bg/80">
                   <div className="h-1.5 rounded bg-current opacity-70" style={{ width: `${magnitude}%` }} />
                 </div>
-                <div className="mt-1 text-[10px] uppercase tracking-[0.1em] opacity-75">{cell.context || activeMode}</div>
+                <div className="mt-1 text-[10px] uppercase tracking-[0.1em] opacity-75">{t(cell.context || activeMode)}</div>
               </div>
             );
           })}
         </div>
       ) : (
         <GuidedEmptyState
-          title="Build exposure context"
-          message="Add holdings or run the risk engine to populate sector, factor, currency, and correlation exposure maps."
+          title={t("Build exposure context")}
+          message={t("Add holdings or run the risk engine to populate sector, factor, currency, and correlation exposure maps.")}
           icon="HEAT"
           actions={[
-            { label: "Create Watchlist", onClick: onCreateWatchlist },
-            { label: "Open Risk", onClick: onOpenRisk },
+            { label: t("Create Watchlist"), onClick: onCreateWatchlist },
+            { label: t("Open Risk"), onClick: onOpenRisk },
           ].filter((action) => Boolean(action.onClick))}
         />
       )}

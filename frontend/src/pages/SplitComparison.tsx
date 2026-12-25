@@ -7,6 +7,7 @@ import { DenseTable } from "../components/terminal/DenseTable";
 import { useStock, useStockHistory } from "../hooks/useStocks";
 import { quickAddToFirstPortfolio } from "../shared/portfolioQuickAdd";
 import type { ChartPoint } from "../types";
+import { useT } from "../i18n";
 
 type Timeframe = "1D" | "1W" | "1M" | "3M" | "1Y";
 
@@ -46,6 +47,7 @@ function normalizeSeries(data: ChartPoint[]) {
 }
 
 function OverlayChart({ leftData, rightData }: { leftData: ChartPoint[]; rightData: ChartPoint[] }) {
+  const t = useT();
   const left = normalizeSeries(leftData);
   const right = normalizeSeries(rightData);
   const width = 800;
@@ -65,7 +67,7 @@ function OverlayChart({ leftData, rightData }: { leftData: ChartPoint[]; rightDa
 
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-2">
-      <div className="mb-2 ot-type-label text-terminal-accent">Relative Performance Overlay (%)</div>
+      <div className="mb-2 ot-type-label text-terminal-accent">{t("Relative Performance Overlay (%)")}</div>
       <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full">
         <line x1={0} y1={height / 2} x2={width} y2={height / 2} stroke="var(--ot-color-border-default)" strokeDasharray="4 4" />
         <path d={toPath(left)} fill="none" stroke="var(--ot-color-accent-primary)" strokeWidth={2} />
@@ -76,6 +78,7 @@ function OverlayChart({ leftData, rightData }: { leftData: ChartPoint[]; rightDa
 }
 
 export function SplitComparisonPage() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [leftTicker, setLeftTicker] = useState((searchParams.get("left") || "AAPL").toUpperCase());
   const [rightTicker, setRightTicker] = useState((searchParams.get("right") || "MSFT").toUpperCase());
@@ -116,7 +119,7 @@ export function SplitComparisonPage() {
       <div className="mb-2 rounded border border-terminal-border bg-terminal-panel px-3 py-2">
         <div className="mb-2 flex flex-wrap items-end gap-2">
           <div>
-            <label className="block text-[10px] uppercase text-terminal-muted">Left</label>
+            <label className="block text-[10px] uppercase text-terminal-muted">{t("Left")}</label>
             <input
               value={leftTicker}
               onChange={(e) => setLeftTicker(e.target.value.toUpperCase())}
@@ -124,7 +127,7 @@ export function SplitComparisonPage() {
             />
           </div>
           <div>
-            <label className="block text-[10px] uppercase text-terminal-muted">Right</label>
+            <label className="block text-[10px] uppercase text-terminal-muted">{t("Right")}</label>
             <input
               value={rightTicker}
               onChange={(e) => setRightTicker(e.target.value.toUpperCase())}
@@ -132,7 +135,7 @@ export function SplitComparisonPage() {
             />
           </div>
           <div>
-            <label className="block text-[10px] uppercase text-terminal-muted">Timeframe</label>
+            <label className="block text-[10px] uppercase text-terminal-muted">{t("Timeframe")}</label>
             <select
               value={timeframe}
               onChange={(e) => setTimeframe(e.target.value as Timeframe)}
@@ -156,11 +159,11 @@ export function SplitComparisonPage() {
             }
             className="rounded border border-terminal-accent bg-terminal-accent/10 px-2 py-1 text-xs text-terminal-accent"
           >
-            Apply
+            {t("Apply")}
           </button>
           <label className="inline-flex items-center gap-1 text-[11px] text-terminal-muted">
             <input type="checkbox" checked={overlayInChart} onChange={(e) => setOverlayInChart(e.target.checked)} />
-            Overlay on left chart
+            {t("Overlay on left chart")}
           </label>
         </div>
         <div className="grid grid-cols-1 gap-2 text-[11px] md:grid-cols-2">
@@ -222,60 +225,60 @@ export function SplitComparisonPage() {
       ) : null}
 
       <div className="mt-3 rounded border border-terminal-border bg-terminal-panel p-2">
-        <div className="mb-2 ot-type-label text-terminal-accent">Comparative Fundamentals</div>
+        <div className="mb-2 ot-type-label text-terminal-accent">{t("Comparative Fundamentals")}</div>
         <DenseTable
           id={`split-compare-metrics-${leftTicker}-${rightTicker}`}
           height={360}
           rows={[
             {
-              metric: "Price",
+              metric: t("Price"),
               left: readNumeric(leftSnapshot.data, ["current_price", "ltp", "last"]),
               right: readNumeric(rightSnapshot.data, ["current_price", "ltp", "last"]),
             },
             {
-              metric: "Market Cap",
+              metric: t("Market Cap"),
               left: readNumeric(leftSnapshot.data, ["market_cap", "mcap"]),
               right: readNumeric(rightSnapshot.data, ["market_cap", "mcap"]),
             },
             {
-              metric: "P/E",
+              metric: t("P/E"),
               left: readNumeric(leftSnapshot.data, ["pe", "pe_ratio"]),
               right: readNumeric(rightSnapshot.data, ["pe", "pe_ratio"]),
             },
             {
-              metric: "Dividend Yield %",
+              metric: t("Dividend Yield %"),
               left: readNumeric(leftSnapshot.data, ["div_yield_pct", "dividend_yield"]),
               right: readNumeric(rightSnapshot.data, ["div_yield_pct", "dividend_yield"]),
             },
             {
-              metric: "52W High",
+              metric: t("52W High"),
               left: readNumeric(leftSnapshot.data, ["fifty_two_week_high", "52w_high", "high_52_week"]) ?? extreme(leftYear, "h"),
               right: readNumeric(rightSnapshot.data, ["fifty_two_week_high", "52w_high", "high_52_week"]) ?? extreme(rightYear, "h"),
             },
             {
-              metric: "52W Low",
+              metric: t("52W Low"),
               left: readNumeric(leftSnapshot.data, ["fifty_two_week_low", "52w_low", "low_52_week"]) ?? extreme(leftYear, "l"),
               right: readNumeric(rightSnapshot.data, ["fifty_two_week_low", "52w_low", "low_52_week"]) ?? extreme(rightYear, "l"),
             },
             {
-              metric: `${timeframe} Return %`,
+              metric: t("{timeframe} Return %", { timeframe }),
               left: stats.left.ret,
               right: stats.right.ret,
             },
             {
-              metric: `${timeframe} Volume`,
+              metric: t("{timeframe} Volume", { timeframe }),
               left: stats.left.vol,
               right: stats.right.vol,
             },
           ]}
           rowKey={(row) => String(row.metric)}
           columns={[
-            { key: "metric", title: "Metric", type: "text", frozen: true, sortable: true, width: 180, getValue: (r) => r.metric },
+            { key: "metric", title: t("Metric"), type: "text", frozen: true, sortable: true, width: 180, getValue: (r) => r.metric },
             { key: "left", title: leftTicker, type: "large-number", align: "right", sortable: true, getValue: (r) => r.left },
             { key: "right", title: rightTicker, type: "large-number", align: "right", sortable: true, getValue: (r) => r.right },
             {
               key: "delta",
-              title: "Delta",
+              title: t("Delta"),
               type: "large-number",
               align: "right",
               sortable: true,
@@ -283,7 +286,7 @@ export function SplitComparisonPage() {
             },
             {
               key: "deltaPct",
-              title: "Delta %",
+              title: t("Delta %"),
               type: "percent",
               align: "right",
               sortable: true,

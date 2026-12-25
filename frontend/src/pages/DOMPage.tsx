@@ -5,6 +5,7 @@ import { TimeAndSales } from "../components/market/TimeAndSales";
 import { useSettingsStore } from "../store/settingsStore";
 import { useStockStore } from "../store/stockStore";
 import type { DepthSnapshotResponse } from "../api/client";
+import { useT } from "../i18n";
 
 function formatPrice(value: number, decimals = 2): string {
   if (!Number.isFinite(value)) return "--";
@@ -20,6 +21,7 @@ function formatSpread(spread: number, lastPrice: number): string {
 }
 
 export function DOMPage() {
+  const t = useT();
   const selectedMarket = useSettingsStore((state) => state.selectedMarket);
   const ticker = useStockStore((state) => state.ticker);
   const stock = useStockStore((state) => state.stock);
@@ -50,11 +52,11 @@ export function DOMPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <div className="text-[11px] uppercase tracking-[0.22em] text-terminal-muted">Depth Of Market</div>
+                <div className="text-[11px] uppercase tracking-[0.22em] text-terminal-muted">{t("Depth Of Market")}</div>
                 <div className="mt-1 text-2xl font-semibold text-terminal-text">{activeTicker}</div>
               </div>
               <label className="flex flex-col gap-1 text-[10px] uppercase tracking-[0.18em] text-terminal-muted">
-                <span>Symbol</span>
+                <span>{t("Symbol")}</span>
                 <div className="flex items-center gap-2">
                   <input
                     value={inputValue}
@@ -71,24 +73,24 @@ export function DOMPage() {
                     onClick={() => setTicker(inputValue)}
                     className="rounded-sm border border-terminal-accent bg-terminal-accent/10 px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-terminal-accent"
                   >
-                    Load
+                    {t("Load")}
                   </button>
                 </div>
               </label>
             </div>
             <div className="grid gap-2 text-right sm:grid-cols-3">
               <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Last</div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Last")}</div>
                 <div className="mt-1 font-mono text-xl text-terminal-text">{formatPrice(lastPrice)}</div>
               </div>
               <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Change</div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Change")}</div>
                 <div className={`mt-1 font-mono text-xl ${positive ? "text-green-400" : "text-red-400"}`}>
                   {positive ? "+" : ""}{formatPrice(change)} ({positive ? "+" : ""}{changePct.toFixed(2)}%)
                 </div>
               </div>
               <div className="rounded-sm border border-terminal-border bg-terminal-bg px-3 py-2">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Spread</div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Spread")}</div>
                 <div className="mt-1 font-mono text-lg text-terminal-text">
                   {formatSpread(depthSnapshot?.spread ?? 0, depthSnapshot?.last_price ?? lastPrice)}
                 </div>
@@ -96,10 +98,10 @@ export function DOMPage() {
               {depthSnapshot?.synthetic ? (
                 <div
                   className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2"
-                  title={depthSnapshot.provenance?.note ?? "Synthetic order book — no live depth provider is connected"}
+                  title={depthSnapshot.provenance?.note ?? t("Synthetic order book — no live depth provider is connected")}
                 >
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">Book</div>
-                  <div className="mt-1 font-mono text-lg text-amber-300">SYNTHETIC</div>
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-terminal-muted">{t("Book")}</div>
+                  <div className="mt-1 font-mono text-lg text-amber-300">{t("SYNTHETIC")}</div>
                 </div>
               ) : null}
             </div>

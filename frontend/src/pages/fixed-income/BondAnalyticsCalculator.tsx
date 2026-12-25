@@ -4,8 +4,11 @@ import { Calculator, Percent, Info, AlertCircle, Loader2 } from "lucide-react";
 import { TerminalPanel } from "../../components/terminal/TerminalPanel";
 import { postBondAnalytics, BondAnalyticsRequest, BondAnalyticsResult } from "../../api/quantAnalytics";
 import { extractApiErrorMessage } from "../../api/base";
+import { useLanguageStore, useT } from "../../i18n";
 
 export function BondAnalyticsCalculator() {
+  const t = useT();
+  const isZh = useLanguageStore((s) => s.language) === "zh";
   const [couponRate, setCouponRate] = useState<string>("5.0");
   const [yearsToMaturity, setYearsToMaturity] = useState<string>("10");
   const [frequency, setFrequency] = useState<string>("2");
@@ -39,10 +42,10 @@ export function BondAnalyticsCalculator() {
 
   const ResultItem = ({ label, value, unit = "" }: { label: string; value: string | number; unit?: string }) => (
     <div className="flex flex-col border border-terminal-border bg-terminal-panel/30 p-3">
-      <span className="text-[10px] uppercase tracking-wider text-terminal-muted">{label}</span>
+      <span className="text-[10px] uppercase tracking-wider text-terminal-muted">{t(label)}</span>
       <span className="mt-1 text-lg font-bold text-terminal-accent">
         {typeof value === "number" ? value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : value}
-        {unit && <span className="ml-1 text-xs font-normal text-terminal-muted">{unit}</span>}
+        {unit && <span className="ml-1 text-xs font-normal text-terminal-muted">{t(unit)}</span>}
       </span>
     </div>
   );
@@ -55,8 +58,8 @@ export function BondAnalyticsCalculator() {
             <Calculator className="h-6 w-6 text-terminal-accent" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-terminal-accent uppercase tracking-tight">Bond Analytics Calculator</h1>
-            <p className="text-xs text-terminal-muted">Yield, Duration, Convexity & DV01 Analysis</p>
+            <h1 className="text-xl font-bold text-terminal-accent uppercase tracking-tight">{t("Bond Analytics Calculator")}</h1>
+            <p className="text-xs text-terminal-muted">{t("Yield, Duration, Convexity & DV01 Analysis")}</p>
           </div>
         </div>
       </div>
@@ -64,11 +67,11 @@ export function BondAnalyticsCalculator() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Input Panel */}
         <div className="lg:col-span-1">
-          <TerminalPanel title="BOND PARAMETERS">
+          <TerminalPanel title={t("BOND PARAMETERS")}>
             <div className="flex flex-col gap-4 p-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">COUPON RATE (%)</label>
+                  <label className="text-xs text-terminal-muted">{t("COUPON RATE (%)")}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -81,7 +84,7 @@ export function BondAnalyticsCalculator() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">FACE VALUE</label>
+                  <label className="text-xs text-terminal-muted">{t("FACE VALUE")}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -94,7 +97,7 @@ export function BondAnalyticsCalculator() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">YEARS TO MATURITY</label>
+                  <label className="text-xs text-terminal-muted">{t("YEARS TO MATURITY")}</label>
                   <input
                     type="number"
                     step="0.1"
@@ -104,16 +107,16 @@ export function BondAnalyticsCalculator() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs text-terminal-muted">FREQUENCY</label>
+                  <label className="text-xs text-terminal-muted">{t("FREQUENCY")}</label>
                   <select
                     className="w-full rounded border border-terminal-border bg-terminal-bg p-2 text-sm text-terminal-text outline-none focus:border-terminal-accent"
                     value={frequency}
                     onChange={(e) => setFrequency(e.target.value)}
                   >
-                    <option value="1">Annual (1)</option>
-                    <option value="2">Semi-Annual (2)</option>
-                    <option value="4">Quarterly (4)</option>
-                    <option value="12">Monthly (12)</option>
+                    <option value="1">{t("Annual (1)")}</option>
+                    <option value="2">{t("Semi-Annual (2)")}</option>
+                    <option value="4">{t("Quarterly (4)")}</option>
+                    <option value="12">{t("Monthly (12)")}</option>
                   </select>
                 </div>
               </div>
@@ -128,7 +131,7 @@ export function BondAnalyticsCalculator() {
                         : "bg-terminal-panel text-terminal-muted hover:bg-terminal-border"
                     }`}
                   >
-                    SOLVE FROM YIELD
+                    {t("SOLVE FROM YIELD")}
                   </button>
                   <button
                     onClick={() => setSolveMode("ytm")}
@@ -138,13 +141,13 @@ export function BondAnalyticsCalculator() {
                         : "bg-terminal-panel text-terminal-muted hover:bg-terminal-border"
                     }`}
                   >
-                    SOLVE FROM PRICE
+                    {t("SOLVE FROM PRICE")}
                   </button>
                 </div>
 
                 {solveMode === "price" ? (
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs text-terminal-muted">YIELD TO MATURITY (%)</label>
+                    <label className="text-xs text-terminal-muted">{t("YIELD TO MATURITY (%)")}</label>
                     <div className="relative">
                       <input
                         type="number"
@@ -158,7 +161,7 @@ export function BondAnalyticsCalculator() {
                   </div>
                 ) : (
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs text-terminal-muted">MARKET PRICE</label>
+                    <label className="text-xs text-terminal-muted">{t("MARKET PRICE")}</label>
                     <input
                       type="number"
                       step="0.01"
@@ -176,13 +179,13 @@ export function BondAnalyticsCalculator() {
                 className="mt-2 flex w-full items-center justify-center gap-2 rounded bg-terminal-accent p-3 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calculator className="h-4 w-4" />}
-                CALCULATE ANALYTICS
+                {t("CALCULATE ANALYTICS")}
               </button>
 
               {mutation.isError && (
                 <div className="flex items-start gap-2 rounded border border-red-900/50 bg-red-900/10 p-3 text-xs text-red-400">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{extractApiErrorMessage(mutation.error, "Calculation failed. Check inputs.")}</span>
+                  <span>{extractApiErrorMessage(mutation.error, t("Calculation failed. Check inputs."))}</span>
                 </div>
               )}
             </div>
@@ -191,19 +194,19 @@ export function BondAnalyticsCalculator() {
 
         {/* Results Panel */}
         <div className="lg:col-span-2">
-          <TerminalPanel title="ANALYTICS OUTPUT">
+          <TerminalPanel title={t("ANALYTICS OUTPUT")}>
             <div className="p-4">
               {!mutation.data && !mutation.isPending && !mutation.isError && (
                 <div className="flex h-[300px] flex-col items-center justify-center text-terminal-muted">
                   <Info className="mb-2 h-8 w-8 opacity-20" />
-                  <p className="text-sm">Enter bond parameters and calculate to see results.</p>
+                  <p className="text-sm">{t("Enter bond parameters and calculate to see results.")}</p>
                 </div>
               )}
 
               {mutation.isPending && (
                 <div className="flex h-[300px] flex-col items-center justify-center text-terminal-accent">
                   <Loader2 className="mb-2 h-8 w-8 animate-spin" />
-                  <p className="text-sm animate-pulse">COMPUTING ANALYTICS...</p>
+                  <p className="text-sm animate-pulse">{t("COMPUTING ANALYTICS...")}</p>
                 </div>
               )}
 
@@ -223,7 +226,17 @@ export function BondAnalyticsCalculator() {
 
           {mutation.data && (
             <div className="mt-4 rounded border border-terminal-border bg-terminal-panel/20 p-4">
-              <h3 className="mb-2 text-xs font-bold text-terminal-accent uppercase">Quick Summary</h3>
+              <h3 className="mb-2 text-xs font-bold text-terminal-accent uppercase">{t("Quick Summary")}</h3>
+              {isZh ? (
+              <p className="text-xs leading-relaxed text-terminal-muted">
+                票面利率为 <span className="text-terminal-text">{Number((mutation.data.coupon_rate * 100).toFixed(4))}%</span>、
+                剩余 <span className="text-terminal-text">{mutation.data.years_to_maturity}</span> 年到期的债券，
+                在 <span className="text-terminal-text">{(mutation.data.ytm * 100).toFixed(2)}%</span> 的收益率下定价为
+                <span className="text-terminal-text"> {mutation.data.price.toFixed(2)}</span>。
+                修正久期为 <span className="text-terminal-text">{mutation.data.modified_duration.toFixed(3)}</span>，
+                意味着利率每变动 1%，价格约变动 <span className="text-terminal-text">{(mutation.data.modified_duration).toFixed(2)}%</span>。
+              </p>
+              ) : (
               <p className="text-xs leading-relaxed text-terminal-muted">
                 A bond with a <span className="text-terminal-text">{Number((mutation.data.coupon_rate * 100).toFixed(4))}%</span> coupon 
                 maturing in <span className="text-terminal-text">{mutation.data.years_to_maturity}</span> years 
@@ -232,6 +245,7 @@ export function BondAnalyticsCalculator() {
                 The modified duration of <span className="text-terminal-text">{mutation.data.modified_duration.toFixed(3)}</span> suggests 
                 a 1% change in rates will lead to approximately a <span className="text-terminal-text">{(mutation.data.modified_duration).toFixed(2)}%</span> price change.
               </p>
+              )}
             </div>
           )}
         </div>

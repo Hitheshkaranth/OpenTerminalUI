@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { StrikeData } from "../types/fno";
 import { formatIndianCompact } from "../types/fno";
 import { useDisplayCurrency } from "../../hooks/useDisplayCurrency";
+import { useT } from "../../i18n";
 
 type SortKey = "strike" | "ce_oi" | "ce_oi_change" | "pe_oi" | "pe_oi_change";
 
@@ -20,6 +21,7 @@ function val(row: StrikeData, key: SortKey): number {
 }
 
 export function OptionChainTable({ rows, atmStrike }: Props) {
+  const t = useT();
   const { formatDisplayMoney } = useDisplayCurrency();
   const [sortKey, setSortKey] = useState<SortKey>("strike");
   const [asc, setAsc] = useState(true);
@@ -72,12 +74,12 @@ export function OptionChainTable({ rows, atmStrike }: Props) {
   return (
     <div className="rounded border border-terminal-border bg-terminal-panel p-0">
       <div className="flex items-center justify-between border-b border-terminal-border px-3 py-2">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-terminal-muted">Option Chain</div>
+        <div className="text-[10px] font-bold uppercase tracking-wider text-terminal-muted">{t("Option Chain")}</div>
         <button
           onClick={() => setShowGreeks(!showGreeks)}
           className={`rounded border px-2 py-0.5 text-[10px] uppercase transition-colors ${showGreeks ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted hover:text-terminal-text"}`}
         >
-          {showGreeks ? "Hide Greeks" : "Show Greeks"}
+          {showGreeks ? t("Hide Greeks") : t("Show Greeks")}
         </button>
       </div>
       <div className="max-h-[520px] overflow-auto">
@@ -86,25 +88,25 @@ export function OptionChainTable({ rows, atmStrike }: Props) {
             <tr className="border-b border-terminal-border text-[10px] uppercase tracking-wide text-terminal-muted">
               {showGreeks && (
                 <>
-                  <th className="px-2 py-2 text-right">Theta</th>
-                  <th className="px-2 py-2 text-right">Delta</th>
+                  <th className="px-2 py-2 text-right">{t("Theta")}</th>
+                  <th className="px-2 py-2 text-right">{t("Delta")}</th>
                 </>
               )}
-              <th className="px-2 py-2 text-right">OI</th>
+              <th className="px-2 py-2 text-right">{t("OI")}</th>
               <th className="px-2 py-2 text-right cursor-pointer" onClick={() => onSort("ce_oi_change")}>ΔOI</th>
-              <th className="px-2 py-2 text-right">Vol</th>
-              <th className="px-2 py-2 text-right">IV</th>
-              <th className="px-2 py-2 text-right">LTP</th>
-              <th className="px-2 py-2 text-center cursor-pointer" onClick={() => onSort("strike")}>Strike</th>
-              <th className="px-2 py-2 text-left">LTP</th>
-              <th className="px-2 py-2 text-left">IV</th>
-              <th className="px-2 py-2 text-left">Vol</th>
+              <th className="px-2 py-2 text-right">{t("Vol")}</th>
+              <th className="px-2 py-2 text-right">{t("IV")}</th>
+              <th className="px-2 py-2 text-right">{t("LTP")}</th>
+              <th className="px-2 py-2 text-center cursor-pointer" onClick={() => onSort("strike")}>{t("Strike")}</th>
+              <th className="px-2 py-2 text-left">{t("LTP")}</th>
+              <th className="px-2 py-2 text-left">{t("IV")}</th>
+              <th className="px-2 py-2 text-left">{t("Vol")}</th>
               <th className="px-2 py-2 text-left cursor-pointer" onClick={() => onSort("pe_oi_change")}>ΔOI</th>
-              <th className="px-2 py-2 text-left">OI</th>
+              <th className="px-2 py-2 text-left">{t("OI")}</th>
               {showGreeks && (
                 <>
-                  <th className="px-2 py-2 text-left">Delta</th>
-                  <th className="px-2 py-2 text-left">Theta</th>
+                  <th className="px-2 py-2 text-left">{t("Delta")}</th>
+                  <th className="px-2 py-2 text-left">{t("Theta")}</th>
                 </>
               )}
             </tr>
@@ -166,7 +168,7 @@ export function OptionChainTable({ rows, atmStrike }: Props) {
             })}
             {sorted.length === 0 && (
               <tr>
-                <td colSpan={showGreeks ? 15 : 11} className="px-2 py-3 text-center text-terminal-muted">No strikes found</td>
+                <td colSpan={showGreeks ? 15 : 11} className="px-2 py-3 text-center text-terminal-muted">{t("No strikes found")}</td>
               </tr>
             )}
           </tbody>
@@ -175,7 +177,7 @@ export function OptionChainTable({ rows, atmStrike }: Props) {
 
       {selectedLeg && (
         <div className="border-t border-terminal-border bg-terminal-bg px-3 py-2 text-xs">
-          Add to Strategy: <span className="text-terminal-accent">{selectedLeg.side} {selectedLeg.strike}</span> @ {formatDisplayMoney(selectedLeg.ltp)}
+          {t("Add to Strategy:")} <span className="text-terminal-accent">{selectedLeg.side} {selectedLeg.strike}</span> @ {formatDisplayMoney(selectedLeg.ltp)}
           <button
             className="ml-3 rounded border border-terminal-accent px-2 py-0.5 text-[11px] text-terminal-accent"
             onClick={() => {
@@ -183,9 +185,9 @@ export function OptionChainTable({ rows, atmStrike }: Props) {
               setSelectedLeg(null);
             }}
           >
-            Add
+            {t("Add")}
           </button>
-          <button className="ml-3 rounded border border-terminal-border px-2 py-0.5 text-[11px]" onClick={() => setSelectedLeg(null)}>Close</button>
+          <button className="ml-3 rounded border border-terminal-border px-2 py-0.5 text-[11px]" onClick={() => setSelectedLeg(null)}>{t("Close")}</button>
         </div>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { terminalColors } from "../../../theme/terminal";
+import { useT } from "../../../i18n";
 
 export type PerformanceMetricsPanelProps = {
   metrics: Record<string, number> | null | undefined;
@@ -33,12 +34,13 @@ function MetricCard({
   formatter: (v: number) => string;
   colorOverride?: string;
 }) {
+  const t = useT();
   const displayValue = value !== undefined ? formatter(value) : "-";
   const color = colorOverride || (value !== undefined && value > 0 ? "text-terminal-pos" : value !== undefined && value < 0 ? "text-terminal-neg" : "text-terminal-text");
 
   return (
     <div className="rounded border border-terminal-border/40 bg-terminal-bg/30 p-2">
-      <div className="text-[10px] uppercase tracking-wider text-terminal-muted">{label}</div>
+      <div className="text-[10px] uppercase tracking-wider text-terminal-muted">{t(label)}</div>
       <div className={`mt-1 text-sm font-semibold ${color}`}>{displayValue}</div>
     </div>
   );
@@ -49,8 +51,9 @@ const fmtPctPlain = (v: number) => `${v.toFixed(2)}%`;
 const fmt2dp = (v: number) => v.toFixed(2);
 
 export function PerformanceMetricsPanel({ metrics, scenarios, fmtMoney }: PerformanceMetricsPanelProps): JSX.Element {
+  const t = useT();
   if (!metrics || metrics.n_obs === 0) {
-    return emptyState("*", "Run a backtest to see performance metrics");
+    return emptyState("*", t("Run a backtest to see performance metrics"));
   }
 
   const sections = [
@@ -106,7 +109,7 @@ export function PerformanceMetricsPanel({ metrics, scenarios, fmtMoney }: Perfor
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
         {sections.map((section) => (
           <div key={section.title} className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-terminal-accent">{section.title}</h3>
+            <h3 className="text-xs font-bold uppercase tracking-widest text-terminal-accent">{t(section.title)}</h3>
             <div className="grid grid-cols-2 gap-2">
               {section.items.map((item) => (
                 <MetricCard
@@ -125,9 +128,9 @@ export function PerformanceMetricsPanel({ metrics, scenarios, fmtMoney }: Perfor
       {scenarios && scenarios.scenarios.length > 0 && (
         <div className="rounded border border-terminal-border/40 bg-terminal-bg/50 p-4">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-bold uppercase tracking-widest text-terminal-accent">Scenario Projections</h3>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-terminal-accent">{t("Scenario Projections")}</h3>
             <div className="text-xs text-terminal-muted">
-              Mean: <span className="text-terminal-text">{scenarios.annual_return_mean.toFixed(2)}%</span> ± <span className="text-terminal-text">{scenarios.annual_volatility.toFixed(2)}%</span>
+              {t("Mean")}: <span className="text-terminal-text">{scenarios.annual_return_mean.toFixed(2)}%</span> ± <span className="text-terminal-text">{scenarios.annual_volatility.toFixed(2)}%</span>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
@@ -143,7 +146,7 @@ export function PerformanceMetricsPanel({ metrics, scenarios, fmtMoney }: Perfor
                   }`}
                 >
                   <div className={`text-[10px] uppercase tracking-wider ${isAverage ? "text-terminal-accent" : "text-terminal-muted"}`}>
-                    {s.label}
+                    {t(s.label)}
                   </div>
                   <div className="mt-1 flex items-baseline justify-between">
                     <span className={`text-lg font-bold ${s.return_pct >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>

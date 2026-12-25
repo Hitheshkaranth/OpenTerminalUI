@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { fetchTopMutualFunds } from "../../api/client";
 import type { MutualFund, MutualFundPerformance } from "../../types";
+import { useT } from "../../i18n";
 
 type Props = {
   onSelectFund: (fund: MutualFund) => void;
@@ -11,6 +12,7 @@ const CATEGORIES = ["Large Cap", "Mid Cap", "Small Cap", "ELSS", "Flexi Cap", "I
 const SORT_KEYS = ["returns_1m", "returns_3m", "returns_6m", "returns_1y", "returns_3y", "returns_5y"] as const;
 
 export function TopFundsPanel({ onSelectFund }: Props) {
+  const t = useT();
   const [category, setCategory] = useState("Large Cap");
   const [sortBy, setSortBy] = useState<(typeof SORT_KEYS)[number]>("returns_1y");
   const [rows, setRows] = useState<MutualFundPerformance[]>([]);
@@ -44,7 +46,7 @@ export function TopFundsPanel({ onSelectFund }: Props) {
             className={`rounded border px-2 py-0.5 text-[11px] ${category === cat ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
             onClick={() => setCategory(cat)}
           >
-            {cat}
+            {t(cat)}
           </button>
         ))}
       </div>
@@ -59,13 +61,13 @@ export function TopFundsPanel({ onSelectFund }: Props) {
           </button>
         ))}
       </div>
-      {loading && <div className="text-xs text-terminal-muted">Loading top funds...</div>}
+      {loading && <div className="text-xs text-terminal-muted">{t("Loading top funds...")}</div>}
       {!loading && (
         <div className="max-h-80 overflow-auto">
           <table className="min-w-full text-xs">
             <thead className="text-terminal-muted">
               <tr className="border-b border-terminal-border">
-                <th className="py-1 text-left">Fund</th>
+                <th className="py-1 text-left">{t("Fund")}</th>
                 <th className="py-1 text-right">1M</th>
                 <th className="py-1 text-right">3M</th>
                 <th className="py-1 text-right">6M</th>
