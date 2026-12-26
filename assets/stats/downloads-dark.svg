@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="352" viewBox="0 0 820 352" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Docker image downloads: 3,407 in total as of 2026-12-25">
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="352" viewBox="0 0 820 352" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Docker image downloads: 3,487 in total as of 2026-12-26">
 <rect width="820" height="352" fill="#0d1117" rx="6"/>
 <text x="64" y="34" font-size="14" fill="#9c9c9c">Docker image downloads · ghcr.io/hitheshkaranth/openterminalui</text>
-<text x="64" y="68" font-size="30" font-weight="600" fill="#efefef">3,407</text>
-<text x="168" y="68" font-size="14" fill="#9c9c9c">total, updated 2026-12-25</text>
+<text x="64" y="68" font-size="30" font-weight="600" fill="#efefef">3,487</text>
+<text x="168" y="68" font-size="14" fill="#9c9c9c">total, updated 2026-12-26</text>
 <line x1="64" x2="796" y1="248.0" y2="248.0" stroke="#262c36" stroke-width="1"/>
 <text x="56" y="252.0" font-size="11" text-anchor="end" fill="#9c9c9c">1,500</text>
 <line x1="64" x2="796" y1="215.0" y2="215.0" stroke="#262c36" stroke-width="1"/>
@@ -13,45 +13,46 @@
 <text x="56" y="153.0" font-size="11" text-anchor="end" fill="#9c9c9c">3,000</text>
 <line x1="64" x2="796" y1="116.0" y2="116.0" stroke="#262c36" stroke-width="1"/>
 <text x="56" y="120.0" font-size="11" text-anchor="end" fill="#9c9c9c">3,500</text>
-<polyline points="64.0,226.6 89.2,224.9 114.5,223.0 139.7,219.4 165.0,214.1 190.2,212.3 215.4,210.3 240.7,208.5 265.9,206.6 291.2,204.6 316.4,202.8 341.7,199.3 366.9,195.4 392.1,189.3 417.4,177.8 442.6,167.9 467.9,166.3 493.1,164.6 518.3,161.6 543.6,151.1 568.8,141.7 594.1,136.9 619.3,135.1 644.6,133.4 669.8,130.3 695.0,128.6 720.3,126.9 745.5,124.8 770.8,123.2 796.0,122.1" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="796.0" cy="122.1" r="4" fill="#338ced" stroke="#0d1117" stroke-width="2"/>
+<polyline points="64.0,226.6 88.4,224.9 112.8,223.0 137.2,219.4 161.6,214.1 186.0,212.3 210.4,210.3 234.8,208.5 259.2,206.6 283.6,204.6 308.0,202.8 332.4,199.3 356.8,195.4 381.2,189.3 405.6,177.8 430.0,167.9 454.4,166.3 478.8,164.6 503.2,161.6 527.6,151.1 552.0,141.7 576.4,136.9 600.8,135.1 625.2,133.4 649.6,130.3 674.0,128.6 698.4,126.9 722.8,124.8 747.2,123.2 771.6,120.7 796.0,116.9" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="796.0" cy="116.9" r="4" fill="#338ced" stroke="#0d1117" stroke-width="2"/>
 <text x="64" y="106" font-size="12" fill="#9c9c9c">Total downloads</text>
 <text x="64" y="272" font-size="12" fill="#9c9c9c">Downloads per day</text>
 <text x="56" y="286" font-size="11" text-anchor="end" fill="#9c9c9c">200</text>
 <line x1="64" x2="796" y1="326" y2="326" stroke="#474747" stroke-width="1"/>
-<rect x="71.2" y="314.6" width="10.0" height="11.4" rx="2.0" fill="#338ced"/>
-<rect x="95.6" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#338ced"/>
-<rect x="120.0" y="319.6" width="10.0" height="6.4" rx="2.0" fill="#338ced"/>
-<rect x="144.4" y="313.9" width="10.0" height="12.1" rx="2.0" fill="#338ced"/>
-<rect x="168.8" y="308.4" width="10.0" height="17.6" rx="2.0" fill="#338ced"/>
-<rect x="193.2" y="320.1" width="10.0" height="5.9" rx="2.0" fill="#338ced"/>
-<rect x="217.6" y="319.4" width="10.0" height="6.6" rx="2.0" fill="#338ced"/>
-<rect x="242.0" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#338ced"/>
-<rect x="266.4" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#338ced"/>
-<rect x="290.8" y="319.4" width="10.0" height="6.6" rx="2.0" fill="#338ced"/>
-<rect x="315.2" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#338ced"/>
-<rect x="339.6" y="314.3" width="10.0" height="11.7" rx="2.0" fill="#338ced"/>
-<rect x="364.0" y="313.0" width="10.0" height="13.0" rx="2.0" fill="#338ced"/>
-<rect x="388.4" y="305.5" width="10.0" height="20.5" rx="2.0" fill="#338ced"/>
-<rect x="412.8" y="287.7" width="10.0" height="38.3" rx="2.0" fill="#338ced"/>
-<rect x="437.2" y="293.2" width="10.0" height="32.8" rx="2.0" fill="#338ced"/>
-<rect x="461.6" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#338ced"/>
-<rect x="486.0" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#338ced"/>
-<rect x="510.4" y="315.9" width="10.0" height="10.1" rx="2.0" fill="#338ced"/>
-<rect x="534.8" y="291.0" width="10.0" height="35.0" rx="2.0" fill="#338ced"/>
-<rect x="559.2" y="294.5" width="10.0" height="31.5" rx="2.0" fill="#338ced"/>
-<rect x="583.6" y="309.9" width="10.0" height="16.1" rx="2.0" fill="#338ced"/>
-<rect x="608.0" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#338ced"/>
-<rect x="632.4" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#338ced"/>
-<rect x="656.8" y="315.4" width="10.0" height="10.6" rx="2.0" fill="#338ced"/>
-<rect x="681.2" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#338ced"/>
-<rect x="705.6" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#338ced"/>
-<rect x="730.0" y="319.2" width="10.0" height="6.8" rx="2.0" fill="#338ced"/>
-<rect x="754.4" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#338ced"/>
-<rect x="778.8" y="322.5" width="10.0" height="3.5" rx="2.0" fill="#338ced"/>
+<rect x="70.8" y="314.6" width="10.0" height="11.4" rx="2.0" fill="#338ced"/>
+<rect x="94.4" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#338ced"/>
+<rect x="118.0" y="319.6" width="10.0" height="6.4" rx="2.0" fill="#338ced"/>
+<rect x="141.6" y="313.9" width="10.0" height="12.1" rx="2.0" fill="#338ced"/>
+<rect x="165.3" y="308.4" width="10.0" height="17.6" rx="2.0" fill="#338ced"/>
+<rect x="188.9" y="320.1" width="10.0" height="5.9" rx="2.0" fill="#338ced"/>
+<rect x="212.5" y="319.4" width="10.0" height="6.6" rx="2.0" fill="#338ced"/>
+<rect x="236.1" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#338ced"/>
+<rect x="259.7" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#338ced"/>
+<rect x="283.3" y="319.4" width="10.0" height="6.6" rx="2.0" fill="#338ced"/>
+<rect x="306.9" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#338ced"/>
+<rect x="330.5" y="314.3" width="10.0" height="11.7" rx="2.0" fill="#338ced"/>
+<rect x="354.2" y="313.0" width="10.0" height="13.0" rx="2.0" fill="#338ced"/>
+<rect x="377.8" y="305.5" width="10.0" height="20.5" rx="2.0" fill="#338ced"/>
+<rect x="401.4" y="287.7" width="10.0" height="38.3" rx="2.0" fill="#338ced"/>
+<rect x="425.0" y="293.2" width="10.0" height="32.8" rx="2.0" fill="#338ced"/>
+<rect x="448.6" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#338ced"/>
+<rect x="472.2" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#338ced"/>
+<rect x="495.8" y="315.9" width="10.0" height="10.1" rx="2.0" fill="#338ced"/>
+<rect x="519.5" y="291.0" width="10.0" height="35.0" rx="2.0" fill="#338ced"/>
+<rect x="543.1" y="294.5" width="10.0" height="31.5" rx="2.0" fill="#338ced"/>
+<rect x="566.7" y="309.9" width="10.0" height="16.1" rx="2.0" fill="#338ced"/>
+<rect x="590.3" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#338ced"/>
+<rect x="613.9" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#338ced"/>
+<rect x="637.5" y="315.4" width="10.0" height="10.6" rx="2.0" fill="#338ced"/>
+<rect x="661.1" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#338ced"/>
+<rect x="684.7" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#338ced"/>
+<rect x="708.4" y="319.2" width="10.0" height="6.8" rx="2.0" fill="#338ced"/>
+<rect x="732.0" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#338ced"/>
+<rect x="755.6" y="317.6" width="10.0" height="8.4" rx="2.0" fill="#338ced"/>
+<rect x="779.2" y="313.2" width="10.0" height="12.8" rx="2.0" fill="#338ced"/>
 <text x="64.0" y="342" font-size="11" text-anchor="start" fill="#9c9c9c">26 Nov 2026</text>
-<text x="240.7" y="342" font-size="11" text-anchor="middle" fill="#9c9c9c">03 Dec</text>
-<text x="417.4" y="342" font-size="11" text-anchor="middle" fill="#9c9c9c">10 Dec</text>
-<text x="619.3" y="342" font-size="11" text-anchor="middle" fill="#9c9c9c">18 Dec</text>
-<text x="796.0" y="342" font-size="11" text-anchor="end" fill="#9c9c9c">25 Dec 2026</text>
+<text x="259.2" y="342" font-size="11" text-anchor="middle" fill="#9c9c9c">04 Dec</text>
+<text x="430.0" y="342" font-size="11" text-anchor="middle" fill="#9c9c9c">11 Dec</text>
+<text x="600.8" y="342" font-size="11" text-anchor="middle" fill="#9c9c9c">18 Dec</text>
+<text x="796.0" y="342" font-size="11" text-anchor="end" fill="#9c9c9c">26 Dec 2026</text>
 </svg>
