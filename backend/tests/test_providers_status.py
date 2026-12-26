@@ -5,6 +5,29 @@ import sys
 from pathlib import Path
 
 import pytest
+import httpx
+from types import SimpleNamespace
+
+
+@pytest.fixture(autouse=True)
+def llm_transport(monkeypatch):
+    """Existing status fixtures may configure LLM keys; never contact their hosts."""
+    from backend.api.routes import providers as mod
+
+    mod._LLM_PROBE_CACHE.clear()
+    client = httpx.AsyncClient
+    calls = []
+
+    def respond(request):
+        calls.append(request)
+        return httpx.Response(200)
+
+    transport = httpx.MockTransport(respond)
+    monkeypatch.setattr(mod.httpx, "AsyncClient", lambda **kw: client(
+        **kw, transport=transport))
+    yield calls
+    mod._LLM_PROBE_CACHE.clear()
+
 
 # Ensure repo root is on sys.path
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -93,6 +116,7 @@ class TestProvidersStatusConfiguredFlags:
         monkeypatch.setenv("FINNHUB_API_KEY", "fn1")
         monkeypatch.setenv("FRED_API_KEY", "r1")
         monkeypatch.setenv("OPENROUTER_API_KEY", "o1")
+        monkeypatch.setenv("AIMLAPI_API_KEY", "ai1")
         monkeypatch.setenv("MARTLLM_API_KEY", "m1")
         monkeypatch.setenv("LM_STUDIO_BASE_URL", "http://localhost:1234/v1")
 
@@ -110,7 +134,7 @@ class TestProvidersStatusConfiguredFlags:
         for key in ["KITE_API_KEY", "KITE_API_SECRET", "KITE_ACCESS_TOKEN",
                      "ALPACA_API_KEY", "ALPACA_SECRET_KEY",
                      "FMP_API_KEY", "FINNHUB_API_KEY",
-                     "FRED_API_KEY", "OPENROUTER_API_KEY", "MARTLLM_API_KEY", "LM_STUDIO_BASE_URL"]:
+                     "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "LM_STUDIO_BASE_URL"]:
             monkeypatch.delenv(key, raising=False)
 
         result = asyncio.run(providers_status())
@@ -281,12 +305,98 @@ def test_probe_provider_uses_real_status_logic(monkeypatch):
 
     from backend.api.routes import providers as mod
 
-    async def fake_status():
+    async def fake_status(**kwargs):
         return {"checked_at": "2026-01-01T00:00:00+00:00", "overall": "degraded", "providers": [
             {"id": "kite", "status": "down", "last_error": "Kite rejected the access token (it expires daily)",
              "configured": True, "env_keys": ["KITE_API_KEY"]}]}
 
-    monkeypatch.setattr(mod, "providers_status", fake_status)
+    monkeypatch.setattr(mod, "_providers_status_safe", fake_status)
     out = asyncio.run(mod.probe_provider("kite"))
     assert out["status"] == "down" and "access token" in out["last_error"]
     assert asyncio.run(mod.probe_provider("nope"))["last_error"] == "unknown provider"
+
+
+@pytest.mark.parametrize("pid,path", [
+    ("openrouter", "https://router.example/v1/key"),
+    ("aimlapi", "https://api.aimlapi.com/v1/billing/balance"),
+    ("martllm", "https://api.martllm.com/v1/models"),
+])
+@pytest.mark.parametrize("code,expected", [(200, "ok"), (401, "down"), (403, "degraded"), (404, "degraded"), (302, "degraded"), ("timeout", "down"), ("network", "down")])
+def test_llm_key_probes(monkeypatch, pid, path, code, expected):
+    from backend.api.routes import providers as mod
+    from backend.config import settings as config
+
+    monkeypatch.setattr(config, "get_settings", lambda: SimpleNamespace(
+        lm_studio_enabled=False, openrouter_base_url="https://router.example/v1/"))
+    async def fetcher():
+        return _FakeFetcher()
+    monkeypatch.setattr(mod, "get_unified_fetcher", fetcher)
+    monkeypatch.setattr(mod, "get_adapter_registry", lambda: SimpleNamespace(health_snapshot=lambda: {}))
+    for name in ("openrouter", "aimlapi", "martllm"):
+        for prefix in ("", "OPENTERMINALUI_"):
+            monkeypatch.delenv(prefix + name.upper() + "_API_KEY", raising=False)
+    monkeypatch.setenv(pid.upper() + "_API_KEY", "plain-secret")
+    monkeypatch.setenv("OPENTERMINALUI_" + pid.upper() + "_API_KEY", "alias-secret")
+    monkeypatch.setenv("KITE_API_KEY", "")
+    calls = []
+    def respond(request):
+        calls.append(request)
+        assert str(request.url) == path
+        assert request.method == "GET"
+        assert request.headers["Authorization"] == "Bearer alias-secret"
+        if code == "timeout":
+            raise httpx.ReadTimeout("alias-secret response body", request=request)
+        if code == "network":
+            raise httpx.ConnectError("alias-secret", request=request)
+        return httpx.Response(code, text="alias-secret", headers={"Location": "https://other.example"})
+    # Recover the real class from the module (the autouse fixture replaces its attribute).
+    from httpx._client import AsyncClient
+    monkeypatch.setattr(mod.httpx, "AsyncClient", lambda **kw: AsyncClient(
+        **kw, transport=httpx.MockTransport(respond)))
+
+    async def check():
+        first = await mod.providers_status()
+        row = next(p for p in first["providers"] if p["id"] == pid)
+        assert row["status"] == expected
+        assert "secret" not in str(first)
+        if isinstance(code, int) and code != 200:
+            assert f"HTTP {code}" in row["last_error"]
+        await mod.providers_status()
+        assert len(calls) == 1
+        tested = await mod.probe_provider(pid)
+        assert tested["status"] == expected
+        assert len(calls) == 2
+        monkeypatch.setenv("OPENTERMINALUI_" + pid.upper() + "_API_KEY", "your-api-key")
+        out = await mod.providers_status()
+        assert next(p for p in out["providers"] if p["id"] == pid)["status"] == "unconfigured"
+        assert len(calls) == 2
+    asyncio.run(check())
+
+
+def test_llm_cache_key_and_url_and_expiry(monkeypatch, llm_transport):
+    from backend.api.routes import providers as mod
+    async def check():
+        await mod._llm_key_probe("OpenRouter", "first", "https://router.example/key")
+        await mod._llm_key_probe("OpenRouter", "second", "https://router.example/key")
+        await mod._llm_key_probe("OpenRouter", "second", "https://router.example/v1/key")
+        assert len(llm_transport) == 3
+        monkeypatch.setattr(mod.time, "monotonic", lambda: float("inf"))
+        await mod._llm_key_probe("OpenRouter", "second", "https://router.example/v1/key")
+        assert len(llm_transport) == 4
+    asyncio.run(check())
+
+
+def test_llm_probes_settings_failure_fallback(monkeypatch, llm_transport):
+    from backend.api.routes import providers as mod
+    from backend.config import settings as config
+    def fail():
+        raise RuntimeError("settings unavailable")
+    monkeypatch.setattr(config, "get_settings", fail)
+    monkeypatch.setattr(mod, "get_adapter_registry", lambda: SimpleNamespace(health_snapshot=lambda: {}))
+    async def fetcher():
+        return _FakeFetcher()
+    monkeypatch.setattr(mod, "get_unified_fetcher", fetcher)
+    monkeypatch.setenv("OPENTERMINALUI_OPENROUTER_API_KEY", "fresh-secret")
+    out = asyncio.run(mod.providers_status())
+    assert "error" not in out
+    assert any(str(r.url) == "https://openrouter.ai/api/v1/key" for r in llm_transport)

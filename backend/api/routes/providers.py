@@ -1,16 +1,20 @@
 from __future__ import annotations
 
-import logging
-
 import asyncio
+import hashlib
+import logging
 import os
+import time
+
 from datetime import datetime, timezone
 from typing import Any
 
+import httpx
 from fastapi import APIRouter
 
 from backend.api.deps import get_unified_fetcher
 from backend.adapters.registry import get_adapter_registry
+from backend.services.llm.factory import AIMLAPI_BASE_URL, MARTLLM_BASE_URL
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -131,7 +135,7 @@ async def probe_provider(provider_id: str) -> dict[str, Any]:
     if provider_id not in known:
         return {"provider": provider_id, "status": "unconfigured", "last_error": "unknown provider",
                 "checked_at": checked_at, "env_keys": [], "configured": False}
-    full = await providers_status()
+    full = await _providers_status_safe(refresh_llm=True)
     row = next((r for r in full["providers"] if r["id"] == provider_id), None)
     if row is None:  # pragma: no cover - defensive
         return {"provider": provider_id, "status": "degraded", "last_error": full.get("error"),
@@ -156,10 +160,14 @@ ENV_KEY_ALIASES: dict[str, str] = {
 }
 
 
+def _env_key(key: str) -> str | None:
+    alias = ENV_KEY_ALIASES.get(key)
+    return (os.getenv(alias) if alias else None) or os.getenv(key)
+
+
 def _is_configured(provider: dict[str, Any]) -> bool:
     for key in provider["env_keys"]:
-        alias = ENV_KEY_ALIASES.get(key)
-        if is_placeholder(os.getenv(key)) and (alias is None or is_placeholder(os.getenv(alias))):
+        if is_placeholder(_env_key(key)):
             return False
     return True
 
@@ -180,7 +188,9 @@ def _build_provider_list(probe_results: dict[str, dict[str, Any]], health: dict[
         last_success_at = hs_entry.get("last_success_at")
         last_error = hs_entry.get("last_error")
         probe_error = (probe_results.get(pid) or {}).get("error")
-        if probe_error:
+        if pid in {"openrouter", "aimlapi", "martllm"} and pid in probe_results:
+            last_error = probe_error
+        elif probe_error:
             last_error = probe_error
         health_available = hs_entry.get("available", False)
 
@@ -191,6 +201,8 @@ def _build_provider_list(probe_results: dict[str, dict[str, Any]], health: dict[
             status = "unconfigured"
             # An unconfigured provider cannot have served data; don't echo a stale/bogus timestamp.
             last_success_at = None
+        elif pid in {"openrouter", "aimlapi", "martllm"} and probe:
+            status = probe["status"]
         elif probe and probe.get("status") == "ok":
             status = "ok"
         elif (probe and probe.get("status") in ("down",)) or (hs_entry and hs_entry.get("available") is False):
@@ -244,12 +256,44 @@ async def _light_probe(name: str, coro) -> dict[str, Any]:
         return {"status": "down", "error": f"{name} probe failed ({type(exc).__name__})"}
 
 
+# One entry per provider; credentials and URLs are retained only as a digest.
+_LLM_PROBE_CACHE: dict[str, tuple[str, float, dict[str, Any]]] = {}
+
+
+async def _llm_key_probe(name: str, key: str, url: str, refresh: bool = False) -> dict[str, Any]:
+    digest = hashlib.sha256((key + "\0" + url).encode()).hexdigest()
+    cached = _LLM_PROBE_CACHE.get(name)
+    if not refresh and cached and cached[0] == digest and time.monotonic() < cached[1]:
+        return cached[2]
+
+    status_code = None
+
+    async def request() -> None:
+        nonlocal status_code
+        async with httpx.AsyncClient(timeout=2.0, follow_redirects=False) as client:
+            # Only the status matters: don't download the body (MartLLM's model list is large).
+            async with client.stream("GET", url, headers={"Authorization": f"Bearer {key}"}) as response:
+                status_code = response.status_code
+
+    result = await _light_probe(name, request())
+    if status_code == 401:
+        result = {"status": "down", "error": f"{name} rejected the API key (HTTP 401)"}
+    elif status_code is not None and status_code != 200:
+        result = {"status": "degraded", "error": f"Could not verify the {name} key (HTTP {status_code})"}
+    _LLM_PROBE_CACHE[name] = (digest, time.monotonic() + 300, result)
+    return result
+
+
 @router.get("/providers/status")
 async def providers_status() -> dict[str, Any]:
+    return await _providers_status_safe()
+
+
+async def _providers_status_safe(refresh_llm: bool = False) -> dict[str, Any]:
     """Contract 2. Never raises: on internal failure every provider is reported as
     degraded/unconfigured and the error string is attached at the top level."""
     try:
-        return await _providers_status_impl()
+        return await _providers_status_impl(refresh_llm=refresh_llm)
     except Exception:  # pragma: no cover - defensive
         logger.exception("Provider status check failed")
         providers = _build_provider_list({}, {}, False)
@@ -264,11 +308,13 @@ async def providers_status() -> dict[str, Any]:
         }
 
 
-async def _providers_status_impl() -> dict[str, Any]:
+async def _providers_status_impl(refresh_llm: bool = False) -> dict[str, Any]:
+    openrouter_base_url = "https://openrouter.ai/api/v1"
     try:
         from backend.config.settings import get_settings
         settings = get_settings()
         lm_studio_enabled = settings.lm_studio_enabled
+        openrouter_base_url = settings.openrouter_base_url
     except Exception:
         lm_studio_enabled = os.getenv("LM_STUDIO_ENABLED", "true").lower() in ("1", "true", "yes", "on")
 
@@ -326,6 +372,17 @@ async def _providers_status_impl() -> dict[str, Any]:
                 raise _ProbeFailure("Kite rejected the access token (it expires daily)")
 
         probe_tasks.append(("kite", asyncio.ensure_future(_light_probe("kite", _kite_profile_ok()))))
+
+    for pid, name, url in (
+        ("openrouter", "OpenRouter", openrouter_base_url.rstrip("/") + "/key"),
+        ("aimlapi", "AI/ML API", AIMLAPI_BASE_URL + "/billing/balance"),
+        ("martllm", "MartLLM", MARTLLM_BASE_URL + "/models"),
+    ):
+        key = _env_key(pid.upper() + "_API_KEY")
+        if not is_placeholder(key):
+            probe_tasks.append((pid, asyncio.ensure_future(
+                _llm_key_probe(name, key, url, refresh=refresh_llm)
+            )))
 
     # Run all probes concurrently
     probe_results: dict[str, dict[str, Any]] = {}
