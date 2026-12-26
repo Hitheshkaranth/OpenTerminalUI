@@ -4,20 +4,24 @@ from backend.config.settings import get_settings
 from backend.services.llm.base import LLMError
 from backend.services.llm.openai_compatible import OpenAICompatibleProvider
 
-AGENT_PROVIDERS = ("openrouter", "openai", "lmstudio", "gemini", "aimlapi")
+AGENT_PROVIDERS = ("openrouter", "openai", "lmstudio", "gemini", "aimlapi", "martllm")
 
 # Fixed on purpose: the AI/ML API key is only ever sent to this host.
 AIMLAPI_BASE_URL = "https://api.aimlapi.com/v1"
+# Fixed on purpose: the MartLLM key is only ever sent to this host.
+MARTLLM_BASE_URL = "https://api.martllm.com/v1"
 
 
 def default_model_for(provider: str | None, settings) -> str:
-    """Model used when a request names none. LM Studio and AI/ML API have their own model
+    """Model used when a request names none. LM Studio, AI/ML API and MartLLM have their own model
     setting because AGENT_MODEL holds OpenRouter ids (e.g. ':free') they do not serve."""
     name = (provider or settings.agent_provider or "openrouter").lower()
     if name == "lmstudio":
         return settings.lm_studio_model
     if name == "aimlapi":
         return settings.aimlapi_model
+    if name == "martllm":
+        return settings.martllm_model
     return settings.agent_model
 
 
@@ -75,6 +79,15 @@ def get_llm_provider(
             model=model or settings.aimlapi_model,
             timeout=timeout,
             # The router's ":free" OpenRouter ids are not AI/ML API model ids.
+            honor_model_chain=False,
+        )
+    if provider == "martllm":
+        return OpenAICompatibleProvider(
+            base_url=MARTLLM_BASE_URL,
+            api_key=api_key or settings.martllm_api_key,
+            model=model or settings.martllm_model,
+            timeout=timeout,
+            # The router's ":free" OpenRouter ids are not MartLLM model ids.
             honor_model_chain=False,
         )
     raise LLMError(f"Unknown agent provider: {provider}")

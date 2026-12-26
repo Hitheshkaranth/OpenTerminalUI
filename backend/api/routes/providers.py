@@ -80,6 +80,13 @@ _PROVIDER_DEFS: list[dict[str, Any]] = [
         "unlocks": ["AI research agent (AGENT_PROVIDER=aimlapi)", "Debate mode"],
     },
     {
+        "id": "martllm",
+        "name": "MartLLM",
+        "markets": ["AI"],
+        "env_keys": ["MARTLLM_API_KEY"],
+        "unlocks": ["AI research agent (AGENT_PROVIDER=martllm)", "Debate mode"],
+    },
+    {
         "id": "lmstudio",
         "name": "LM Studio (local LLM)",
         "markets": ["AI"],
@@ -145,7 +152,7 @@ def is_placeholder(value: str | None) -> bool:
 # Prefixed aliases that get_settings() reads before the plain name.
 ENV_KEY_ALIASES: dict[str, str] = {
     name: f"OPENTERMINALUI_{name}"
-    for name in ("FMP_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "LM_STUDIO_BASE_URL")
+    for name in ("FMP_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "LM_STUDIO_BASE_URL")
 }
 
 

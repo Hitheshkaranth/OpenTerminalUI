@@ -164,10 +164,10 @@ See [Data Providers](Data-Providers) for routing and fallbacks.
 
 | Variable | Purpose |
 |---|---|
-| `AGENT_PROVIDER` | `openrouter` (default), `openai`, `lmstudio`, `gemini` or `aimlapi` |
+| `AGENT_PROVIDER` | `openrouter` (default), `openai`, `lmstudio`, `gemini`, `aimlapi` or `martllm` |
 | `AGENT_MODEL`, `AGENT_FALLBACK_MODELS` | Primary model and fallbacks tried on 429/404 |
 | `OPENROUTER_API_KEY` | OpenRouter (agent console and news emotion analysis) |
-| `OPENAI_API_KEY`, `GEMINI_API_KEY`, `AIMLAPI_API_KEY` | Other hosted providers |
+| `OPENAI_API_KEY`, `GEMINI_API_KEY`, `AIMLAPI_API_KEY`, `MARTLLM_API_KEY` | Other hosted providers |
 | `LM_STUDIO_BASE_URL`, `LM_STUDIO_MODEL`, `LM_STUDIO_ENABLED` | Local model through LM Studio |
 | `AGENT_DEBATE_ENABLED` | Enables the multi-agent debate toggle in the console |
 

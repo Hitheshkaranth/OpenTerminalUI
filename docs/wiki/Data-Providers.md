@@ -116,15 +116,15 @@ Admins (role `admin`) manage keys in **Settings → Data Providers**:
 | `PUT /api/settings/provider-keys` | Save or clear keys |
 | `POST /api/settings/provider-keys/test/{provider}` | The Settings **Test** button |
 
-Keys that can be saved here: `KITE_API_KEY`, `KITE_API_SECRET`, `KITE_ACCESS_TOKEN`, `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `FMP_API_KEY`, `FINNHUB_API_KEY`, `FRED_API_KEY`, `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY`, `LM_STUDIO_BASE_URL`.
+Keys that can be saved here: `KITE_API_KEY`, `KITE_API_SECRET`, `KITE_ACCESS_TOKEN`, `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `FMP_API_KEY`, `FINNHUB_API_KEY`, `FRED_API_KEY`, `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY`, `MARTLLM_API_KEY`, `LM_STUDIO_BASE_URL`.
 
 What happens when you save:
 
 - Values are written to the root `.env`. A key already in the file is updated in place. New keys go under a `# managed by Settings → Data Providers` marker. The write is atomic, and `os.environ` is updated too.
 - The response lists each key in one of three groups:
-  - `applied_live`: picked up without a restart. These are `KITE_ACCESS_TOKEN`, `LM_STUDIO_BASE_URL`, `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY` and `FRED_API_KEY`.
+  - `applied_live`: picked up without a restart. These are `KITE_ACCESS_TOKEN`, `LM_STUDIO_BASE_URL`, `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY`, `MARTLLM_API_KEY` and `FRED_API_KEY`.
   - `restart_required`: every other key, and any key you clear. FMP, Finnhub, Alpaca and Kite API key/secret clients read their keys when the backend starts.
-  - `shadowed`: the saved value has no effect because a prefixed alias is set. Settings read `OPENTERMINALUI_<NAME>` before `<NAME>` for `FMP_API_KEY`, `FINNHUB_API_KEY`, `FRED_API_KEY`, `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY` and `LM_STUDIO_BASE_URL`. If `OPENTERMINALUI_OPENROUTER_API_KEY` is set, saving `OPENROUTER_API_KEY` is reported as shadowed. Remove the alias to use the saved value.
+  - `shadowed`: the saved value has no effect because a prefixed alias is set. Settings read `OPENTERMINALUI_<NAME>` before `<NAME>` for `FMP_API_KEY`, `FINNHUB_API_KEY`, `FRED_API_KEY`, `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY`, `MARTLLM_API_KEY` and `LM_STUDIO_BASE_URL`. If `OPENTERMINALUI_OPENROUTER_API_KEY` is set, saving `OPENROUTER_API_KEY` is reported as shadowed. Remove the alias to use the saved value.
 - Values containing newlines or longer than 512 characters are rejected. Placeholder values such as `your-api-key-here` count as not configured.
 
 ## Known realities
@@ -155,6 +155,7 @@ AI features (the research agent, news emotion, filings analysis and summaries) u
 | `openai` | `OPENAI_API_KEY` |
 | `gemini` | `GEMINI_API_KEY` |
 | `aimlapi` | `AIMLAPI_API_KEY`, `AIMLAPI_MODEL` (default `openai/gpt-4.1-mini`) |
+| `martllm` | `MARTLLM_API_KEY`, `MARTLLM_MODEL` (default `deepseek/deepseek-v4.1-flash`) |
 | `lmstudio` (local) | `LM_STUDIO_BASE_URL`, `LM_STUDIO_MODEL`, optional `LM_STUDIO_API_KEY` |
 
 The agent researches and analyses whether a stock is worth buying and cites its sources. It does not place or confirm orders. See [AI Agent](AI-Agent).

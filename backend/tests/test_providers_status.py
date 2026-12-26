@@ -58,7 +58,7 @@ class TestProvidersStatusShape:
 
         # Ordering of ids
         ids = [p["id"] for p in result["providers"]]
-        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "aimlapi", "lmstudio"]
+        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "aimlapi", "martllm", "lmstudio"]
         assert ids == expected_ids
 
         # Each provider has all Contract-2 keys
@@ -93,6 +93,7 @@ class TestProvidersStatusConfiguredFlags:
         monkeypatch.setenv("FINNHUB_API_KEY", "fn1")
         monkeypatch.setenv("FRED_API_KEY", "r1")
         monkeypatch.setenv("OPENROUTER_API_KEY", "o1")
+        monkeypatch.setenv("MARTLLM_API_KEY", "m1")
         monkeypatch.setenv("LM_STUDIO_BASE_URL", "http://localhost:1234/v1")
 
     def test_all_configured_when_keys_set(self):
@@ -109,7 +110,7 @@ class TestProvidersStatusConfiguredFlags:
         for key in ["KITE_API_KEY", "KITE_API_SECRET", "KITE_ACCESS_TOKEN",
                      "ALPACA_API_KEY", "ALPACA_SECRET_KEY",
                      "FMP_API_KEY", "FINNHUB_API_KEY",
-                     "FRED_API_KEY", "OPENROUTER_API_KEY", "LM_STUDIO_BASE_URL"]:
+                     "FRED_API_KEY", "OPENROUTER_API_KEY", "MARTLLM_API_KEY", "LM_STUDIO_BASE_URL"]:
             monkeypatch.delenv(key, raising=False)
 
         result = asyncio.run(providers_status())
