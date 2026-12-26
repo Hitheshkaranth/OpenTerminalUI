@@ -64,7 +64,9 @@ def load_local_env() -> None:
             if parsed is None:
                 continue
             key, value = parsed
-            os.environ.setdefault(key, value)
+            # Compose passes unset variables as empty strings, so allow saved values to fill them.
+            if value and not os.environ.get(key):
+                os.environ[key] = value
 
     # SECURITY: Warn if API keys are detected in the local .env file.
     # The .env file itself should be in .gitignore and never committed.
