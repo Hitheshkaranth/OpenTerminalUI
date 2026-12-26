@@ -116,6 +116,77 @@ def test_hook_returns_immediately_and_caches_per_symbol(monkeypatch):
     assert len(calls) == 1  # one lookup despite six bars
 
 
+# Error bodies as the AssetFeed API sends them.
+BAD_KEY = {"success": False, "error": {"code": "invalid_api_key", "message": "Invalid or revoked API key."}}
+TOO_MANY_DAYS = {"success": False, "error": {
+    "code": "tier_restricted", "message": "Your Free plan includes up to 7 days of history; you asked for 30."}}
+# Seven days ending the day before yesterday, as a short-history key receives them.
+WEEK = [{"date": f"2026-12-{d}", "value": v} for d, v in zip(range(17, 24), [40, 50, 45, 55, 48, 52, 300])]
+
+
+def test_rejected_key_is_reported_once(monkeypatch):
+    plugin, ctx, calls = _plugin(lambda r: httpx.Response(401, json=BAD_KEY), monkeypatch)
+
+    async def go():
+        assert await plugin.check("NASDAQ:AAPL", "stock", "AAPL") is None
+        assert await plugin.check("NYSE:IBM", "stock", "IBM") is None
+    asyncio.run(go())
+    assert [c.url.params["days"] for c in calls] == ["30", "30"]
+    assert [line for line in ctx.lines if "401" in line] == [
+        "AssetFeed rejected the key (HTTP 401): check ASSETFEED_API_KEY"
+    ]
+
+
+def test_seven_day_key_still_flags_and_says_how_many_days(monkeypatch):
+    def handler(request):
+        if request.url.params["days"] != "7":
+            return httpx.Response(403, json=TOO_MANY_DAYS)
+        series = WEEK if request.url.params["kind"] == "mentions" else [{"date": "2026-12-23", "value": 71}]
+        return httpx.Response(200, json={"success": True, "data": {"series": series}, "meta": None})
+
+    plugin, ctx, calls = _plugin(handler, monkeypatch)
+    flag = asyncio.run(plugin.check("NASDAQ:AAPL", "stock", "AAPL"))
+
+    assert [(c.url.params["kind"], c.url.params["days"]) for c in calls] == [
+        ("mentions", "30"), ("mentions", "7"), ("index", "7")
+    ]
+    assert flag["as_of"] == "2026-12-23" and flag["lean"].startswith("leans good")
+    assert "This AssetFeed key does not allow 30 days of history (HTTP 403): using 7 days" in ctx.lines
+    assert "its 6-day average" in ctx.lines[-1]
+    # the shorter period is remembered
+    asyncio.run(plugin.check("NYSE:IBM", "stock", "IBM"))
+    assert calls[3].url.params["days"] == "7"
+
+
+def test_key_refused_even_for_seven_days_is_reported(monkeypatch):
+    plugin, ctx, calls = _plugin(lambda r: httpx.Response(403, json=TOO_MANY_DAYS), monkeypatch)
+    assert asyncio.run(plugin.check("NASDAQ:AAPL", "stock", "AAPL")) is None
+    assert [c.url.params["days"] for c in calls] == ["30", "7"]
+    assert ctx.lines[-1] == "This AssetFeed key does not allow 7 days of history (HTTP 403)"
+
+
+def test_no_seven_day_retry_while_rate_limited(monkeypatch):
+    holder = []
+
+    def handler(request):
+        holder[0]._backoff_until = float("inf")  # another lookup was rate limited meanwhile
+        return httpx.Response(403, json=TOO_MANY_DAYS)
+
+    plugin, _, calls = _plugin(handler, monkeypatch)
+    holder.append(plugin)
+
+    async def go():
+        await plugin.on_bar_close("NASDAQ:AAPL", {"v": 1})
+        await asyncio.gather(*plugin._inflight.values())
+        plugin._backoff_until = 0.0  # the pause is over: the same symbol is looked up again
+        await plugin.on_bar_close("NASDAQ:AAPL", {"v": 1})
+        assert len(plugin._inflight) == 1
+        plugin._inflight["NASDAQ:AAPL"].cancel()
+    asyncio.run(go())
+    assert [c.url.params["days"] for c in calls] == ["30"]
+    assert plugin._days == 7
+
+
 @pytest.mark.parametrize("symbol,expected", [
     ("NASDAQ:AAPL", ("stock", "AAPL")),
     ("NYSE:BRK.B", ("stock", "BRK.B")),
