@@ -170,6 +170,8 @@ Paper trading is simulated: no orders go to a broker. Saved paper risk limits (c
 
 The Portfolio Risk Metrics panel uses today's holdings to calculate historical daily returns. It weights each holding by its value at the previous close. For portfolios with multiple currencies, the panel uses local prices without currency conversion.
 
+For a named portfolio, Annualized Return includes unspent starting cash, counts purchases beyond that cash as money added, and shows the plain return until the portfolio is a year old. Holdings without a live price are left out of its value and P&L.
+
 </details>
 
 ---

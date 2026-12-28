@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 from types import SimpleNamespace
 
@@ -68,6 +68,14 @@ async def _quote_map(symbols: list[str]) -> dict[str, dict[str, Any]]:
     for sym in symbols:
         out[sym] = await fetch_stock_snapshot_coalesced(sym)
     return out
+
+
+def _parse_day(value: str) -> date | None:
+    """Calendar day of a user-entered date, with or without a time and UTC offset."""
+    try:
+        return datetime.fromisoformat(value).date()
+    except (TypeError, ValueError):
+        return None
 
 
 @router.post("/portfolios")
@@ -353,25 +361,16 @@ async def get_portfolio_analytics(
 
     total_cost = 0.0
     total_value = 0.0
+    # P&L only compares holdings that have a live price, as in GET /portfolio.
+    priced_cost = 0.0
+    day_change = 0.0
     sectors: dict[str, float] = {}
     markets: dict[str, float] = {}
     top_rows: list[dict[str, Any]] = []
     holding_views: list[SimpleNamespace] = []
     for h in holdings:
-        snap = quotes.get(h.symbol, {}) or {}
-        px = float(snap.get("current_price") or 0.0)
-        mv = float(h.shares) * px
         cost = float(h.shares) * float(h.cost_basis_per_share)
-        pnl = mv - cost
-        total_value += mv
         total_cost += cost
-        sector = str(snap.get("sector") or "Unknown")
-        sectors[sector] = sectors.get(sector, 0.0) + mv
-        ex = str(snap.get("exchange") or "Unknown")
-        mk = "NSE" if ex in {"NSE", "BSE"} else "US"
-        markets[mk] = markets.get(mk, 0.0) + mv
-        chg = float(snap.get("change_pct") or 0.0)
-        top_rows.append({"symbol": h.symbol, "pnl_pct": (pnl / cost * 100.0) if cost > 0 else 0.0, "day_change_pct": chg})
         holding_views.append(
             SimpleNamespace(
                 ticker=h.symbol,
@@ -379,46 +378,68 @@ async def get_portfolio_analytics(
                 avg_buy_price=float(h.cost_basis_per_share),
             )
         )
-
-    unrealized = total_value - total_cost
-    realized = 0.0
-    for tx in transactions:
-        if tx.type == "sell":
-            realized += float(tx.shares) * float(tx.price) - float(tx.fees or 0.0)
-        if tx.type == "dividend":
-            realized += float(tx.price) - float(tx.fees or 0.0)
-
-    top_gainers = sorted(top_rows, key=lambda x: x["pnl_pct"], reverse=True)[:5]
-    top_losers = sorted(top_rows, key=lambda x: x["pnl_pct"])[:5]
-    day_change = 0.0
-    for h in holdings:
         snap = quotes.get(h.symbol, {}) or {}
         px = float(snap.get("current_price") or 0.0)
+        if not px > 0:
+            continue
         mv = float(h.shares) * px
-        chg_pct = float(snap.get("change_pct") or 0.0)
-        day_change += mv * (chg_pct / 100.0)
-    day_change_pct = (day_change / total_value) * 100.0 if total_value > 0 else 0.0
+        pnl = mv - cost
+        total_value += mv
+        priced_cost += cost
+        sector = str(snap.get("sector") or "Unknown")
+        sectors[sector] = sectors.get(sector, 0.0) + mv
+        ex = str(snap.get("exchange") or "Unknown")
+        mk = "NSE" if ex in {"NSE", "BSE"} else "US"
+        markets[mk] = markets.get(mk, 0.0) + mv
+        chg = float(snap.get("change_pct") or 0.0)
+        if chg > -100:
+            # The quoted change is relative to the previous close, not to today's price.
+            day_change += mv - mv / (1 + chg / 100.0)
+        top_rows.append({"symbol": h.symbol, "pnl_pct": (pnl / cost * 100.0) if cost > 0 else 0.0, "day_change_pct": chg})
 
-    inception_candidates: list[datetime] = [portfolio.created_at]
-    for h in holdings:
-        try:
-            if h.purchase_date:
-                inception_candidates.append(datetime.fromisoformat(str(h.purchase_date)))
-        except Exception:
-            pass
-    for tx in transactions:
-        try:
-            inception_candidates.append(datetime.fromisoformat(str(tx.date)))
-        except Exception:
-            pass
-    inception = min(inception_candidates) if inception_candidates else datetime.now(timezone.utc)
-    years = max((datetime.now(timezone.utc) - inception).days / 365.25, 1 / 365.25)
-    initial_capital = float(portfolio.starting_cash or 0.0)
-    final_equity = float(total_value + realized)
-    if initial_capital > 0 and final_equity > 0:
-        annualized_return = ((final_equity / initial_capital) ** (1 / years) - 1.0) * 100.0
-    else:
-        annualized_return = 0.0
+    unrealized = total_value - priced_cost
+    top_gainers = sorted(top_rows, key=lambda x: x["pnl_pct"], reverse=True)[:5]
+    top_losers = sorted(top_rows, key=lambda x: x["pnl_pct"])[:5]
+    previous_value = total_value - day_change
+    day_change_pct = (day_change / previous_value) * 100.0 if previous_value > 0 else 0.0
+
+    today = datetime.now(timezone.utc).date()
+    starting_cash = float(portfolio.starting_cash or 0.0)
+    cash = lowest_cash = starting_cash
+    realized = 0.0
+    bought = 0.0
+    buy_fees = 0.0
+    dividend_income_ytd = 0.0
+    for tx in sorted(transactions, key=lambda t: (_parse_day(t.date) or today, t.created_at)):
+        amount = float(tx.shares) * float(tx.price)
+        fees = float(tx.fees or 0.0)
+        if tx.type == "buy":
+            bought += amount
+            buy_fees += fees
+            cash -= amount + fees
+        else:
+            income = (amount if tx.type == "sell" else float(tx.price)) - fees
+            realized += income
+            cash += income
+            day = _parse_day(tx.date)
+            if tx.type == "dividend" and day and day.year == today.year:
+                dividend_income_ytd += float(tx.price)
+        lowest_cash = min(lowest_cash, cash)
+    if any(tx.type == "sell" for tx in transactions):
+        # Bought but no longer held: that cost belongs to the shares sold.
+        realized -= max(0.0, bought - total_cost)
+
+    # created_at comes back from the database without a time zone, so compare calendar days.
+    days = [portfolio.created_at.date(), *(_parse_day(h.purchase_date) for h in holdings), *(_parse_day(tx.date) for tx in transactions)]
+    years = (today - min(day for day in days if day)).days / 365.25
+    # Purchases beyond the available cash count as money added.
+    invested = starting_cash - min(0.0, lowest_cash)
+    gain = unrealized + realized - buy_fees
+    growth = max(0.0, 1.0 + gain / invested) if invested > 0 else 1.0
+    if years > 1:
+        # Shorter periods keep the plain return: a first day of +1% is not +3,700% a year.
+        growth **= 1 / years
+    annualized_return = (growth - 1.0) * 100.0
 
     sharpe_ratio = 0.0
     max_drawdown = 0.0
@@ -426,7 +447,7 @@ async def get_portfolio_analytics(
         try:
             risk = await portfolio_analytics_service.risk_metrics(holding_views, risk_free_rate=0.06, benchmark=portfolio.benchmark_symbol or "NIFTY50")
             sharpe_ratio = float(risk.get("sharpe_ratio") or 0.0)
-            max_drawdown = float(risk.get("max_drawdown") or 0.0)
+            max_drawdown = float(risk.get("max_drawdown") or 0.0) * 100.0
         except Exception:
             sharpe_ratio = 0.0
             max_drawdown = 0.0
@@ -436,7 +457,7 @@ async def get_portfolio_analytics(
         "total_value": total_value,
         "total_cost": total_cost,
         "unrealized_pnl": unrealized,
-        "unrealized_pnl_pct": (unrealized / total_cost * 100.0) if total_cost > 0 else 0.0,
+        "unrealized_pnl_pct": (unrealized / priced_cost * 100.0) if priced_cost > 0 else 0.0,
         "realized_pnl": realized,
         "day_change": day_change,
         "day_change_pct": day_change_pct,
@@ -444,7 +465,7 @@ async def get_portfolio_analytics(
         "allocation_by_market": [{"name": k, "value": v} for k, v in sorted(markets.items(), key=lambda x: x[1], reverse=True)],
         "top_gainers": top_gainers,
         "top_losers": top_losers,
-        "dividend_income_ytd": sum(float(t.price) for t in transactions if t.type == "dividend"),
+        "dividend_income_ytd": dividend_income_ytd,
         "annualized_return": annualized_return,
         "sharpe_ratio": sharpe_ratio,
         "max_drawdown": max_drawdown,
