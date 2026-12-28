@@ -159,7 +159,7 @@ Paper trading is simulated: no orders go to a broker. Saved paper risk limits (c
 
 | Area | Included |
 |---|---|
-| Portfolio | Multiple portfolios, Zerodha Kite and CSV import (Zerodha, Groww, generic), allocation and attribution, trade journal, position sizer |
+| Portfolio | Multiple portfolios, Zerodha Kite and CSV import (Zerodha, Groww, generic), allocation and attribution, risk metrics, trade journal, position sizer |
 | Risk | VaR / CVaR, EWMA volatility, factor exposures, stress scenarios, correlation regimes |
 | Quant | Factor dashboard, Alpha Zoo, statistics lab, pair-trading lab, strategy export (Pine / MQL5), model governance |
 | Monitoring | Ideas board, filings watch alerts, results tracker, earnings calendar, events |
@@ -167,6 +167,8 @@ Paper trading is simulated: no orders go to a broker. Saved paper risk limits (c
 | Macro and fixed income | Economic calendar, yield curve, bond analytics, forex, ETF and mutual fund analytics |
 | Workflow | Guided workflows (`FLOW`), first-run setup (`SETUP`), watchlist import from TXT/CSV/TradingView, Data Quality console |
 | Extensibility | Plugins, Python scripting, custom indicators, saved views, MCP server |
+
+The Portfolio Risk Metrics panel uses today's holdings to calculate historical daily returns. It weights each holding by its value at the previous close. For portfolios with multiple currencies, the panel uses local prices without currency conversion.
 
 </details>
 
