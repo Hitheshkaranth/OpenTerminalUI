@@ -264,22 +264,29 @@ class PortfolioAnalyticsService:
         return {"total_value": total, "sectors": sectors, "industries": industries}
 
     async def _portfolio_returns(self, holdings: Iterable[Holding], range_str: str = "1y") -> pd.Series:
-        series: dict[str, pd.Series] = {}
-        qty_map: dict[str, float] = {}
+        """Daily returns of today's holdings, held unchanged over the whole range.
+
+        A holding counts by its value (shares x close) at the previous close, so weights move
+        with prices. Lots of one ticker are added up. A ticker joins on its second close:
+        until then it has no return, and its first close must not look like a gain.
+        """
+        quantities: dict[str, float] = {}
         for h in holdings:
-            close = await self._close_series(h.ticker, range_str=range_str)
-            if close.empty:
-                continue
-            series[h.ticker] = close
-            qty_map[h.ticker] = float(h.quantity)
+            quantities[h.ticker] = quantities.get(h.ticker, 0.0) + max(0.0, float(h.quantity))
+        series: dict[str, pd.Series] = {}
+        for ticker in quantities:
+            close = await self._close_series(ticker, range_str=range_str)
+            # A zero or negative close means "no price", as in GET /portfolio.
+            close = close[close > 0]
+            if not close.empty:
+                series[ticker] = close
         if not series:
             return pd.Series(dtype="float64")
-        df = pd.concat(series, axis=1).sort_index().ffill().dropna(how="all")
-        weights = pd.Series({k: max(0.0, qty_map[k]) for k in df.columns}, dtype="float64")
-        weights = weights / max(1e-12, float(weights.sum()))
-        returns = df.pct_change().dropna(how="all").fillna(0.0)
-        port = (returns * weights.reindex(returns.columns).fillna(0.0)).sum(axis=1)
-        return port
+        values = pd.concat(series, axis=1).sort_index().ffill() * pd.Series(quantities)[list(series)]
+        previous = values.shift(1)
+        start = previous.sum(axis=1)
+        end = values.where(previous.notna()).sum(axis=1)
+        return (end / start - 1.0)[start > 0]
 
     async def risk_metrics(self, holdings: Iterable[Holding], risk_free_rate: float = 0.06, benchmark: str = "NIFTY50") -> dict[str, Any]:
         port = await self._portfolio_returns(holdings, range_str="2y")
