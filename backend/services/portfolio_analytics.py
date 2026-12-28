@@ -191,13 +191,28 @@ def compute_factor_attribution(
     }
 
 
+_KIND = r"interim|final|special"
+# The kind of a dividend stands beside the word: "Final & Special Dividend", "Dividend (Interim)".
+# In "Special Dividend, subject to final approval" only the first is one.
+_DIVIDEND_KIND = re.compile(
+    rf"\b({_KIND})(?=(?:\W+(?:{_KIND}|and|cash|equity|one|time|year|end|fy\w*|\d+)\b){{0,4}}\W+dividend)"
+    rf"|\bdividend\W+({_KIND})\b(?!\s+[a-z])",
+    re.IGNORECASE,
+)
+
+
+def _dividend_kinds(evt: CorporateEvent) -> set[str]:
+    texts = (evt.title, evt.value, evt.description)
+    return {(before or after).lower() for text in texts for before, after in _DIVIDEND_KIND.findall(str(text or ""))}
+
+
 def _separate_dividends(events: list[CorporateEvent]) -> list[CorporateEvent]:
     """One source's dividends for an ex-date, each once.
 
     A second report of one amount is a repeat, unless the two name different kinds, such as
     a final and a special dividend.
     """
-    kinds = [set(re.findall(r"interim|final|special", f"{e.title} {e.value} {e.description}".lower())) for e in events]
+    kinds = [_dividend_kinds(e) for e in events]
     kept: list[tuple[float | None, set[str], CorporateEvent]] = []
     for evt, kind in sorted(zip(events, kinds), key=lambda pair: not pair[1]):
         amount = dividend_per_share(evt)

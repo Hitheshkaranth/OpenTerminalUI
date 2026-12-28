@@ -120,6 +120,27 @@ def test_kinds_named_only_in_the_description_both_count(tracker):
     assert _incomes(tracker([("TCS", 100)], events)) == [500.0, 500.0]
 
 
+@pytest.mark.parametrize("special", [
+    "Special Dividend, subject to final approval",
+    "Dividend: final approval pending. Special Dividend",
+    "Special Dividend in the interim period",
+    "SPECIAL CASH DIVIDEND",
+    "Special one-time dividend",
+    "Dividend - Special",
+    "Dividend (Special)",
+])
+def test_a_kind_counts_only_beside_the_word_dividend(tracker, special):
+    events = [_event("INR 5", "Final Dividend", source="nse"), _event("INR 5", "Dividend", source="nse", description=special)]
+    assert _incomes(tracker([("TCS", 100)], events)) == [500.0, 500.0]
+
+
+@pytest.mark.parametrize("both", ["Final & Special Dividend", "Final and Special Dividend", "Final Dividend 2026 and Special Dividend"])
+def test_one_dividend_of_two_kinds_is_a_repeat_of_either(tracker, both):
+    for kind in ("Final Dividend", "Special Dividend"):
+        events = [_event("INR 5", both, source="nse"), _event("INR 5", kind, source="nse")]
+        assert _incomes(tracker([("TCS", 100)], events)) == [500.0]
+
+
 def test_unknown_amount_is_not_zero(tracker):
     result = tracker([("TCS", 100)], [_event(title="Dividend Ex-Date", source="yahoo")])
     assert [(r["dividend_per_share"], r["projected_income"]) for r in result["upcoming"]] == [(None, None)]
