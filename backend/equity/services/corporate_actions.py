@@ -51,9 +51,9 @@ class CorporateEvent(BaseModel):
 _NUMBER = r"(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?"
 _CURRENCY = r"(?:\b(?:rs|re|inr)(?![a-z])\.?|[₹$])"
 _FACE_VALUE_AFTER = re.compile(rf"\bface\s+value(?:(?!dividend)\D)*{_NUMBER}", re.IGNORECASE)
-_FACE_VALUE_BEFORE = re.compile(rf"{_CURRENCY}?\s*{_NUMBER}\s*(?:/-)?\s*face\s+value", re.IGNORECASE)
+_FACE_VALUE_BEFORE = re.compile(rf"(?:{_CURRENCY}\s*)?{_NUMBER}\s*(?:/-\s*)?face\s+value", re.IGNORECASE)
 _PER_SHARE = re.compile(
-    rf"{_CURRENCY}\s*({_NUMBER})|({_NUMBER})\s*(?:/-)?\s*per\s+(?:equity\s+)?share",
+    rf"{_CURRENCY}\s*({_NUMBER})|({_NUMBER})\s*(?:/-\s*)?per\s+(?:equity\s+)?share",
     re.IGNORECASE,
 )
 

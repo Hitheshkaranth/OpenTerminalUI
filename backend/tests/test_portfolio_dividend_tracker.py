@@ -4,6 +4,7 @@ Holdings are imported through the API; only the event and snapshot providers are
 """
 from __future__ import annotations
 
+import time
 from datetime import date, timedelta
 
 import pytest
@@ -93,6 +94,23 @@ def test_a_source_that_repeats_a_dividend_is_not_the_fuller_one(tracker):
     assert _incomes(tracker([("TCS", 100)], events)) == [2000.0]
 
 
+def test_a_repeat_from_the_fuller_source_counts_once(tracker):
+    events = [
+        _event("20 per share"),
+        _event("INR 20", source="nse"),
+        _event("INR 20", "Final Dividend", source="nse"),
+        _event("INR 5", "Special Dividend", source="nse"),
+    ]
+    result = tracker([("TCS", 100)], events)
+    assert sorted(_incomes(result)) == [500.0, 2000.0]
+    assert result["annual_income_projection"] == pytest.approx(2500)
+
+
+def test_two_kinds_of_dividend_at_one_amount_both_count(tracker):
+    events = [_event("INR 5", source="nse"), _event("INR 5", "Final Dividend", source="nse"), _event("INR 5", "Special Dividend", source="nse")]
+    assert _incomes(tracker([("TCS", 100)], events)) == [500.0, 500.0]
+
+
 def test_unknown_amount_is_not_zero(tracker):
     result = tracker([("TCS", 100)], [_event(title="Dividend Ex-Date", source="yahoo")])
     assert [(r["dividend_per_share"], r["projected_income"]) for r in result["upcoming"]] == [(None, None)]
@@ -142,3 +160,10 @@ def test_portfolio_income_fills_the_month_of_the_dividend(client, tracker, monke
 )
 def test_amount_in_the_filing_text(event, amount):
     assert dividend_per_share(event) == amount
+
+
+@pytest.mark.parametrize("text", ["Dividend announcement {} details pending", "Dividend 5{} details pending"])
+def test_a_long_run_of_spaces_is_read_quickly(text):
+    start = time.process_time()
+    assert dividend_per_share(_event(description=text.format(" " * 80_000))) is None
+    assert time.process_time() - start < 1
