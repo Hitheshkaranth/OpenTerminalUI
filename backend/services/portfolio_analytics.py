@@ -212,11 +212,12 @@ def _separate_dividends(events: list[CorporateEvent]) -> list[CorporateEvent]:
     """One source's dividends for an ex-date, each once.
 
     A second report of one amount is a repeat, unless the two name different kinds, such as
-    a final and a special dividend.
+    a final and a special dividend. Reports of one kind are read first, then those of several
+    kinds, then those of none, so the order in which a provider lists them does not matter.
     """
     kinds = [_dividend_kinds(e) for e in events]
     kept: list[tuple[float | None, set[str], CorporateEvent]] = []
-    for evt, kind in sorted(zip(events, kinds), key=lambda pair: not pair[1]):
+    for evt, kind in sorted(zip(events, kinds), key=lambda pair: (not pair[1], len(pair[1]))):
         amount = dividend_per_share(evt)
         if not any(amount == a and (not kind or kind & k) for a, k, _ in kept):
             kept.append((amount, kind, evt))

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import time
 from datetime import date, timedelta
+from itertools import permutations
 
 import pytest
 
@@ -143,6 +144,15 @@ def test_one_dividend_of_two_kinds_is_a_repeat_of_either(tracker, both):
     for kind in ("Final Dividend", "Special Dividend"):
         events = [_event("INR 5", both, source="nse"), _event("INR 5", kind, source="nse")]
         assert _incomes(tracker([("TCS", 100)], events)) == [500.0]
+
+
+@pytest.mark.parametrize("titles", permutations(["Final Dividend", "Special Dividend", "Final & Special Dividend", "Dividend"]))
+def test_the_order_of_the_reports_does_not_matter(tracker, titles):
+    # Another source that lists one dividend must not win over the two of this one either.
+    events = [_event("INR 5", source="fmp")] + [_event("INR 5", title, source="nse") for title in titles]
+    result = tracker([("TCS", 100)], events)
+    assert _incomes(result) == [500.0, 500.0]
+    assert result["annual_income_projection"] == pytest.approx(1000)
 
 
 @pytest.mark.parametrize("notice", ["Dividend: final approval pending", "Dividend: final rs approval", "Dividend: final notice of Rs 5"])
