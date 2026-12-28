@@ -417,38 +417,47 @@ class PortfolioAnalyticsService:
         return {"upcoming": rows, "annual_income_projection": annual_income}
 
     async def benchmark_overlay(self, holdings: Iterable[Holding], benchmark: str = "NIFTY50") -> dict[str, Any]:
-        symbols = [h.ticker for h in holdings]
-        buy_dates = {h.ticker: h.buy_date for h in holdings}
-        quantities = {h.ticker: float(h.quantity) for h in holdings}
-        frames: dict[str, pd.Series] = {}
-        for symbol in symbols:
+        """Growth of today's holdings since the first purchase, beside a benchmark; both start at 1.
+
+        A day's return is the change in value of what was held at the previous close, so a
+        purchase adds money but no gain. A holding joins at the close of its buying day, or
+        at its first close if prices start later.
+        """
+        holdings = list(holdings)
+        closes: dict[str, pd.Series] = {}
+        for symbol in dict.fromkeys(h.ticker for h in holdings):
             s = await self._close_series(symbol, range_str="5y")
+            # A zero or negative close means "no price", as in GET /portfolio.
+            s = s[s > 0]
             if not s.empty:
-                frames[symbol] = s
-        if not frames:
+                closes[symbol] = s
+        held = [h for h in holdings if h.ticker in closes and float(h.quantity) > 0]
+        if not held:
             return {"equity_curve": [], "alpha": 0.0, "tracking_error": 0.0, "benchmark": benchmark}
 
-        price_df = pd.concat(frames, axis=1).sort_index().ffill().dropna(how="all")
-        portfolio_values = pd.Series(0.0, index=price_df.index)
-        for symbol in price_df.columns:
-            qty = quantities.get(symbol, 0.0)
-            buy_dt = pd.Timestamp(f"{buy_dates.get(symbol, '1900-01-01')}T00:00:00Z")
-            mask = price_df.index >= buy_dt
-            portfolio_values.loc[mask] = portfolio_values.loc[mask] + price_df.loc[mask, symbol] * qty
-
-        portfolio_values = portfolio_values.replace(0, pd.NA).ffill().dropna()
-        if portfolio_values.empty:
+        price_df = pd.concat(closes, axis=1).sort_index().ffill()
+        values = pd.concat(
+            [
+                price_df[h.ticker].where(price_df.index >= pd.Timestamp(f"{h.buy_date}T00:00:00Z")) * float(h.quantity)
+                for h in held
+            ],
+            axis=1,
+        ).dropna(how="all")
+        if values.empty:
             return {"equity_curve": [], "alpha": 0.0, "tracking_error": 0.0, "benchmark": benchmark}
+        previous = values.shift(1)
+        growth = values.where(previous.notna()).sum(axis=1) / previous.sum(axis=1)
+        growth.iloc[0] = 1.0  # nothing was held before the first purchase
+        port_norm = growth.cumprod()
 
         bench_symbol = BENCHMARK_MAP.get(benchmark.upper(), benchmark)
         bench_close = await self._close_series(bench_symbol, range_str="5y")
-        bench_close = bench_close.reindex(portfolio_values.index).ffill().dropna()
+        bench_close = bench_close.reindex(port_norm.index).ffill().dropna()
         if bench_close.empty:
-            bench_norm = pd.Series(1.0, index=portfolio_values.index)
+            bench_norm = pd.Series(1.0, index=port_norm.index)
         else:
             bench_norm = bench_close / float(bench_close.iloc[0])
 
-        port_norm = portfolio_values / float(portfolio_values.iloc[0])
         port_ret = port_norm.pct_change().dropna()
         bench_ret = bench_norm.pct_change().dropna()
         aligned = pd.concat([port_ret, bench_ret], axis=1).dropna()
