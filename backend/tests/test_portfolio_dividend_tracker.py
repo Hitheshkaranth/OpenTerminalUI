@@ -83,6 +83,16 @@ def test_two_dividends_on_one_day_from_one_source_both_count(tracker):
     assert _incomes(tracker([("TCS", 100)], events)) == [2000.0, 500.0]
 
 
+def test_a_source_that_misses_a_dividend_does_not_hide_it(tracker):
+    events = [_event("INR 20", "Final Dividend", source="nse"), _event("20 per share"), _event("5 per share")]
+    assert _incomes(tracker([("TCS", 100)], events)) == [2000.0, 500.0]
+
+
+def test_a_source_that_repeats_a_dividend_is_not_the_fuller_one(tracker):
+    events = [_event("20 per share"), _event("INR 20", source="nse"), _event("INR 20", "Final Dividend", source="nse")]
+    assert _incomes(tracker([("TCS", 100)], events)) == [2000.0]
+
+
 def test_unknown_amount_is_not_zero(tracker):
     result = tracker([("TCS", 100)], [_event(title="Dividend Ex-Date", source="yahoo")])
     assert [(r["dividend_per_share"], r["projected_income"]) for r in result["upcoming"]] == [(None, None)]
@@ -118,6 +128,13 @@ def test_portfolio_income_fills_the_month_of_the_dividend(client, tracker, monke
         (_event(title="Interim Dividend - Rs 7 Per Share"), 7),
         (_event(description="Dividend of 3.25 per share"), 3.25),
         (_event("Face Value Rs 10, dividend Rs 5"), 5),
+        (_event("Rs 10 face value, dividend Rs 5"), 5),
+        (_event("Dividend Rs 5 face value Rs 10"), 5),
+        (_event("Face value of each share Rs 10, dividend Rs 5"), 5),
+        (_event("Rs5.50"), 5.5),
+        (_event("INR20"), 20),
+        (_event("1e-05 per share"), 0.00001),
+        (_event("1e-05"), 0.00001),
         (_event(title="Final Dividend 2026"), None),
         (_event("250%"), None),
         (_event(), None),

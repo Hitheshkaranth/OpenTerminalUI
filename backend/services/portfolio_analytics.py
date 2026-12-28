@@ -395,7 +395,7 @@ class PortfolioAnalyticsService:
                 qty[symbol] = qty.get(symbol, 0.0) + float(h.quantity)
         events = await corporate_actions_service.get_portfolio_events(sorted(qty), days_ahead=max(1, days))
 
-        # Providers report the same dividend: keep one source per ex-date, one with an amount if any.
+        # Providers report the same dividends: keep one source per ex-date, the one with the most amounts.
         by_source: dict[tuple[str, date], dict[str, list[CorporateEvent]]] = {}
         for evt in events:
             if evt.event_type == EventType.DIVIDEND:
@@ -405,7 +405,7 @@ class PortfolioAnalyticsService:
         rows: list[dict[str, Any]] = []
         announced: dict[str, float] = {}
         for (symbol, _), sources in by_source.items():
-            for evt in max(sources.values(), key=lambda found: any(dividend_per_share(e) is not None for e in found)):
+            for evt in max(sources.values(), key=lambda found: len({dividend_per_share(e) for e in found} - {None})):
                 amt = dividend_per_share(evt)
                 q = qty.get(symbol, 0.0)
                 projected = None if amt is None else amt * q
