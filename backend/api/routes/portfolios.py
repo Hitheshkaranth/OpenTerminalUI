@@ -412,15 +412,15 @@ async def get_portfolio_analytics(
     previous_value = total_value - day_change
     day_change_pct = (day_change / previous_value) * 100.0 if previous_value > 0 else 0.0
 
-    now = datetime.now(timezone.utc)
-    today = now.date()
+    today = datetime.now(timezone.utc).date()
     starting_cash = float(portfolio.starting_cash or 0.0)
     cash = lowest_cash = starting_cash
     realized = 0.0
     bought = 0.0
     buy_fees = 0.0
     dividend_income_ytd = 0.0
-    for tx in sorted(transactions, key=lambda t: (_parse_time(t.date) or now, t.created_at)):
+    # A date that can't be read counts as the time of entry, which the database returns as UTC without an offset.
+    for tx in sorted(transactions, key=lambda t: (_parse_time(t.date) or t.created_at.replace(tzinfo=timezone.utc), t.created_at)):
         amount = float(tx.shares) * float(tx.price)
         fees = float(tx.fees or 0.0)
         if tx.type == "buy":

@@ -19,7 +19,7 @@ from sqlalchemy.pool import StaticPool
 from backend.api.deps import get_db
 from backend.api.routes import portfolios as routes
 from backend.auth.deps import get_current_user
-from backend.models import PortfolioORM, User
+from backend.models import PortfolioORM, PortfolioTransactionORM, User
 from backend.shared.db import Base
 
 TODAY = "2026-06-15"
@@ -273,6 +273,19 @@ def test_cash_flows_follow_the_time_of_the_trades(api, first, sale, second, ente
 
     assert got["realized_pnl"] == pytest.approx(100)
     assert got["annualized_return"] == pytest.approx(10)
+
+
+def test_trade_with_an_unreadable_date_is_ordered_by_its_entry(api):
+    """Bought at 09:00, sold at 10:00, looked at from 12:00 on: the return doesn't depend on when it is looked at."""
+    api.quotes["A"] = {"current_price": 110.0}
+    pid = api.create(starting_cash=0)
+    api.trade(pid, "buy", "A", 10, 100, date="invalid")
+    with api.factory() as db:
+        db.query(PortfolioTransactionORM).one().created_at = datetime(2026, 6, 15, 9, tzinfo=timezone.utc)
+        db.commit()
+    api.trade(pid, "sell", "A", 10, 110, date="2026-06-15T10:00")
+
+    assert api.analytics(pid)["annualized_return"] == pytest.approx(10)
 
 
 def test_drawdown_is_a_percentage_like_the_other_figures(api):
