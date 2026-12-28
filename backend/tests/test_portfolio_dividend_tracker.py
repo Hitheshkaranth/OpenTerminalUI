@@ -1,0 +1,127 @@
+"""The portfolio's dividend tracker lists announced dividends once and never counts income twice.
+
+Holdings are imported through the API; only the event and snapshot providers are faked.
+"""
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import pytest
+
+from backend.api.routes import dividends as dividend_routes
+from backend.equity.services.corporate_actions import CorporateEvent, EventType, dividend_per_share
+from backend.services import portfolio_analytics
+from backend.tests.test_portfolio_risk_weights import client, closes  # noqa: F401
+
+EX = date.today() + timedelta(days=20)
+YIELD_2 = {"current_price": 1000.0, "div_yield_pct": 2.0}
+
+
+def _event(value=None, title="Dividend", *, symbol="TCS", source="fmp", ex=EX, kind=EventType.DIVIDEND, description=""):
+    return CorporateEvent(
+        symbol=symbol, event_type=kind, title=title, description=description,
+        event_date=ex, ex_date=ex, value=value, source=source,
+    )
+
+
+@pytest.fixture()
+def tracker(client, monkeypatch):  # noqa: F811
+    """Tracker for (ticker, quantity) lots, with these events and snapshots per ticker."""
+
+    def _get(lots, events=(), snapshots=None):
+        async def _events(symbols, days_ahead=30):
+            return [e for e in events if e.symbol in symbols]
+
+        async def _snapshot(ticker):
+            return (snapshots or {}).get(ticker, {})
+
+        monkeypatch.setattr(portfolio_analytics.corporate_actions_service, "get_portfolio_events", _events)
+        monkeypatch.setattr(portfolio_analytics, "fetch_stock_snapshot_coalesced", _snapshot)
+        rows = [{"ticker": t, "quantity": q, "avg_buy_price": 1, "buy_date": "2025-01-02"} for t, q in lots]
+        assert client.post("/api/portfolio/import", json={"mode": "replace", "rows": rows}).status_code == 200
+        res = client.get("/api/portfolio/analytics/dividends")
+        assert res.status_code == 200
+        return res.json()
+
+    return _get
+
+
+def _incomes(result):
+    return [row["projected_income"] for row in result["upcoming"]]
+
+
+@pytest.mark.parametrize("value", ["20.0 per share", "INR 20", "Rs 20.00 per share", "20"])
+def test_announced_dividend_is_listed_and_the_year_counts_it_once(tracker, value):
+    result = tracker([("TCS", 100)], [_event(value)], {"TCS": YIELD_2})
+    assert [(r["symbol"], r["ex_date"], r["dividend_per_share"]) for r in result["upcoming"]] == [("TCS", EX.isoformat(), 20.0)]
+    assert _incomes(result) == [2000.0]
+    # 100 shares x 1,000 x 2%, which the announced 2,000 is part of.
+    assert result["annual_income_projection"] == pytest.approx(2000)
+
+
+@pytest.mark.parametrize("snapshot", [{}, {"current_price": 1000.0, "div_yield_pct": None}, {"div_yield_pct": 2.0}])
+def test_without_a_yield_the_year_is_what_was_announced(tracker, snapshot):
+    events = [_event("20 per share"), _event("5 per share", ex=EX + timedelta(days=90))]
+    result = tracker([("TCS", 100)], events, {"TCS": snapshot})
+    assert _incomes(result) == [2000.0, 500.0]
+    assert result["annual_income_projection"] == pytest.approx(2500)
+
+
+def test_one_dividend_from_several_sources_is_one_row(tracker):
+    events = [
+        _event(title="Dividend Ex-Date", source="yahoo"),
+        _event("INR 20", "Final Dividend", source="nse"),
+        _event("20.0 per share"),
+    ]
+    result = tracker([("TCS", 100)], events)
+    assert _incomes(result) == [2000.0]
+    assert result["annual_income_projection"] == pytest.approx(2000)
+
+
+def test_two_dividends_on_one_day_from_one_source_both_count(tracker):
+    events = [_event("INR 20", "Final Dividend", source="nse"), _event("INR 5", "Special Dividend", source="nse")]
+    assert _incomes(tracker([("TCS", 100)], events)) == [2000.0, 500.0]
+
+
+def test_unknown_amount_is_not_zero(tracker):
+    result = tracker([("TCS", 100)], [_event(title="Dividend Ex-Date", source="yahoo")])
+    assert [(r["dividend_per_share"], r["projected_income"]) for r in result["upcoming"]] == [(None, None)]
+    assert result["annual_income_projection"] == 0
+
+
+def test_lots_of_one_share_add_up(tracker):
+    result = tracker([("TCS", 100), ("TCS", 50)], [_event("INR 20")])
+    assert [r["position_qty"] for r in result["upcoming"]] == [150]
+    assert _incomes(result) == [3000.0]
+    assert tracker([("TCS", 100), ("TCS", 50)], (), {"TCS": YIELD_2})["annual_income_projection"] == pytest.approx(3000)
+
+
+def test_other_events_are_left_out(tracker):
+    assert tracker([("TCS", 100)], [_event("1:1", "Bonus", kind=EventType.BONUS)])["upcoming"] == []
+
+
+def test_portfolio_income_fills_the_month_of_the_dividend(client, tracker, monkeypatch):  # noqa: F811
+    tracker([("TCS", 100)], [_event("20.0 per share")], {"TCS": YIELD_2})
+    client.app.include_router(dividend_routes.router, prefix="/api")
+    body = client.get("/api/dividends/portfolio-income").json()
+    assert {m["month"]: m["amount"] for m in body["monthly_breakdown"] if m["amount"]} == {EX.strftime("%b"): 2000.0}
+    assert body["annual_income"] == 2000.0
+
+
+@pytest.mark.parametrize(
+    ("event", "amount"),
+    [
+        (_event("Rs 1,250.50 per share"), 1250.5),
+        (_event("Rs.5.50 Per Equity Share"), 5.5),
+        (_event("₹12"), 12),
+        (_event("1,250"), 1250),
+        (_event(title="Interim Dividend - Rs 7 Per Share"), 7),
+        (_event(description="Dividend of 3.25 per share"), 3.25),
+        (_event("Face Value Rs 10, dividend Rs 5"), 5),
+        (_event(title="Final Dividend 2026"), None),
+        (_event("250%"), None),
+        (_event(), None),
+    ],
+)
+def test_amount_in_the_filing_text(event, amount):
+    assert dividend_per_share(event) == amount

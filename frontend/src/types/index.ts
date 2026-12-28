@@ -361,9 +361,9 @@ export type PortfolioDividendTracker = {
     event_date: string;
     ex_date?: string | null;
     payment_date?: string | null;
-    dividend_per_share: number;
+    dividend_per_share: number | null;
     position_qty: number;
-    projected_income: number;
+    projected_income: number | null;
     title: string;
   }>;
   annual_income_projection: number;
