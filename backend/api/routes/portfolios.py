@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Any
 from types import SimpleNamespace
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -200,7 +201,7 @@ def add_portfolio_holding(
 ) -> dict[str, Any]:
     _portfolio_for_user(db, portfolio_id, current_user.id)
     symbol = payload.symbol.strip().upper()
-    lot_id = payload.lot_id.strip() or datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    lot_id = payload.lot_id.strip() or uuid4().hex
     row = PortfolioHoldingORM(
         portfolio_id=portfolio_id,
         symbol=symbol,
@@ -284,7 +285,7 @@ def add_portfolio_transaction(
     db.add(tx)
 
     if payload.type in {"buy", "sell"} and payload.shares > 0:
-        lot_id = payload.lot_id.strip() or ("manual" if payload.type == "sell" else datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"))
+        lot_id = payload.lot_id.strip() or ("manual" if payload.type == "sell" else uuid4().hex)
         row = (
             db.query(PortfolioHoldingORM)
             .filter(
