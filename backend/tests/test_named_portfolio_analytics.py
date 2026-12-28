@@ -244,6 +244,37 @@ def test_dividends_of_earlier_years_are_not_year_to_date(api):
     assert got["realized_pnl"] == pytest.approx(60)
 
 
+def test_dividends_dated_after_today_are_not_year_to_date(api):
+    pid = api.create()
+    api.hold(pid, "A", 10, 100)
+    api.trade(pid, "dividend", "A", 0, 25, date=TODAY)
+    api.trade(pid, "dividend", "A", 0, 40, date="2026-06-16")
+
+    assert api.analytics(pid)["dividend_income_ytd"] == pytest.approx(25)
+
+
+@pytest.mark.parametrize("first,sale,second", [
+    ("2026-06-15T09:00", "2026-06-15T10:00", "2026-06-15T11:00"),
+    ("20260615T0900Z", "20260615T1500+05", "20260615T1100Z"),    # 15:00 at +05 is 10:00 UTC; the column holds 16 characters
+    ("2026-06-15T09:00", "20260615T1000Z", "2026-06-15T11:00"),  # with and without an offset
+])
+@pytest.mark.parametrize("entered", ["in order", "sale last"])
+def test_cash_flows_follow_the_time_of_the_trades(api, first, sale, second, entered):
+    """Buy 10 at 100, sell them at 110, buy 10 at 100: 1,000 was put in, 100 was made."""
+    api.quotes["A"] = {"current_price": 100.0}
+    pid = api.create(starting_cash=0)
+    trades = [("buy", 100, first), ("sell", 110, sale), ("buy", 100, second)]
+    if entered == "sale last":
+        trades = [trades[0], trades[2], trades[1]]
+    for kind, price, time in trades:
+        api.trade(pid, kind, "A", 10, price, date=time)
+
+    got = api.analytics(pid)
+
+    assert got["realized_pnl"] == pytest.approx(100)
+    assert got["annualized_return"] == pytest.approx(10)
+
+
 def test_drawdown_is_a_percentage_like_the_other_figures(api):
     # From 110 down to 99 is -10%. The daily returns are +10%, -10% and +10%: mean 1/30,
     # deviation 0.2 / sqrt(3), so Sharpe = (1/30 - 0.06/252) / 0.1154701 * sqrt(252).

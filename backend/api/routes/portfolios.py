@@ -78,6 +78,15 @@ def _parse_day(value: str) -> date | None:
         return None
 
 
+def _parse_time(value: str) -> datetime | None:
+    """Moment of a user-entered date. Without a UTC offset it is read as UTC, without a time as midnight."""
+    try:
+        moment = datetime.fromisoformat(value)
+        return moment.replace(tzinfo=timezone.utc) if moment.tzinfo is None else moment
+    except (TypeError, ValueError):
+        return None
+
+
 @router.post("/portfolios")
 def create_portfolio(
     payload: PortfolioCreateRequest,
@@ -403,14 +412,15 @@ async def get_portfolio_analytics(
     previous_value = total_value - day_change
     day_change_pct = (day_change / previous_value) * 100.0 if previous_value > 0 else 0.0
 
-    today = datetime.now(timezone.utc).date()
+    now = datetime.now(timezone.utc)
+    today = now.date()
     starting_cash = float(portfolio.starting_cash or 0.0)
     cash = lowest_cash = starting_cash
     realized = 0.0
     bought = 0.0
     buy_fees = 0.0
     dividend_income_ytd = 0.0
-    for tx in sorted(transactions, key=lambda t: (_parse_day(t.date) or today, t.created_at)):
+    for tx in sorted(transactions, key=lambda t: (_parse_time(t.date) or now, t.created_at)):
         amount = float(tx.shares) * float(tx.price)
         fees = float(tx.fees or 0.0)
         if tx.type == "buy":
@@ -422,7 +432,7 @@ async def get_portfolio_analytics(
             realized += income
             cash += income
             day = _parse_day(tx.date)
-            if tx.type == "dividend" and day and day.year == today.year:
+            if tx.type == "dividend" and day and day.year == today.year and day <= today:
                 dividend_income_ytd += float(tx.price)
         lowest_cash = min(lowest_cash, cash)
     if any(tx.type == "sell" for tx in transactions):
