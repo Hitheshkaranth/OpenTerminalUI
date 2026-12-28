@@ -14,7 +14,7 @@ from fastapi import APIRouter
 
 from backend.api.deps import get_unified_fetcher
 from backend.adapters.registry import get_adapter_registry
-from backend.services.llm.factory import AIMLAPI_BASE_URL, MARTLLM_BASE_URL
+from backend.services.llm.factory import AIMLAPI_BASE_URL, ATLASCLOUD_BASE_URL, MARTLLM_BASE_URL
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -91,6 +91,13 @@ _PROVIDER_DEFS: list[dict[str, Any]] = [
         "unlocks": ["AI research agent (AGENT_PROVIDER=martllm)", "Debate mode"],
     },
     {
+        "id": "atlascloud",
+        "name": "Atlas Cloud",
+        "markets": ["AI"],
+        "env_keys": ["ATLASCLOUD_API_KEY"],
+        "unlocks": ["AI research agent (AGENT_PROVIDER=atlascloud)", "Debate mode"],
+    },
+    {
         "id": "lmstudio",
         "name": "LM Studio (local LLM)",
         "markets": ["AI"],
@@ -156,7 +163,7 @@ def is_placeholder(value: str | None) -> bool:
 # Prefixed aliases that get_settings() reads before the plain name.
 ENV_KEY_ALIASES: dict[str, str] = {
     name: f"OPENTERMINALUI_{name}"
-    for name in ("FMP_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "LM_STUDIO_BASE_URL")
+    for name in ("FMP_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "ATLASCLOUD_API_KEY", "LM_STUDIO_BASE_URL")
 }
 
 
@@ -188,7 +195,7 @@ def _build_provider_list(probe_results: dict[str, dict[str, Any]], health: dict[
         last_success_at = hs_entry.get("last_success_at")
         last_error = hs_entry.get("last_error")
         probe_error = (probe_results.get(pid) or {}).get("error")
-        if pid in {"openrouter", "aimlapi", "martllm"} and pid in probe_results:
+        if pid in {"openrouter", "aimlapi", "martllm", "atlascloud"} and pid in probe_results:
             last_error = probe_error
         elif probe_error:
             last_error = probe_error
@@ -201,7 +208,7 @@ def _build_provider_list(probe_results: dict[str, dict[str, Any]], health: dict[
             status = "unconfigured"
             # An unconfigured provider cannot have served data; don't echo a stale/bogus timestamp.
             last_success_at = None
-        elif pid in {"openrouter", "aimlapi", "martllm"} and probe:
+        elif pid in {"openrouter", "aimlapi", "martllm", "atlascloud"} and probe:
             status = probe["status"]
         elif probe and probe.get("status") == "ok":
             status = "ok"
@@ -377,6 +384,7 @@ async def _providers_status_impl(refresh_llm: bool = False) -> dict[str, Any]:
         ("openrouter", "OpenRouter", openrouter_base_url.rstrip("/") + "/key"),
         ("aimlapi", "AI/ML API", AIMLAPI_BASE_URL + "/billing/balance"),
         ("martllm", "MartLLM", MARTLLM_BASE_URL + "/models"),
+        ("atlascloud", "Atlas Cloud", ATLASCLOUD_BASE_URL + "/models"),
     ):
         key = _env_key(pid.upper() + "_API_KEY")
         if not is_placeholder(key):
