@@ -78,6 +78,21 @@ def test_missing_bar_keeps_the_last_close(client, closes, missing):  # noqa: F81
     assert _line(overlay) == pytest.approx([t / 60_000 for t in totals])
 
 
+def test_single_return_has_zero_tracking_error(client, closes):  # noqa: F811
+    closes["CALM"] = [100, 101]
+    overlay = _overlay(client, ("CALM", 1, FIRST))
+    assert _line(overlay) == pytest.approx([1, 1.01])
+    assert overlay["alpha"] == pytest.approx((0.01 - 0.02) * 252)
+    assert overlay["tracking_error"] == 0
+
+
+def test_nonpositive_benchmark_closes_are_missing(client, closes):  # noqa: F811
+    closes["^GSPC"] = [0, 100, -1, 105]
+    closes["CALM"] = [100] * 4
+    overlay = _overlay(client, ("CALM", 1, FIRST))
+    assert _line(overlay, "benchmark") == pytest.approx([1, 1, 1, 1.05])
+
+
 @pytest.mark.parametrize("lots", [(), (("NOPRICE", 5, FIRST),), (("CALM", 5, "2025-02-01"),)])
 def test_nothing_to_draw(client, lots):  # noqa: F811
     assert _overlay(client, *lots) == {"equity_curve": [], "alpha": 0.0, "tracking_error": 0.0, "benchmark": "S&P500"}

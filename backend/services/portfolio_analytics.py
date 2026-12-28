@@ -452,7 +452,7 @@ class PortfolioAnalyticsService:
 
         bench_symbol = BENCHMARK_MAP.get(benchmark.upper(), benchmark)
         bench_close = await self._close_series(bench_symbol, range_str="5y")
-        bench_close = bench_close.reindex(port_norm.index).ffill().dropna()
+        bench_close = bench_close[bench_close > 0].reindex(port_norm.index).ffill().dropna()
         if bench_close.empty:
             bench_norm = pd.Series(1.0, index=port_norm.index)
         else:
@@ -461,8 +461,9 @@ class PortfolioAnalyticsService:
         port_ret = port_norm.pct_change().dropna()
         bench_ret = bench_norm.pct_change().dropna()
         aligned = pd.concat([port_ret, bench_ret], axis=1).dropna()
-        alpha = float((aligned.iloc[:, 0].mean() - aligned.iloc[:, 1].mean()) * TRADING_DAYS) if not aligned.empty else 0.0
-        tracking_error = float((aligned.iloc[:, 0] - aligned.iloc[:, 1]).std() * math.sqrt(TRADING_DAYS)) if not aligned.empty else 0.0
+        excess_returns = aligned.iloc[:, 0] - aligned.iloc[:, 1]
+        alpha = float(excess_returns.mean() * TRADING_DAYS) if not excess_returns.empty else 0.0
+        tracking_error = float(excess_returns.std() * math.sqrt(TRADING_DAYS)) if len(excess_returns) > 1 else 0.0
 
         curve = [
             {
