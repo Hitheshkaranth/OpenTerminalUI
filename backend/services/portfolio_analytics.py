@@ -192,11 +192,13 @@ def compute_factor_attribution(
 
 
 _KIND = r"interim|final|special"
+_AMOUNT = r"(?:(?:of|at|per|equity|share)\s+)*(?:rs|re|inr|rupees?|usd|eur|gbp)\b\W*\d"
 # The kind of a dividend stands beside the word: "Final & Special Dividend", "Dividend (Interim)".
-# In "Special Dividend, subject to final approval" only the first is one.
+# In "Special Dividend, subject to final approval" only the first is one. After the word only an
+# amount may follow it: "Dividend - Special Rs 5", but not "Dividend: final approval pending".
 _DIVIDEND_KIND = re.compile(
     rf"\b({_KIND})(?=(?:\W+(?:{_KIND}|and|cash|equity|one|time|year|end|fy\w*|\d+)\b){{0,4}}\W+dividend)"
-    rf"|\bdividend\W+({_KIND})\b(?!\s+[a-z])",
+    rf"|\bdividend\W+({_KIND})\b(?!\s+(?!{_AMOUNT})[a-z])",
     re.IGNORECASE,
 )
 

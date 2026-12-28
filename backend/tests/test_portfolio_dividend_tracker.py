@@ -128,6 +128,10 @@ def test_kinds_named_only_in_the_description_both_count(tracker):
     "Special one-time dividend",
     "Dividend - Special",
     "Dividend (Special)",
+    "Dividend - Special Rs 5 per share",
+    "Dividend - Special Rs.5",
+    "Dividend: Special of INR 5",
+    "Dividend - special per share Rs 5",
 ])
 def test_a_kind_counts_only_beside_the_word_dividend(tracker, special):
     events = [_event("INR 5", "Final Dividend", source="nse"), _event("INR 5", "Dividend", source="nse", description=special)]
@@ -139,6 +143,12 @@ def test_one_dividend_of_two_kinds_is_a_repeat_of_either(tracker, both):
     for kind in ("Final Dividend", "Special Dividend"):
         events = [_event("INR 5", both, source="nse"), _event("INR 5", kind, source="nse")]
         assert _incomes(tracker([("TCS", 100)], events)) == [500.0]
+
+
+@pytest.mark.parametrize("notice", ["Dividend: final approval pending", "Dividend: final rs approval", "Dividend: final notice of Rs 5"])
+def test_a_word_after_dividend_without_an_amount_is_no_kind(tracker, notice):
+    events = [_event("INR 5", "Special Dividend", source="nse"), _event("INR 5", notice, source="nse")]
+    assert _incomes(tracker([("TCS", 100)], events)) == [500.0]
 
 
 def test_unknown_amount_is_not_zero(tracker):
