@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import re
 from datetime import date, timedelta
 from typing import Any, Optional
 
@@ -11,7 +10,12 @@ from sqlalchemy.orm import Session
 from backend.api.deps import get_db
 from backend.auth.deps import get_current_user
 from backend.db.models import Holding, User
-from backend.equity.services.corporate_actions import CorporateEvent, EventType, corporate_actions_service
+from backend.equity.services.corporate_actions import (
+    CorporateEvent,
+    EventType,
+    corporate_actions_service,
+    dividend_per_share,
+)
 
 router = APIRouter()
 
@@ -22,15 +26,6 @@ _NSE_UNIVERSE: tuple[str, ...] = (
     "ULTRACEMCO", "WIPRO", "HCLTECH", "POWERGRID", "NTPC", "ONGC", "COALINDIA", "BAJAJ-AUTO",
 )
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
-
-def _amount(event: CorporateEvent) -> float | None:
-    """Per-share dividend from the filing text (e.g. 'INR 10', 'Rs 5.50 per share')."""
-    for text in (event.value, event.title, event.description):
-        match = re.search(r"(\d+(?:\.\d+)?)", str(text or "").replace(",", ""))
-        if match:
-            return float(match.group(1))
-    return None
 
 
 def _ex_date(event: CorporateEvent) -> date:
@@ -61,7 +56,7 @@ async def get_dividend_calendar(
         rows.append({
             "symbol": event.symbol,
             "ex_date": ex.isoformat(),
-            "amount": _amount(event),
+            "amount": dividend_per_share(event),
             "type": event.title or "Dividend",
             "source": event.source,
         })
@@ -75,9 +70,9 @@ async def get_dividend_history(symbol: str):
     events = await corporate_actions_service.get_dividend_history(symbol.strip().upper())
     today = date.today()
     rows = [
-        {"date": _ex_date(e).isoformat(), "amount": _amount(e)}
+        {"date": _ex_date(e).isoformat(), "amount": dividend_per_share(e)}
         for e in events
-        if _ex_date(e) <= today and _amount(e) is not None
+        if _ex_date(e) <= today and dividend_per_share(e) is not None
     ]
     rows.sort(key=lambda r: r["date"])
     return rows

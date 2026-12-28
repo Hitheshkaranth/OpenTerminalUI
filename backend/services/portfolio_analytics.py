@@ -12,7 +12,12 @@ from sqlalchemy.orm import Session
 
 from backend.api.deps import fetch_stock_snapshot_coalesced, get_unified_fetcher
 from backend.db.models import Holding, PortfolioHoldingORM, PortfolioORM, TaxLot
-from backend.equity.services.corporate_actions import corporate_actions_service
+from backend.equity.services.corporate_actions import (
+    CorporateEvent,
+    EventType,
+    corporate_actions_service,
+    dividend_per_share,
+)
 from backend.shared.db import init_db
 
 TRADING_DAYS = 252
@@ -378,42 +383,56 @@ class PortfolioAnalyticsService:
         return {"symbols": list(corr.columns), "matrix": matrix, "rolling": rolling_rows}
 
     async def dividend_tracker(self, holdings: Iterable[Holding], days: int = 180) -> dict[str, Any]:
-        symbols = sorted({h.ticker.strip().upper() for h in holdings if h.ticker})
-        qty = {h.ticker.strip().upper(): float(h.quantity) for h in holdings if h.ticker}
-        events = await corporate_actions_service.get_portfolio_events(symbols, days_ahead=max(1, days))
-        dividends = [e for e in events if str(e.event_type).lower() == "dividend"]
-        rows: list[dict[str, Any]] = []
-        annual_income = 0.0
-        for evt in dividends:
-            q = qty.get(evt.symbol.upper(), 0.0)
-            amt = 0.0
-            raw_value = str(evt.value or "").strip()
-            try:
-                amt = float(raw_value.replace("INR", "").replace(",", "").strip())
-            except Exception:
-                amt = 0.0
-            projected = amt * q
-            annual_income += projected
-            rows.append(
-                {
-                    "symbol": evt.symbol,
-                    "event_date": evt.event_date,
-                    "ex_date": evt.ex_date,
-                    "payment_date": evt.payment_date,
-                    "dividend_per_share": amt,
-                    "position_qty": q,
-                    "projected_income": projected,
-                    "title": evt.title,
-                }
-            )
+        """Announced dividends for the holdings, and a year's income.
 
+        A share's year comes from its dividend yield; announced dividends count only where
+        there is no yield, since a yield already covers them.
+        """
+        qty: dict[str, float] = {}
         for h in holdings:
-            snap = await fetch_stock_snapshot_coalesced(h.ticker)
-            div_yield = snap.get("div_yield_pct")
-            if isinstance(div_yield, (int, float)) and isinstance(snap.get("current_price"), (int, float)):
-                annual_income += float(h.quantity) * float(snap["current_price"]) * (float(div_yield) / 100.0)
+            if h.ticker:
+                symbol = h.ticker.strip().upper()
+                qty[symbol] = qty.get(symbol, 0.0) + float(h.quantity)
+        events = await corporate_actions_service.get_portfolio_events(sorted(qty), days_ahead=max(1, days))
 
-        rows.sort(key=lambda x: (x.get("ex_date") or x.get("event_date") or ""))
+        # Providers report the same dividend: keep one source per ex-date, one with an amount if any.
+        by_source: dict[tuple[str, date], dict[str, list[CorporateEvent]]] = {}
+        for evt in events:
+            if evt.event_type == EventType.DIVIDEND:
+                sources = by_source.setdefault((evt.symbol.upper(), evt.ex_date or evt.event_date), {})
+                sources.setdefault(evt.source, []).append(evt)
+
+        rows: list[dict[str, Any]] = []
+        announced: dict[str, float] = {}
+        for (symbol, _), sources in by_source.items():
+            for evt in max(sources.values(), key=lambda found: any(dividend_per_share(e) is not None for e in found)):
+                amt = dividend_per_share(evt)
+                q = qty.get(symbol, 0.0)
+                projected = None if amt is None else amt * q
+                announced[symbol] = announced.get(symbol, 0.0) + (projected or 0.0)
+                rows.append(
+                    {
+                        "symbol": evt.symbol,
+                        "event_date": evt.event_date,
+                        "ex_date": evt.ex_date,
+                        "payment_date": evt.payment_date,
+                        "dividend_per_share": amt,
+                        "position_qty": q,
+                        "projected_income": projected,
+                        "title": evt.title,
+                    }
+                )
+
+        annual_income = 0.0
+        for symbol, q in qty.items():
+            snap = await fetch_stock_snapshot_coalesced(symbol)
+            div_yield, price = snap.get("div_yield_pct"), snap.get("current_price")
+            if isinstance(div_yield, (int, float)) and div_yield > 0 and isinstance(price, (int, float)):
+                annual_income += q * float(price) * (float(div_yield) / 100.0)
+            else:
+                annual_income += announced.get(symbol, 0.0)
+
+        rows.sort(key=lambda x: x["ex_date"] or x["event_date"])
         return {"upcoming": rows, "annual_income_projection": annual_income}
 
     async def benchmark_overlay(self, holdings: Iterable[Holding], benchmark: str = "NIFTY50") -> dict[str, Any]:
