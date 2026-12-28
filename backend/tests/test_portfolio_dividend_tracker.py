@@ -111,6 +111,15 @@ def test_two_kinds_of_dividend_at_one_amount_both_count(tracker):
     assert _incomes(tracker([("TCS", 100)], events)) == [500.0, 500.0]
 
 
+def test_kinds_named_only_in_the_description_both_count(tracker):
+    events = [
+        _event("INR 5", "Dividend Notice", source="nse", description="Final Dividend"),
+        _event("INR 5", "Dividend Declaration", source="nse", description="Special Dividend"),
+        _event("INR 5", "Dividend", source="nse", description="Special Dividend"),
+    ]
+    assert _incomes(tracker([("TCS", 100)], events)) == [500.0, 500.0]
+
+
 def test_unknown_amount_is_not_zero(tracker):
     result = tracker([("TCS", 100)], [_event(title="Dividend Ex-Date", source="yahoo")])
     assert [(r["dividend_per_share"], r["projected_income"]) for r in result["upcoming"]] == [(None, None)]

@@ -197,7 +197,7 @@ def _separate_dividends(events: list[CorporateEvent]) -> list[CorporateEvent]:
     A second report of one amount is a repeat, unless the two name different kinds, such as
     a final and a special dividend.
     """
-    kinds = [set(re.findall(r"interim|final|special", f"{e.title} {e.value}".lower())) for e in events]
+    kinds = [set(re.findall(r"interim|final|special", f"{e.title} {e.value} {e.description}".lower())) for e in events]
     kept: list[tuple[float | None, set[str], CorporateEvent]] = []
     for evt, kind in sorted(zip(events, kinds), key=lambda pair: not pair[1]):
         amount = dividend_per_share(evt)
