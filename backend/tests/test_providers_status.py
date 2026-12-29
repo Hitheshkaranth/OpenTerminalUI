@@ -81,7 +81,7 @@ class TestProvidersStatusShape:
 
         # Ordering of ids
         ids = [p["id"] for p in result["providers"]]
-        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "aimlapi", "martllm", "atlascloud", "lmstudio"]
+        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter", "lmstudio"]
         assert ids == expected_ids
 
         # Each provider has all Contract-2 keys
@@ -119,6 +119,7 @@ class TestProvidersStatusConfiguredFlags:
         monkeypatch.setenv("AIMLAPI_API_KEY", "ai1")
         monkeypatch.setenv("MARTLLM_API_KEY", "m1")
         monkeypatch.setenv("ATLASCLOUD_API_KEY", "a1")
+        monkeypatch.setenv("TRUSTEDROUTER_API_KEY", "tr1")
         monkeypatch.setenv("LM_STUDIO_BASE_URL", "http://localhost:1234/v1")
 
     def test_all_configured_when_keys_set(self):
@@ -135,7 +136,7 @@ class TestProvidersStatusConfiguredFlags:
         for key in ["KITE_API_KEY", "KITE_API_SECRET", "KITE_ACCESS_TOKEN",
                      "ALPACA_API_KEY", "ALPACA_SECRET_KEY",
                      "FMP_API_KEY", "FINNHUB_API_KEY",
-                     "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "ATLASCLOUD_API_KEY", "LM_STUDIO_BASE_URL"]:
+                     "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "ATLASCLOUD_API_KEY", "TRUSTEDROUTER_API_KEY", "LM_STUDIO_BASE_URL"]:
             monkeypatch.delenv(key, raising=False)
 
         result = asyncio.run(providers_status())
@@ -322,6 +323,7 @@ def test_probe_provider_uses_real_status_logic(monkeypatch):
     ("aimlapi", "https://api.aimlapi.com/v1/billing/balance"),
     ("martllm", "https://api.martllm.com/v1/models"),
     ("atlascloud", "https://api.atlascloud.ai/v1/models"),
+    ("trustedrouter", "https://api.trustedrouter.com/v1/key"),
 ])
 @pytest.mark.parametrize("code,expected", [(200, "ok"), (401, "down"), (403, "degraded"), (404, "degraded"), (302, "degraded"), ("timeout", "down"), ("network", "down")])
 def test_llm_key_probes(monkeypatch, pid, path, code, expected):
@@ -334,7 +336,7 @@ def test_llm_key_probes(monkeypatch, pid, path, code, expected):
         return _FakeFetcher()
     monkeypatch.setattr(mod, "get_unified_fetcher", fetcher)
     monkeypatch.setattr(mod, "get_adapter_registry", lambda: SimpleNamespace(health_snapshot=lambda: {}))
-    for name in ("openrouter", "aimlapi", "martllm", "atlascloud"):
+    for name in ("openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter"):
         for prefix in ("", "OPENTERMINALUI_"):
             monkeypatch.delenv(prefix + name.upper() + "_API_KEY", raising=False)
     monkeypatch.setenv(pid.upper() + "_API_KEY", "plain-secret")
