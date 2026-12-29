@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, Iterable
@@ -188,6 +189,39 @@ def compute_factor_attribution(
         "alpha": residual,
         "check_sum": explained + residual,
     }
+
+
+_KIND = r"interim|final|special"
+_AMOUNT = r"(?:(?:of|at|per|equity|share)\s+)*(?:rs|re|inr|rupees?|usd|eur|gbp)\b\W*\d"
+# The kind of a dividend stands beside the word: "Final & Special Dividend", "Dividend (Interim)".
+# In "Special Dividend, subject to final approval" only the first is one. After the word only an
+# amount may follow it: "Dividend - Special Rs 5", but not "Dividend: final approval pending".
+_DIVIDEND_KIND = re.compile(
+    rf"\b({_KIND})(?=(?:\W+(?:{_KIND}|and|cash|equity|one|time|year|end|fy\w*|\d+)\b){{0,4}}\W+dividend)"
+    rf"|\bdividend\W+({_KIND})\b(?!\s+(?!{_AMOUNT})[a-z])",
+    re.IGNORECASE,
+)
+
+
+def _dividend_kinds(evt: CorporateEvent) -> set[str]:
+    texts = (evt.title, evt.value, evt.description)
+    return {(before or after).lower() for text in texts for before, after in _DIVIDEND_KIND.findall(str(text or ""))}
+
+
+def _separate_dividends(events: list[CorporateEvent]) -> list[CorporateEvent]:
+    """One source's dividends for an ex-date, each once.
+
+    A second report of one amount is a repeat, unless the two name different kinds, such as
+    a final and a special dividend. Reports of one kind are read first, then those of several
+    kinds, then those of none, so the order in which a provider lists them does not matter.
+    """
+    kinds = [_dividend_kinds(e) for e in events]
+    kept: list[tuple[float | None, set[str], CorporateEvent]] = []
+    for evt, kind in sorted(zip(events, kinds), key=lambda pair: (not pair[1], len(pair[1]))):
+        amount = dividend_per_share(evt)
+        if not any(amount == a and (not kind or kind & k) for a, k, _ in kept):
+            kept.append((amount, kind, evt))
+    return [evt for _, _, evt in kept]
 
 
 class PortfolioAnalyticsService:
@@ -395,7 +429,7 @@ class PortfolioAnalyticsService:
                 qty[symbol] = qty.get(symbol, 0.0) + float(h.quantity)
         events = await corporate_actions_service.get_portfolio_events(sorted(qty), days_ahead=max(1, days))
 
-        # Providers report the same dividend: keep one source per ex-date, one with an amount if any.
+        # Providers report the same dividends: keep one source per ex-date, the one with the most dividends.
         by_source: dict[tuple[str, date], dict[str, list[CorporateEvent]]] = {}
         for evt in events:
             if evt.event_type == EventType.DIVIDEND:
@@ -405,7 +439,8 @@ class PortfolioAnalyticsService:
         rows: list[dict[str, Any]] = []
         announced: dict[str, float] = {}
         for (symbol, _), sources in by_source.items():
-            for evt in max(sources.values(), key=lambda found: any(dividend_per_share(e) is not None for e in found)):
+            lists = [_separate_dividends(found) for found in sources.values()]
+            for evt in max(lists, key=lambda found: sum(dividend_per_share(e) is not None for e in found)):
                 amt = dividend_per_share(evt)
                 q = qty.get(symbol, 0.0)
                 projected = None if amt is None else amt * q

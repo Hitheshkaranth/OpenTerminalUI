@@ -48,10 +48,12 @@ class CorporateEvent(BaseModel):
     url: Optional[str] = None
 
 
-_FACE_VALUE = re.compile(r"\bface\s+value\D*\d+(?:\.\d+)?", re.IGNORECASE)
+_NUMBER = r"(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?"
+_CURRENCY = r"(?:\b(?:rs|re|inr)(?![a-z])\.?|[₹$])"
+_FACE_VALUE_AFTER = re.compile(rf"\bface\s+value(?:(?!dividend)\D)*{_NUMBER}", re.IGNORECASE)
+_FACE_VALUE_BEFORE = re.compile(rf"(?:{_CURRENCY}\s*)?{_NUMBER}\s*(?:/-\s*)?face\s+value", re.IGNORECASE)
 _PER_SHARE = re.compile(
-    r"(?:\b(?:rs|re|inr)\b\.?|[₹$])\s*(\d+(?:\.\d+)?|\.\d+)"
-    r"|(\d+(?:\.\d+)?)\s*(?:/-)?\s*per\s+(?:equity\s+)?share",
+    rf"{_CURRENCY}\s*({_NUMBER})|({_NUMBER})\s*(?:/-\s*)?per\s+(?:equity\s+)?share",
     re.IGNORECASE,
 )
 
@@ -62,10 +64,11 @@ def dividend_per_share(event: CorporateEvent) -> float | None:
     A bare number counts only as the event's value: elsewhere it may be a year or a face value.
     """
     value = str(event.value or "").replace(",", "").strip()
-    if re.fullmatch(r"\d+(?:\.\d+)?", value):
+    if re.fullmatch(_NUMBER, value, re.IGNORECASE):
         return float(value)
     for text in (value, event.title, event.description):
-        match = _PER_SHARE.search(_FACE_VALUE.sub("", str(text or "").replace(",", "")))
+        text = _FACE_VALUE_AFTER.sub("", str(text or "").replace(",", ""))
+        match = _PER_SHARE.search(_FACE_VALUE_BEFORE.sub("", text))
         if match:
             return float(match.group(1) or match.group(2))
     return None
