@@ -22,7 +22,7 @@ import { RobustnessOutput } from "../pages/ModelLabExperimentDetail";
 import { ModelGovernancePage } from "../pages/ModelGovernance";
 import { defaultPaperSymbol, paperOrderStatusLabel, paperOrderTypeLabel } from "../pages/PaperTrading";
 import { factorCategoryLabel } from "../pages/ResearchAutopilot";
-import { validateJournalPayload } from "../pages/TradeJournalPage";
+import { truncate as truncateJournalNotes, validateJournalPayload } from "../pages/TradeJournalPage";
 import zhQaFix2 from "../i18n/locales/zh/qa-fix-2";
 
 const identity = (key: string, vars?: Record<string, string | number>) =>
@@ -76,6 +76,19 @@ describe("QA fix batch 2", () => {
       validateJournalPayload({ entry_date: "2026-12-20T00:00:00Z", exit_date: "2026-12-10T00:00:00Z" }, identity),
     ).toBe("Exit date must be on or after the entry date.");
     expect(validateJournalPayload({ entry_date: "2026-12-20T00:00:00Z", exit_date: null }, identity)).toBeNull();
+  });
+
+  it("truncates journal notes without splitting emoji", () => {
+    expect(truncateJournalNotes("ab😀😀😀cd😀😀ef", 4)).toBe("ab😀...");
+    expect(truncateJournalNotes(`${"a".repeat(66)}😀bcdef`, 68)).toBe(`${"a".repeat(66)}😀...`);
+    expect(truncateJournalNotes(`${"a".repeat(67)}😀`, 68)).toBe(`${"a".repeat(67)}😀`);
+    expect(truncateJournalNotes("  hello  ", 5)).toBe("hello");
+    expect(truncateJournalNotes("abcdef", 5)).toBe("abcd...");
+    expect(truncateJournalNotes("abcdef", -1)).toBe("abcd...");
+    expect(truncateJournalNotes("abcdef", 0)).toBe("abcde...");
+    expect(truncateJournalNotes(null)).toBe("");
+    expect(truncateJournalNotes("a".repeat(120))).toBe("a".repeat(120));
+    expect(truncateJournalNotes("a".repeat(10000))).toBe(`${"a".repeat(119)}...`);
   });
 
   it("labels factor categories", () => {
