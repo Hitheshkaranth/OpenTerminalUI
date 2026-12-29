@@ -409,8 +409,9 @@ class PortfolioAnalyticsService:
             corr = float(returns[a].corr(returns[b])) if len(returns) >= 5 else 0.0
             values[a, b] = values[b, a] = corr if math.isfinite(corr) else 0.0
             if len(returns) >= window:
-                for idx, val in returns[a].rolling(window).corr(returns[b]).dropna().items():
-                    rolling_rows.append({"date": idx.date().isoformat(), "pair": f"{a}-{b}", "value": float(val)})
+                for idx, val in returns[a].rolling(window).corr(returns[b]).items():
+                    if math.isfinite(val):
+                        rolling_rows.append({"date": idx.date().isoformat(), "pair": f"{a}-{b}", "value": float(val)})
         matrix = [[{"x": x, "y": y, "value": values[x, y]} for x in symbols] for y in symbols]
         return {"symbols": symbols, "matrix": matrix, "rolling": rolling_rows}
 
