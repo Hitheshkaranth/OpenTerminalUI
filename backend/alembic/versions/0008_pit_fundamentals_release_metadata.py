@@ -36,6 +36,10 @@ def _ensure_index(index_name: str, table_name: str, columns: list[str]) -> None:
 
 
 def upgrade() -> None:
+    # This revision's id is longer than the VARCHAR(32) Alembic creates, which only Postgres enforces.
+    if op.get_bind().dialect.name == "postgresql":
+        op.alter_column("alembic_version", "version_num", type_=sa.String(length=64))
+
     if not _has_table("fundamentals_pit"):
         return
 

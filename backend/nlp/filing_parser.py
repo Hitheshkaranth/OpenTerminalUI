@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.services.lm_studio_client import LMStudioError, get_lm_studio_client, parse_json_response
 from backend.shared.http_client import shared_session
+from backend.shared.sqlite_utils import portable_ddl
 
 _CATALYST_WORDS = {
     "earnings",
@@ -69,7 +70,8 @@ _NEGATIVE_WORDS = {
 def ensure_conviction_table(db: Session) -> None:
     db.execute(
         text(
-            """
+            portable_ddl(
+                """
             CREATE TABLE IF NOT EXISTS stock_conviction_records (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 symbol TEXT NOT NULL,
@@ -85,7 +87,9 @@ def ensure_conviction_table(db: Session) -> None:
                 updated_at TEXT NOT NULL,
                 UNIQUE(symbol, market, record_date)
             )
-            """
+            """,
+                db.get_bind().dialect.name,
+            )
         )
     )
     db.execute(text("CREATE INDEX IF NOT EXISTS idx_stock_conviction_symbol_date ON stock_conviction_records(symbol, market, record_date)"))

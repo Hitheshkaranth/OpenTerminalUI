@@ -14,6 +14,15 @@ jobs:
   build-and-test:
     # Playwright 1.58 does not support ubuntu-latest (26.04).
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ot
+          POSTGRES_PASSWORD: ot
+          POSTGRES_DB: ot
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ot" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,6 +45,13 @@ jobs:
         env:
           OPENTERMINALUI_ENV: test
           DATABASE_URL: sqlite:///${{ runner.temp }}/alembic-ci.db
+        run: PYTHONPATH=. alembic -c backend/alembic.ini upgrade head
+
+      # Postgres is the Docker default and rejects DDL that SQLite accepts.
+      - name: Alembic migrations apply to a fresh Postgres database
+        env:
+          OPENTERMINALUI_ENV: test
+          DATABASE_URL: postgresql://ot:ot@127.0.0.1:5432/ot
         run: PYTHONPATH=. alembic -c backend/alembic.ini upgrade head
 
       - name: Python compileall

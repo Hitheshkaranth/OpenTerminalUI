@@ -8,6 +8,7 @@ from sqlalchemy import text
 from backend.fno.services.oi_analyzer import get_oi_analyzer
 from backend.fno.services.option_chain_fetcher import get_option_chain_fetcher
 from backend.shared.db import engine
+from backend.shared.sqlite_utils import portable_ddl
 
 
 class PCRTracker:
@@ -47,7 +48,8 @@ class PCRTracker:
         with engine.begin() as conn:
             conn.execute(
                 text(
-                    """
+                    portable_ddl(
+                        """
                     CREATE TABLE IF NOT EXISTS pcr_snapshots (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         snapshot_date TEXT NOT NULL,
@@ -59,7 +61,9 @@ class PCRTracker:
                         created_at TEXT NOT NULL,
                         UNIQUE(snapshot_date, symbol)
                     )
-                    """
+                    """,
+                        conn.dialect.name,
+                    )
                 )
             )
             conn.execute(text("CREATE INDEX IF NOT EXISTS idx_pcr_snapshots_symbol_date ON pcr_snapshots(symbol, snapshot_date)"))

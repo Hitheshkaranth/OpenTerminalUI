@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from backend.fno.services.option_chain_fetcher import get_option_chain_fetcher
 from backend.shared.db import engine
+from backend.shared.sqlite_utils import portable_ddl
 
 
 class IVEngine:
@@ -20,7 +21,8 @@ class IVEngine:
         with engine.begin() as conn:
             conn.execute(
                 text(
-                    """
+                    portable_ddl(
+                        """
                     CREATE TABLE IF NOT EXISTS iv_snapshots (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         snapshot_date TEXT NOT NULL,
@@ -29,7 +31,9 @@ class IVEngine:
                         created_at TEXT NOT NULL,
                         UNIQUE(snapshot_date, symbol)
                     )
-                    """
+                    """,
+                        conn.dialect.name,
+                    )
                 )
             )
             conn.execute(text("CREATE INDEX IF NOT EXISTS idx_iv_snapshots_symbol_date ON iv_snapshots(symbol, snapshot_date)"))

@@ -4,9 +4,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 from backend.shared.db import engine
+from backend.shared.sqlite_utils import portable_ddl
 
 
 TABLE_NAME = "screener_snapshot"
@@ -42,12 +43,11 @@ def ensure_screener_table() -> None:
     columns_sql = ",\n        ".join(f"{name} {dtype}" for name, dtype in SCHEMA_COLUMNS.items())
     sql = f"CREATE TABLE IF NOT EXISTS {TABLE_NAME} ({columns_sql})"
     with engine.begin() as conn:
-        conn.execute(text(sql))
-        existing = conn.execute(text(f"PRAGMA table_info({TABLE_NAME})")).fetchall()
-        existing_cols = {row[1] for row in existing}
+        conn.execute(text(portable_ddl(sql, conn.dialect.name)))
+        existing_cols = {column["name"] for column in inspect(conn).get_columns(TABLE_NAME)}
         for col, dtype in SCHEMA_COLUMNS.items():
             if col not in existing_cols:
-                conn.execute(text(f"ALTER TABLE {TABLE_NAME} ADD COLUMN {col} {dtype}"))
+                conn.execute(text(portable_ddl(f"ALTER TABLE {TABLE_NAME} ADD COLUMN {col} {dtype}", conn.dialect.name)))
 
 
 def upsert_screener_rows(rows: list[dict[str, Any]]) -> None:
