@@ -78,36 +78,33 @@ def _period_to_range(period: str) -> str:
         raise HTTPException(status_code=422, detail=f"Unsupported period: {period}") from exc
 
 
-def _returns_from_close(frame: pd.DataFrame) -> pd.Series:
+def daily_closes(frame: pd.DataFrame) -> pd.Series:
+    """The last close of each day. A zero or negative close means "no price"."""
     if frame.empty or "Close" not in frame:
         return pd.Series(dtype=float)
-    close = pd.to_numeric(frame["Close"], errors="coerce").dropna()
-    if close.empty:
-        return pd.Series(dtype=float)
-    returns = close.pct_change().dropna()
-    if isinstance(frame.index, pd.DatetimeIndex):
-        returns.index = frame.index[-len(returns):]
-    return returns
+    close = pd.to_numeric(frame["Close"], errors="coerce")
+    close = close[close > 0]
+    return close.groupby(close.index.normalize()).last()
 
 
 async def _load_returns_frame(symbols: list[str], period: str, frequency: FrequencyCode = "daily") -> pd.DataFrame:
+    """Daily returns of the symbols between the days that all of them have a close.
+
+    Markets open at different hours, so closes are matched by day, not by time.
+    """
     if frequency != "daily":
         raise HTTPException(status_code=422, detail="Only daily frequency is supported")
     range_str = _period_to_range(period)
     fetcher = await get_unified_fetcher()
-    series_map: dict[str, pd.Series] = {}
+    closes: dict[str, pd.Series] = {}
     for symbol in symbols:
         raw = await fetcher.fetch_history(symbol, range_str=range_str, interval="1d")
-        frame = _parse_yahoo_chart(raw if isinstance(raw, dict) else {})
-        if frame.empty:
-            continue
-        returns = _returns_from_close(frame)
-        if returns.empty:
-            continue
-        series_map[symbol] = returns
-    if len(series_map) < 2:
+        close = daily_closes(_parse_yahoo_chart(raw if isinstance(raw, dict) else {}))
+        if len(close) >= 2:
+            closes[symbol] = close
+    if len(closes) < 2:
         return pd.DataFrame()
-    df = pd.DataFrame(series_map).dropna(how="any")
+    df = pd.DataFrame(closes).dropna(how="any").pct_change().dropna(how="any")
     if len(df) < 2:
         return pd.DataFrame()
     return df
