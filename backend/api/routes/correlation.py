@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from backend.api.deps import get_unified_fetcher
 from backend.api.routes.chart import _parse_yahoo_chart
 from backend.auth.deps import get_current_user
+from backend.core.trading_days import closes_by_trading_day
 from backend.models import User
 from backend.shared.cache import cache as cache_instance
 
@@ -78,19 +79,17 @@ def _period_to_range(period: str) -> str:
         raise HTTPException(status_code=422, detail=f"Unsupported period: {period}") from exc
 
 
-def daily_closes(frame: pd.DataFrame) -> pd.Series:
-    """The last close of each day. A zero or negative close means "no price"."""
+def daily_closes(symbol: str, payload: Any) -> pd.Series:
+    frame = _parse_yahoo_chart(payload if isinstance(payload, dict) else {})
     if frame.empty or "Close" not in frame:
         return pd.Series(dtype=float)
-    close = pd.to_numeric(frame["Close"], errors="coerce")
-    close = close[close > 0]
-    return close.groupby(close.index.normalize()).last()
+    return closes_by_trading_day(frame["Close"], symbol, payload)
 
 
 async def _load_returns_frame(symbols: list[str], period: str, frequency: FrequencyCode = "daily") -> pd.DataFrame:
     """Daily returns of the symbols between the days that all of them have a close.
 
-    Markets open at different hours, so closes are matched by day, not by time.
+    Markets open at different hours, so closes are matched by trading day, not by time.
     """
     if frequency != "daily":
         raise HTTPException(status_code=422, detail="Only daily frequency is supported")
@@ -99,7 +98,7 @@ async def _load_returns_frame(symbols: list[str], period: str, frequency: Freque
     closes: dict[str, pd.Series] = {}
     for symbol in symbols:
         raw = await fetcher.fetch_history(symbol, range_str=range_str, interval="1d")
-        close = daily_closes(_parse_yahoo_chart(raw if isinstance(raw, dict) else {}))
+        close = daily_closes(symbol, raw)
         if len(close) >= 2:
             closes[symbol] = close
     if len(closes) < 2:
