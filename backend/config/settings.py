@@ -42,7 +42,7 @@ class AppSettings(BaseModel):
     lm_studio_enabled: bool = True
     lm_studio_timeout_seconds: float = 240.0
     # Agent framework (multi-provider LLM)
-    agent_provider: str = "openrouter"  # openrouter | openai | lmstudio | gemini | aimlapi | martllm | atlascloud
+    agent_provider: str = "openrouter"  # openrouter | openai | lmstudio | gemini | aimlapi | martllm | atlascloud | trustedrouter
     gemini_api_key: str | None = None
     # AI/ML API (OpenAI-compatible gateway). AGENT_MODEL holds OpenRouter ids, so this
     # provider reads its own model setting, the same way LM Studio does.
@@ -56,6 +56,10 @@ class AppSettings(BaseModel):
     # setting for the same reason.
     atlascloud_api_key: str | None = None
     atlascloud_model: str = "deepseek-ai/deepseek-v4-flash"
+    # TrustedRouter (OpenAI-compatible gateway), opt-in with AGENT_PROVIDER=trustedrouter; own
+    # model setting for the same reason as AI/ML API.
+    trustedrouter_api_key: str | None = None
+    trustedrouter_model: str = "deepseek/deepseek-v4-flash"
     # Default to a free OpenRouter model. Override via AGENT_MODEL / config.
     agent_model: str = "openai/gpt-oss-20b:free"
     # Free-only fallback chain tried in order when the primary model is
@@ -328,6 +332,16 @@ def get_settings() -> AppSettings:
             _env("OPENTERMINALUI_ATLASCLOUD_MODEL")
             or _env("ATLASCLOUD_MODEL")
             or app_cfg.get("atlascloud_model", "deepseek-ai/deepseek-v4-flash")
+        ),
+        trustedrouter_api_key=(
+            _env("OPENTERMINALUI_TRUSTEDROUTER_API_KEY")
+            or _env("TRUSTEDROUTER_API_KEY")
+            or app_cfg.get("trustedrouter_api_key")
+        ),
+        trustedrouter_model=(
+            _env("OPENTERMINALUI_TRUSTEDROUTER_MODEL")
+            or _env("TRUSTEDROUTER_MODEL")
+            or app_cfg.get("trustedrouter_model", "deepseek/deepseek-v4-flash")
         ),
         lm_studio_model=(
             _env("OPENTERMINALUI_LM_STUDIO_MODEL")

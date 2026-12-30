@@ -68,10 +68,11 @@ function formatDate(value: string | null | undefined): string {
   return dateTimeFormat({ dateStyle: "medium", timeStyle: "short" }, "en-US").format(new Date(value));
 }
 
-function truncate(value: string | null | undefined, max = 120): string {
+export function truncate(value: string | null | undefined, max = 120): string {
   const text = (value || "").trim();
   if (!text) return "";
-  return text.length > max ? `${text.slice(0, max - 1)}...` : text;
+  const characters = Array.from(text);
+  return characters.length > max ? `${characters.slice(0, max - 1).join("")}...` : text;
 }
 
 function summarizeGroups(entries: JournalEntry[], key: "strategy" | "setup") {

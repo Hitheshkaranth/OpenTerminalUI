@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from datetime import date, datetime, timedelta
 from enum import Enum
 from typing import Any, Optional
@@ -45,6 +46,32 @@ class CorporateEvent(BaseModel):
     source: str
     impact: str = "neutral"
     url: Optional[str] = None
+
+
+_NUMBER = r"(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?"
+_CURRENCY = r"(?:\b(?:rs|re|inr)(?![a-z])\.?|[₹$])"
+_FACE_VALUE_AFTER = re.compile(rf"\bface\s+value(?:(?!dividend)\D)*{_NUMBER}", re.IGNORECASE)
+_FACE_VALUE_BEFORE = re.compile(rf"(?:{_CURRENCY}\s*)?{_NUMBER}\s*(?:/-\s*)?face\s+value", re.IGNORECASE)
+_PER_SHARE = re.compile(
+    rf"{_CURRENCY}\s*({_NUMBER})|({_NUMBER})\s*(?:/-\s*)?per\s+(?:equity\s+)?share",
+    re.IGNORECASE,
+)
+
+
+def dividend_per_share(event: CorporateEvent) -> float | None:
+    """Dividend per share from the filing text (e.g. 'INR 10', 'Rs 5.50 per share'), or None.
+
+    A bare number counts only as the event's value: elsewhere it may be a year or a face value.
+    """
+    value = str(event.value or "").replace(",", "").strip()
+    if re.fullmatch(_NUMBER, value, re.IGNORECASE):
+        return float(value)
+    for text in (value, event.title, event.description):
+        text = _FACE_VALUE_AFTER.sub("", str(text or "").replace(",", ""))
+        match = _PER_SHARE.search(_FACE_VALUE_BEFORE.sub("", text))
+        if match:
+            return float(match.group(1) or match.group(2))
+    return None
 
 
 def _parse_date(raw: Any) -> Optional[date]:

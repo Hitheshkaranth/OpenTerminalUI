@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import math
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
+from itertools import combinations
 from typing import Any, Iterable
 
 import pandas as pd
@@ -11,8 +13,14 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from backend.api.deps import fetch_stock_snapshot_coalesced, get_unified_fetcher
+from backend.core.trading_days import closes_by_trading_day
 from backend.db.models import Holding, PortfolioHoldingORM, PortfolioORM, TaxLot
-from backend.equity.services.corporate_actions import corporate_actions_service
+from backend.equity.services.corporate_actions import (
+    CorporateEvent,
+    EventType,
+    corporate_actions_service,
+    dividend_per_share,
+)
 from backend.shared.db import init_db
 
 TRADING_DAYS = 252
@@ -185,6 +193,39 @@ def compute_factor_attribution(
     }
 
 
+_KIND = r"interim|final|special"
+_AMOUNT = r"(?:(?:of|at|per|equity|share)\s+)*(?:rs|re|inr|rupees?|usd|eur|gbp)\b\W*\d"
+# The kind of a dividend stands beside the word: "Final & Special Dividend", "Dividend (Interim)".
+# In "Special Dividend, subject to final approval" only the first is one. After the word only an
+# amount may follow it: "Dividend - Special Rs 5", but not "Dividend: final approval pending".
+_DIVIDEND_KIND = re.compile(
+    rf"\b({_KIND})(?=(?:\W+(?:{_KIND}|and|cash|equity|one|time|year|end|fy\w*|\d+)\b){{0,4}}\W+dividend)"
+    rf"|\bdividend\W+({_KIND})\b(?!\s+(?!{_AMOUNT})[a-z])",
+    re.IGNORECASE,
+)
+
+
+def _dividend_kinds(evt: CorporateEvent) -> set[str]:
+    texts = (evt.title, evt.value, evt.description)
+    return {(before or after).lower() for text in texts for before, after in _DIVIDEND_KIND.findall(str(text or ""))}
+
+
+def _separate_dividends(events: list[CorporateEvent]) -> list[CorporateEvent]:
+    """One source's dividends for an ex-date, each once.
+
+    A second report of one amount is a repeat, unless the two name different kinds, such as
+    a final and a special dividend. Reports of one kind are read first, then those of several
+    kinds, then those of none, so the order in which a provider lists them does not matter.
+    """
+    kinds = [_dividend_kinds(e) for e in events]
+    kept: list[tuple[float | None, set[str], CorporateEvent]] = []
+    for evt, kind in sorted(zip(events, kinds), key=lambda pair: (not pair[1], len(pair[1]))):
+        amount = dividend_per_share(evt)
+        if not any(amount == a and (not kind or kind & k) for a, k, _ in kept):
+            kept.append((amount, kind, evt))
+    return [evt for _, _, evt in kept]
+
+
 class PortfolioAnalyticsService:
     async def _close_series(self, symbol: str, range_str: str = "5y", interval: str = "1d") -> pd.Series:
         fetcher = await get_unified_fetcher()
@@ -347,73 +388,85 @@ class PortfolioAnalyticsService:
         }
 
     async def correlation_matrix(self, holdings: Iterable[Holding], window: int = 60) -> dict[str, Any]:
-        symbols: list[str] = []
-        returns: list[pd.Series] = []
-        for h in holdings:
-            close = await self._close_series(h.ticker, range_str="1y")
-            ret = close.pct_change().dropna()
-            if ret.empty:
-                continue
-            symbols.append(h.ticker)
-            returns.append(ret.rename(h.ticker))
-        if not returns:
-            return {"symbols": [], "matrix": [], "rolling": []}
-        df = pd.concat(returns, axis=1).dropna(how="all").fillna(0.0)
-        corr = df.corr().fillna(0.0)
-        matrix = [
-            [{"x": c, "y": i, "value": float(corr.loc[i, c])} for c in corr.columns]
-            for i in corr.index
-        ]
+        """Correlation of daily returns for each pair of tickers, over the last year.
+
+        Exchanges open at different hours, so closes are matched by trading day, and a pair is
+        compared only on days both have a close. Fewer than five shared returns count as no
+        correlation (0).
+        """
+        closes: dict[str, pd.Series] = {}
+        for ticker in dict.fromkeys(h.ticker for h in holdings):
+            close = await self._close_series(ticker, range_str="1y")
+            close = closes_by_trading_day(close, ticker)
+            if len(close) >= 2:
+                closes[ticker] = close
+        symbols = list(closes)
+        values = {(s, s): 1.0 if closes[s].nunique() > 1 else 0.0 for s in symbols}
         rolling_rows: list[dict[str, Any]] = []
-        if len(df) >= window and len(df.columns) >= 2:
-            pairs: list[tuple[str, str]] = []
-            cols = list(df.columns)
-            for i in range(len(cols)):
-                for j in range(i + 1, len(cols)):
-                    pairs.append((cols[i], cols[j]))
-            for a, b in pairs:
-                roll = df[a].rolling(window).corr(df[b]).dropna()
-                for idx, val in roll.items():
-                    rolling_rows.append({"date": idx.date().isoformat(), "pair": f"{a}-{b}", "value": float(val)})
-        return {"symbols": list(corr.columns), "matrix": matrix, "rolling": rolling_rows}
+        for a, b in combinations(symbols, 2):
+            shared = pd.concat([closes[a], closes[b]], axis=1, join="inner", keys=[a, b]).sort_index()
+            returns = shared.pct_change().dropna()
+            corr = float(returns[a].corr(returns[b])) if len(returns) >= 5 else 0.0
+            values[a, b] = values[b, a] = corr if math.isfinite(corr) else 0.0
+            if len(returns) >= window:
+                for idx, val in returns[a].rolling(window).corr(returns[b]).items():
+                    if math.isfinite(val):
+                        rolling_rows.append({"date": idx.date().isoformat(), "pair": f"{a}-{b}", "value": float(val)})
+        matrix = [[{"x": x, "y": y, "value": values[x, y]} for x in symbols] for y in symbols]
+        return {"symbols": symbols, "matrix": matrix, "rolling": rolling_rows}
 
     async def dividend_tracker(self, holdings: Iterable[Holding], days: int = 180) -> dict[str, Any]:
-        symbols = sorted({h.ticker.strip().upper() for h in holdings if h.ticker})
-        qty = {h.ticker.strip().upper(): float(h.quantity) for h in holdings if h.ticker}
-        events = await corporate_actions_service.get_portfolio_events(symbols, days_ahead=max(1, days))
-        dividends = [e for e in events if str(e.event_type).lower() == "dividend"]
-        rows: list[dict[str, Any]] = []
-        annual_income = 0.0
-        for evt in dividends:
-            q = qty.get(evt.symbol.upper(), 0.0)
-            amt = 0.0
-            raw_value = str(evt.value or "").strip()
-            try:
-                amt = float(raw_value.replace("INR", "").replace(",", "").strip())
-            except Exception:
-                amt = 0.0
-            projected = amt * q
-            annual_income += projected
-            rows.append(
-                {
-                    "symbol": evt.symbol,
-                    "event_date": evt.event_date,
-                    "ex_date": evt.ex_date,
-                    "payment_date": evt.payment_date,
-                    "dividend_per_share": amt,
-                    "position_qty": q,
-                    "projected_income": projected,
-                    "title": evt.title,
-                }
-            )
+        """Announced dividends for the holdings, and a year's income.
 
+        A share's year comes from its dividend yield; announced dividends count only where
+        there is no yield, since a yield already covers them.
+        """
+        qty: dict[str, float] = {}
         for h in holdings:
-            snap = await fetch_stock_snapshot_coalesced(h.ticker)
-            div_yield = snap.get("div_yield_pct")
-            if isinstance(div_yield, (int, float)) and isinstance(snap.get("current_price"), (int, float)):
-                annual_income += float(h.quantity) * float(snap["current_price"]) * (float(div_yield) / 100.0)
+            if h.ticker:
+                symbol = h.ticker.strip().upper()
+                qty[symbol] = qty.get(symbol, 0.0) + float(h.quantity)
+        events = await corporate_actions_service.get_portfolio_events(sorted(qty), days_ahead=max(1, days))
 
-        rows.sort(key=lambda x: (x.get("ex_date") or x.get("event_date") or ""))
+        # Providers report the same dividends: keep one source per ex-date, the one with the most dividends.
+        by_source: dict[tuple[str, date], dict[str, list[CorporateEvent]]] = {}
+        for evt in events:
+            if evt.event_type == EventType.DIVIDEND:
+                sources = by_source.setdefault((evt.symbol.upper(), evt.ex_date or evt.event_date), {})
+                sources.setdefault(evt.source, []).append(evt)
+
+        rows: list[dict[str, Any]] = []
+        announced: dict[str, float] = {}
+        for (symbol, _), sources in by_source.items():
+            lists = [_separate_dividends(found) for found in sources.values()]
+            for evt in max(lists, key=lambda found: sum(dividend_per_share(e) is not None for e in found)):
+                amt = dividend_per_share(evt)
+                q = qty.get(symbol, 0.0)
+                projected = None if amt is None else amt * q
+                announced[symbol] = announced.get(symbol, 0.0) + (projected or 0.0)
+                rows.append(
+                    {
+                        "symbol": evt.symbol,
+                        "event_date": evt.event_date,
+                        "ex_date": evt.ex_date,
+                        "payment_date": evt.payment_date,
+                        "dividend_per_share": amt,
+                        "position_qty": q,
+                        "projected_income": projected,
+                        "title": evt.title,
+                    }
+                )
+
+        annual_income = 0.0
+        for symbol, q in qty.items():
+            snap = await fetch_stock_snapshot_coalesced(symbol)
+            div_yield, price = snap.get("div_yield_pct"), snap.get("current_price")
+            if isinstance(div_yield, (int, float)) and div_yield > 0 and isinstance(price, (int, float)):
+                annual_income += q * float(price) * (float(div_yield) / 100.0)
+            else:
+                annual_income += announced.get(symbol, 0.0)
+
+        rows.sort(key=lambda x: x["ex_date"] or x["event_date"])
         return {"upcoming": rows, "annual_income_projection": annual_income}
 
     async def benchmark_overlay(self, holdings: Iterable[Holding], benchmark: str = "NIFTY50") -> dict[str, Any]:

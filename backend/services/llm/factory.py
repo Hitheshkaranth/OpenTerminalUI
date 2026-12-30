@@ -4,7 +4,7 @@ from backend.config.settings import get_settings
 from backend.services.llm.base import LLMError
 from backend.services.llm.openai_compatible import OpenAICompatibleProvider
 
-AGENT_PROVIDERS = ("openrouter", "openai", "lmstudio", "gemini", "aimlapi", "martllm", "atlascloud")
+AGENT_PROVIDERS = ("openrouter", "openai", "lmstudio", "gemini", "aimlapi", "martllm", "atlascloud", "trustedrouter")
 
 # Fixed on purpose: the AI/ML API key is only ever sent to this host.
 AIMLAPI_BASE_URL = "https://api.aimlapi.com/v1"
@@ -12,11 +12,13 @@ AIMLAPI_BASE_URL = "https://api.aimlapi.com/v1"
 MARTLLM_BASE_URL = "https://api.martllm.com/v1"
 # Fixed on purpose: the Atlas Cloud key is only ever sent to this host.
 ATLASCLOUD_BASE_URL = "https://api.atlascloud.ai/v1"
+# Fixed on purpose: the TrustedRouter key is only ever sent to this host.
+TRUSTEDROUTER_BASE_URL = "https://api.trustedrouter.com/v1"
 
 
 def default_model_for(provider: str | None, settings) -> str:
-    """Model used when a request names none. LM Studio, AI/ML API, MartLLM and Atlas Cloud have their own model
-    setting because AGENT_MODEL holds OpenRouter ids (e.g. ':free') they do not serve."""
+    """Model used when a request names none. LM Studio, AI/ML API, MartLLM, Atlas Cloud and TrustedRouter
+    have their own model setting because AGENT_MODEL holds OpenRouter ids (e.g. ':free') they do not serve."""
     name = (provider or settings.agent_provider or "openrouter").lower()
     if name == "lmstudio":
         return settings.lm_studio_model
@@ -26,6 +28,8 @@ def default_model_for(provider: str | None, settings) -> str:
         return settings.martllm_model
     if name == "atlascloud":
         return settings.atlascloud_model
+    if name == "trustedrouter":
+        return settings.trustedrouter_model
     return settings.agent_model
 
 
@@ -101,6 +105,16 @@ def get_llm_provider(
             model=model or settings.atlascloud_model,
             timeout=timeout,
             # The router's ":free" OpenRouter ids are not Atlas Cloud model ids.
+            honor_model_chain=False,
+        )
+    if provider == "trustedrouter":
+        return OpenAICompatibleProvider(
+            base_url=TRUSTEDROUTER_BASE_URL,
+            api_key=api_key or settings.trustedrouter_api_key,
+            model=model or settings.trustedrouter_model,
+            timeout=timeout,
+            extra_headers={"X-Title": "OpenTerminalUI Agent"},
+            # The router's ":free" OpenRouter ids are not TrustedRouter model ids.
             honor_model_chain=False,
         )
     raise LLMError(f"Unknown agent provider: {provider}")
