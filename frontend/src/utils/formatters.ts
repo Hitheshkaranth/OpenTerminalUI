@@ -44,6 +44,8 @@ export function formatCompactMoney(value: number, currency?: string | null): str
     return new Intl.NumberFormat("en-US", {
       ...(/^[A-Z]{3}$/.test(ccy) ? { style: "currency", currency: ccy } : {}),
       notation: "compact",
+      // Node 22 / older V8 otherwise prints "$100.0B".
+      minimumFractionDigits: 0,
       maximumFractionDigits: 1,
     }).format(value);
   } catch {
