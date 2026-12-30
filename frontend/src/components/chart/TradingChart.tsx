@@ -66,6 +66,7 @@ import {
   hasVisibleSessionShading,
 } from "../../shared/chart/rendererCore";
 import { createRafBatcher } from "../../shared/chart/rafBatcher";
+import { computeAnchoredVwap, resolveAnchoredVwapAnchorIndex } from "../../shared/chart/anchoredVwap";
 
 import type {
   ExtendedHoursConfig,
@@ -1444,7 +1445,12 @@ export function TradingChart({
         }
         return;
       }
-      if ((drawModeRef.current === "hline" || drawModeRef.current === "vline") && nextDraw) {
+      if (
+        (drawModeRef.current === "hline" ||
+          drawModeRef.current === "vline" ||
+          drawModeRef.current === "anchored_vwap") &&
+        nextDraw
+      ) {
         const snapped = snapDrawingPoint(nextDraw, lastParsedRef.current);
         const toolType = drawModeRef.current;
         const preferredStyle =
@@ -1459,6 +1465,8 @@ export function TradingChart({
           style:
             Object.keys(preferredStyle).length > 0
               ? preferredStyle
+              : toolType === "anchored_vwap"
+              ? {}
               : toolType === "vline"
               ? { color: "#9b8cff", lineWidth: 1, lineStyle: "dashed" }
               : { color: terminalColors.drawingHLine, lineWidth: 1, lineStyle: "dashed" },
@@ -1826,6 +1834,34 @@ export function TradingChart({
           { time: anchor.time, price: priceBounds.low },
           { time: anchor.time, price: priceBounds.high },
         );
+      } else if (drawing.tool.type === "anchored_vwap") {
+        const anchor = getPrimaryDrawingAnchor(drawing);
+        if (!anchor) continue;
+        const { vwap, upperBands, lowerBands } = computeAnchoredVwap(
+          replayParsed,
+          resolveAnchoredVwapAnchorIndex(replayParsed, anchor.time),
+          drawing.anchoredVwap?.bandMultipliers,
+        );
+        const addCurve = (values: Array<number | null>, isBand: boolean) => {
+          const points = values.flatMap((value, index) =>
+            value === null ? [] : [{ time: replayParsed[index].time as UTCTimestamp, value }],
+          );
+          if (!points.length) return;
+          const line = chart.addSeries(LineSeries, {
+            color: getDrawingColor(drawing),
+            lineWidth: isBand ? 1 : getDrawingLineWidth(drawing),
+            lineStyle: resolveChartLineStyle(isBand ? "dashed" : drawing.style.lineStyle),
+            lastValueVisible: false,
+            priceLineVisible: false,
+            priceScaleId: mainPriceScaleId,
+          });
+          line.setData(points);
+          drawingLineSeriesRef.current.push(line);
+        };
+        addCurve(vwap, false);
+        if (drawing.anchoredVwap?.showBands !== false) {
+          for (const band of [...upperBands, ...lowerBands]) addCurve(band, true);
+        }
       }
     }
   }, [drawings, mainPriceScaleId, replayParsed]);
@@ -2183,7 +2219,10 @@ export function TradingChart({
           : d,
       ),
     );
-  }, [editingColor, editingFillColor, editingFillOpacity, editingLineStyle, editingLineWidth, selectedDrawingId]);
+    // Not keyed on selectedDrawingId: on selection the effect above still has to load the
+    // drawing's style into the editor. Writing the previous editor values back at the same
+    // time made the two effects swap styles forever.
+  }, [editingColor, editingFillColor, editingFillOpacity, editingLineStyle, editingLineWidth]);
 
   useEffect(() => {
     const onMove = (event: MouseEvent) => {
