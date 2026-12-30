@@ -1,9 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import {
   fetchReverseDcf,
-  type ReverseDcf,
   type ReverseDcfBasis,
   type ReverseDcfVerdict,
   type ReverseDcfParams,
@@ -74,47 +73,52 @@ function formatAssumption(
 
 const BASIS_LABELS: Record<ReverseDcfBasis, string> = { fcf: "Free cash flow", net_income: "Net income" };
 
-export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
-  const t = useT();
-  const [discountState, setDiscountState] = useState("0.12");
-  const [growthState, setGrowthState] = useState("0.04");
-  const [yearsState, setYearsState] = useState("10");
-  const [basisState, setBasisState] = useState<ReverseDcfBasis>("fcf");
+/** Only what the user has edited, as typed. Anything absent is left to the API's defaults. */
+type Overrides = { discount?: string; growth?: string; years?: string; basis?: ReverseDcfBasis };
 
-  const [applied, setApplied] = useState<ReverseDcfParams>({
-    discount_rate: 0.12,
-    terminal_growth: 0.04,
-    years: 10,
-    basis: "fcf",
-  });
+function parseOverride(text: string | undefined): number | undefined {
+  if (text == null || text.trim() === "") return undefined;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : undefined;
+}
+
+function toParams(overrides: Overrides): ReverseDcfParams {
+  const params: ReverseDcfParams = {};
+  const discount = parseOverride(overrides.discount);
+  const growth = parseOverride(overrides.growth);
+  const years = parseOverride(overrides.years);
+  if (discount !== undefined) params.discount_rate = discount;
+  if (growth !== undefined) params.terminal_growth = growth;
+  if (years !== undefined) params.years = years;
+  if (overrides.basis) params.basis = overrides.basis;
+  return params;
+}
+
+/** Keyed by symbol so edits, the pending debounce and the previous result never carry over to another company. */
+export function ReverseDcfCard(props: ReverseDcfCardProps) {
+  return <ReverseDcfCardForSymbol key={props.symbol} {...props} />;
+}
+
+function ReverseDcfCardForSymbol({ symbol, compact }: ReverseDcfCardProps) {
+  const t = useT();
+  const [overrides, setOverrides] = useState<Overrides>({});
+  const [applied, setApplied] = useState<ReverseDcfParams>({});
 
   useEffect(() => {
-    const handle = setTimeout(() => {
-      setApplied({
-        discount_rate: Number(discountState) || 0.12,
-        terminal_growth: Number(growthState) || 0.04,
-        years: Number(yearsState) || 10,
-        basis: basisState,
-      });
-    }, 400);
+    const handle = setTimeout(() => setApplied(toParams(overrides)), 400);
     return () => clearTimeout(handle);
-  }, [discountState, growthState, yearsState, basisState]);
+  }, [overrides]);
 
-  const { data, isLoading, isError, error, isRefetching, refetch } = useQuery({
-    queryKey: ["reverse-dcf", symbol, applied.discount_rate, applied.terminal_growth, applied.years, applied.basis],
+  const edit = (patch: Overrides) => setOverrides((current) => ({ ...current, ...patch }));
+
+  const { data, isLoading, isError, error, isRefetching } = useQuery({
+    queryKey: ["reverse-dcf", symbol, applied],
     queryFn: () => fetchReverseDcf(symbol, applied),
     enabled: Boolean(symbol),
     staleTime: 5 * 60 * 1000,
+    // Keeps the form mounted (and focused) while an edited assumption is being recalculated.
+    placeholderData: keepPreviousData,
   });
-
-  useEffect(() => {
-    if (!data) return;
-    setDiscountState(String(data.discount_rate));
-    setGrowthState(String(data.terminal_growth));
-    setYearsState(String(data.years));
-    setBasisState(data.basis);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
 
   const reverseDcf = data ?? null;
 
@@ -140,19 +144,23 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
     );
   }
 
-  if (isError) {
+  const errorMessage = isError ? (
+    <div role="alert" className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-3 py-2 ot-type-ui text-[11px] text-terminal-neg">
+      {error instanceof Error ? error.message : t("Failed to load reverse DCF.")}
+    </div>
+  ) : null;
+
+  // A rejected edit must leave the inputs on screen so the user can correct it.
+  const edited = Object.keys(overrides).length > 0;
+  if (errorMessage && !edited) {
     return (
       <TerminalPanel title={t("Reverse DCF")} subtitle={t("Error")}>
-        <div className="px-2.5 py-6">
-          <div className="rounded-sm border border-terminal-neg bg-terminal-neg/10 px-3 py-2 ot-type-ui text-[11px] text-terminal-neg">
-            {error instanceof Error ? error.message : t("Failed to load reverse DCF.")}
-          </div>
-        </div>
+        <div className="px-2.5 py-6">{errorMessage}</div>
       </TerminalPanel>
     );
   }
 
-  if (!reverseDcf) {
+  if (!reverseDcf && !errorMessage) {
     return (
       <TerminalPanel title={t("Reverse DCF")} subtitle={t("Not available yet")}>
         <div className="flex flex-col gap-2 px-2.5 py-6">
@@ -164,10 +172,9 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
     );
   }
 
-  const verdict = reverseDcf.verdict;
-  const meta = VERDICT_META[verdict];
-
-  if (compact) {
+  if (compact && reverseDcf) {
+    const verdict = reverseDcf.verdict;
+    const meta = VERDICT_META[verdict];
     // Prefer 5-year CAGRs; many companies only have 3 years of statements from the provider.
     // Never trust a partial payload to have every block: a missing `historical` crashed the Overview tab.
     const h = reverseDcf.historical ?? { revenue_cagr_3y: null, revenue_cagr_5y: null, profit_cagr_3y: null, profit_cagr_5y: null };
@@ -180,7 +187,9 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
         <div className="flex flex-col gap-3 px-2.5 py-3">
           {verdict === "not_meaningful" ? (
             <div className="rounded-sm border border-terminal-border bg-terminal-panel px-2.5 py-2 ot-type-ui text-terminal-muted text-[11px]">
-              {t("Implied growth is not meaningful with the current inputs.")}
+              {reverseDcf.implied_growth_pct == null
+                ? t("Implied growth is not meaningful with the current inputs.")
+                : t("There is no positive growth history to compare the implied growth with.")}
             </div>
           ) : null}
           <div className="flex items-baseline justify-between gap-2">
@@ -202,6 +211,13 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
           <div className="flex items-center justify-between gap-2">
             <span className="ot-type-label uppercase text-terminal-muted text-[10px]">{t("Read")}</span>
             <TerminalBadge variant={meta.variant}>{t(meta.label)}</TerminalBadge>
+          </div>
+          <div className="ot-type-ui text-[11px] text-terminal-muted">
+            {t("Assumes a {discount} discount rate and {growth} terminal growth over {years} years", {
+              discount: pctLabel(reverseDcf.discount_rate),
+              growth: pctLabel(reverseDcf.terminal_growth),
+              years: reverseDcf.years,
+            })}
           </div>
         </div>
       </TerminalPanel>
@@ -226,9 +242,10 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
               as="input"
               type="number"
               size="sm"
-              value={discountState}
+              value={overrides.discount ?? String(reverseDcf?.discount_rate ?? "")}
               step="0.01"
-              onChange={(e) => setDiscountState(e.target.value)}
+              onChange={(e) => edit({ discount: e.target.value })}
+              onBlur={(e) => e.target.value.trim() === "" && edit({ discount: undefined })}
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -237,9 +254,10 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
               as="input"
               type="number"
               size="sm"
-              value={growthState}
+              value={overrides.growth ?? String(reverseDcf?.terminal_growth ?? "")}
               step="0.005"
-              onChange={(e) => setGrowthState(e.target.value)}
+              onChange={(e) => edit({ growth: e.target.value })}
+              onBlur={(e) => e.target.value.trim() === "" && edit({ growth: undefined })}
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -248,21 +266,23 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
               as="input"
               type="number"
               size="sm"
-              value={yearsState}
+              value={overrides.years ?? String(reverseDcf?.years ?? "")}
               step="1"
-              onChange={(e) => setYearsState(e.target.value)}
+              onChange={(e) => edit({ years: e.target.value })}
+              onBlur={(e) => e.target.value.trim() === "" && edit({ years: undefined })}
             />
           </label>
           <div className="flex flex-col gap-1">
             <span className="ot-type-label uppercase text-terminal-muted text-[10px]">{t("Basis")}</span>
             <div className="inline-flex items-center gap-1 rounded-sm border border-terminal-border p-0.5">
               {(Object.keys(BASIS_LABELS) as ReverseDcfBasis[]).map((b) => {
-                const active = b === basisState;
+                const active = b === (overrides.basis ?? reverseDcf?.basis);
                 return (
                   <button
                     key={b}
                     type="button"
-                    onClick={() => setBasisState(b)}
+                    aria-pressed={active}
+                    onClick={() => edit({ basis: b })}
                     className={[
                       "flex-1 rounded-sm px-2 py-1 ot-type-label text-[10px]",
                       active ? "border-terminal-accent bg-terminal-accent/20 text-terminal-accent" : "text-terminal-muted hover:text-terminal-text",
@@ -278,6 +298,10 @@ export function ReverseDcfCard({ symbol, compact }: ReverseDcfCardProps) {
           </div>
         </div>
 
+        {errorMessage}
+
+        {reverseDcf ? (
+        <>
         <section className="flex flex-col gap-2">
           <h3 className="ot-type-subheading text-[12px] uppercase text-terminal-muted">{t("Assumptions")}</h3>
           <TerminalTable
@@ -345,11 +369,13 @@ columns={[
               {reverseDcf.notes.map((note, idx) => (
                 <li key={idx} className="flex gap-2 border-l border-terminal-border pl-2">
                   <span className="text-terminal-muted">•</span>
-                  <span className="truncate">{note}</span>
+                  <span className="min-w-0 break-words">{note}</span>
                 </li>
               ))}
             </ul>
           </section>
+        ) : null}
+        </>
         ) : null}
       </div>
     </TerminalPanel>

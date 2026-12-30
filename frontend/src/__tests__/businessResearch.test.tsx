@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -209,6 +209,97 @@ describe("ReverseDcfCard", () => {
     });
     expect(screen.queryByText("Implied growth is not meaningful with the current inputs.")).not.toBeInTheDocument();
     expect(screen.getByText("18.5%")).toBeInTheDocument();
+  });
+
+  const card = (symbol: string, client: QueryClient) => (
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <ReverseDcfCard symbol={symbol} />
+      </QueryClientProvider>
+    </MemoryRouter>
+  );
+  const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const pause = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+
+  it("sends no assumptions on first load and shows the rates the API returns", async () => {
+    mockFetchReverseDcf.mockResolvedValue(makeReverseDcf({ currency: "USD", discount_rate: 0.09, terminal_growth: 0.025 }));
+    render(card("AAPL", newClient()));
+
+    expect(await screen.findByLabelText("Discount rate")).toHaveValue(0.09);
+    expect(screen.getByLabelText("Terminal growth")).toHaveValue(0.025);
+    await pause(500); // past the debounce
+    expect(mockFetchReverseDcf.mock.calls).toEqual([["AAPL", {}]]);
+  });
+
+  it("names the API's rates in compact mode", async () => {
+    mockFetchReverseDcf.mockResolvedValue(makeReverseDcf({ discount_rate: 0.09, terminal_growth: 0.025 }));
+    renderWithProviders(<ReverseDcfCard symbol="AAPL" compact />);
+    expect(await screen.findByText("Assumes a 9.0% discount rate and 2.5% terminal growth over 10 years")).toBeInTheDocument();
+  });
+
+  it("explains an implied growth that has no history to compare with", async () => {
+    mockFetchReverseDcf.mockResolvedValue(makeReverseDcf({ verdict: "not_meaningful", implied_growth_pct: 7.5 }));
+    renderWithProviders(<ReverseDcfCard symbol="AAPL" compact />);
+    expect(await screen.findByText("There is no positive growth history to compare the implied growth with.")).toBeInTheDocument();
+    expect(screen.getByText("7.5%")).toBeInTheDocument();
+  });
+
+  it("sends only the edited field after the debounce", async () => {
+    mockFetchReverseDcf.mockResolvedValue(makeReverseDcf({ discount_rate: 0.09, terminal_growth: 0.025 }));
+    render(card("AAPL", newClient()));
+    const input = await screen.findByLabelText("Terminal growth");
+
+    fireEvent.change(input, { target: { value: "0" } });
+    expect(mockFetchReverseDcf).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockFetchReverseDcf).toHaveBeenCalledTimes(2));
+    expect(mockFetchReverseDcf).toHaveBeenLastCalledWith("AAPL", { terminal_growth: 0 });
+  });
+
+  it("does not overwrite typing or remount the input when a slower response lands", async () => {
+    let finish: (value: ReverseDcf) => void = () => undefined;
+    mockFetchReverseDcf
+      .mockResolvedValueOnce(makeReverseDcf({ discount_rate: 0.09 }))
+      .mockReturnValueOnce(new Promise<ReverseDcf>((resolve) => { finish = resolve; }))
+      .mockReturnValue(new Promise(() => undefined));
+    render(card("AAPL", newClient()));
+    const input = await screen.findByLabelText("Discount rate");
+
+    fireEvent.change(input, { target: { value: "0.1" } });
+    await waitFor(() => expect(mockFetchReverseDcf).toHaveBeenCalledTimes(2));
+    fireEvent.change(input, { target: { value: "0.11" } });
+    await act(async () => finish(makeReverseDcf({ discount_rate: 0.1 })));
+
+    expect(screen.getByLabelText("Discount rate")).toBe(input);
+    expect(input).toHaveValue(0.11);
+  });
+
+  it("keeps the inputs on screen when an edit is rejected", async () => {
+    mockFetchReverseDcf.mockResolvedValueOnce(makeReverseDcf()).mockRejectedValue(new Error("Discount rate is too high"));
+    render(card("AAPL", newClient()));
+    fireEvent.change(await screen.findByLabelText("Discount rate"), { target: { value: "0.9" } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Discount rate is too high");
+    expect(screen.getByLabelText("Discount rate")).toHaveValue(0.9);
+  });
+
+  it("drops the user's overrides when the symbol changes", async () => {
+    mockFetchReverseDcf.mockImplementation((symbol: string) =>
+      Promise.resolve(makeReverseDcf({ symbol, discount_rate: symbol === "TCS" ? 0.12 : 0.09 })),
+    );
+    const client = newClient();
+    const { rerender } = render(card("AAPL", client));
+    fireEvent.change(await screen.findByLabelText("Discount rate"), { target: { value: "0.2" } });
+    rerender(card("TCS", client)); // while the debounce is still pending
+
+    await waitFor(() => expect(screen.getByLabelText("Discount rate")).toHaveValue(0.12));
+    await pause(500);
+    expect(mockFetchReverseDcf.mock.calls).toEqual([["AAPL", {}], ["TCS", {}]]);
+  });
+
+  it("wraps long notes instead of truncating them", async () => {
+    mockFetchReverseDcf.mockResolvedValue(makeReverseDcf({ notes: ["A long note"] }));
+    render(card("AAPL", newClient()));
+    expect(await screen.findByText("A long note")).not.toHaveClass("truncate");
   });
 });
 

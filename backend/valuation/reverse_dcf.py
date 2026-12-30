@@ -3,6 +3,10 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any, Optional, Tuple
 
+from backend.core.fundamental_scores import currency_mismatch
+from backend.underwriting.rates import default_rates
+from backend.underwriting.statements import is_financial, load_statements
+
 # Reverse DCF — back out the annual cash-flow growth rate that justifies today's
 # enterprise value, then judge how demanding that growth is versus the company's
 # own historical revenue/profit CAGR.
@@ -17,6 +21,7 @@ _MIN_GROWTH = -0.5
 _MAX_GROWTH = 1.0
 _BISECT_TOL = 1e-6
 _YEARS_PER_CAGR = 365.25
+_FISCAL_DRIFT = timedelta(days=45)  # 52/53-week fiscal years do not end on the same date
 
 
 def _to_float(value: Any) -> Optional[float]:
@@ -30,73 +35,6 @@ def _to_float(value: Any) -> Optional[float]:
         return out if out == out else None
     except (TypeError, ValueError):
         return None
-
-
-def _parse_date(value: Any) -> Optional[datetime]:
-    if not value or not isinstance(value, str):
-        return None
-    value = value.strip()
-    for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%SZ"):
-        try:
-            return datetime.strptime(value, fmt)
-        except ValueError:
-            continue
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).replace(tzinfo=None)
-    except ValueError:
-        return None
-
-
-def _yahoo_series(payload: Any, key: str) -> list[Tuple[datetime, float]]:
-    if not isinstance(payload, dict):
-        return []
-    yf = payload.get("yahoo_fundamentals")
-    if not isinstance(yf, dict):
-        return []
-    series = yf.get(key)
-    if not isinstance(series, dict):
-        return []
-    out: list[Tuple[datetime, float]] = []
-    for item in series.get("value") or []:
-        if not isinstance(item, dict):
-            continue
-        rv = item.get("reportedValue")
-        raw = rv.get("raw") if isinstance(rv, dict) else rv
-        value = _to_float(raw)
-        d = _parse_date(item.get("asOfDate") or item.get("period"))
-        if value is None or d is None:
-            continue
-        out.append((d, value))
-    return out
-
-
-def _fmp_series(rows: Any, field: str) -> list[Tuple[datetime, float]]:
-    out: list[Tuple[datetime, float]] = []
-    if not isinstance(rows, list):
-        return out
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        value = _to_float(row.get(field))
-        d = _parse_date(row.get("date") or row.get("calendarYear"))
-        if value is None or d is None:
-            continue
-        out.append((d, value))
-    return out
-
-
-def _series_union(*lists: list[Tuple[datetime, float]]) -> list[Tuple[datetime, float]]:
-    merged: list[Tuple[datetime, float]] = []
-    for lst in lists:
-        if lst:
-            merged.extend(lst)
-    return merged
-
-
-def _latest(points: list[Tuple[datetime, float]]) -> Optional[float]:
-    if not points:
-        return None
-    return sorted(points, key=lambda x: x[0])[-1][1]
 
 
 def projected_ev(cf0: float, discount_rate: float, growth: float, terminal_growth: float, years: int) -> float:
@@ -174,7 +112,7 @@ def _cagr(points: list[Tuple[datetime, float]], horizon_years: float) -> Optiona
     ordered = sorted(points, key=lambda x: x[0])
     latest_date, latest_value = ordered[-1]
     cutoff = latest_date - timedelta(days=int(horizon_years * _YEARS_PER_CAGR))
-    starts = [p for p in ordered if p[0] <= cutoff]
+    starts = [p for p in ordered if p[0] <= cutoff + _FISCAL_DRIFT]
     if not starts:
         return None
     start_date, start_value = starts[-1]
@@ -214,33 +152,6 @@ def verdict_for(implied_growth: float, hist_growth: float) -> str:
     return "undemanding"
 
 
-def extract_fundamentals(financials: Any) -> dict[str, Any]:
-    if not isinstance(financials, dict):
-        return {"revenue": [], "profit": [], "fcf": [], "net_debt": None}
-    fmp_inc = financials.get("fmp_income", []) or []
-    fmp_bal = financials.get("fmp_balance", []) or []
-    fmp_cf = financials.get("fmp_cashflow", []) or []
-
-    revenue = _series_union(_yahoo_series(financials, "annualTotalRevenue"), _fmp_series(fmp_inc, "revenue"))
-    profit = _series_union(_yahoo_series(financials, "annualNetIncome"), _fmp_series(fmp_inc, "netIncome"))
-    fcf = _series_union(_yahoo_series(financials, "annualFreeCashFlow"), _fmp_series(fmp_cf, "freeCashFlow"))
-
-    net_debt_series = _series_union(_yahoo_series(financials, "annualNetDebt"), _fmp_series(fmp_bal, "netDebt"))
-    net_debt = _latest(net_debt_series)
-    if net_debt is None:
-        debt = _latest(_series_union(_yahoo_series(financials, "annualTotalDebt"), _fmp_series(fmp_bal, "totalDebt")))
-        cash = _latest(_series_union(_yahoo_series(financials, "annualCashAndCashEquivalents"), _fmp_series(fmp_bal, "cashAndCashEquivalents")))
-        if debt is not None and cash is not None:
-            net_debt = debt - cash
-
-    return {
-        "revenue": revenue,
-        "profit": profit,
-        "fcf": fcf,
-        "net_debt": net_debt,
-    }
-
-
 def build_reverse_dcf(
     symbol: str,
     *,
@@ -248,12 +159,18 @@ def build_reverse_dcf(
     market_cap: Any,
     currency: Optional[str],
     financials: Any,
-    discount_rate: float,
-    terminal_growth: float,
+    discount_rate: Optional[float],
+    terminal_growth: Optional[float],
     years: int,
     basis: str = "fcf",
+    beta: Any = None,
+    sector: Optional[str] = None,
+    industry: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Pure builder: turn a snapshot + financials payload into a ReverseDcf document."""
+    """Pure builder: turn a snapshot + financials payload into a ReverseDcf document.
+
+    A rate left as ``None`` takes the shared default for the currency and beta.
+    """
     symbol_out = str(symbol).upper() if symbol else symbol
     basis = "net_income" if str(basis or "").strip().lower() == "net_income" else "fcf"
 
@@ -262,61 +179,76 @@ def build_reverse_dcf(
         "enterprise value (market cap + net debt)."
     ]
 
-    fund = extract_fundamentals(financials)
-    base_cf = _latest(fund["profit"]) if basis == "net_income" else _latest(fund["fcf"])
-    net_debt_out = fund["net_debt"]
-    has_net_debt = net_debt_out is not None
+    statements = load_statements(financials)
+    latest = statements[-1] if statements else None
+    financial = is_financial(statements, sector, industry)
+    mismatch = currency_mismatch(currency, latest.currency if latest else None)
 
-    enterprise_value = _to_float(market_cap)
-    if enterprise_value is not None and net_debt_out is not None:
-        enterprise_value += net_debt_out
+    default_discount, default_growth = default_rates(currency or (latest.currency if latest else None), beta)
+    discount_rate_f = float(default_discount if discount_rate is None else discount_rate)
+    terminal_growth_f = float(default_growth if terminal_growth is None else terminal_growth)
 
-    historical = historical_cagr(fund["revenue"], fund["profit"])
+    # The response has one currency label, so figures in another currency are withheld rather than mislabelled.
+    base_cf: Optional[float] = None
+    net_debt: Optional[float] = None
+    if latest is not None and not mismatch:
+        base_cf = latest.net_income if basis == "net_income" else latest.free_cash_flow
+        if latest.total_debt is not None and latest.cash is not None:
+            net_debt = latest.total_debt - latest.cash
+
+    market_cap_f = _to_float(market_cap)
+    if market_cap_f is not None and market_cap_f <= 0:
+        market_cap_f = None
+    enterprise_value = market_cap_f + net_debt if market_cap_f is not None and net_debt is not None else None
+    if financial:
+        enterprise_value = None
+
+    def series(name: str) -> list[Tuple[datetime, float]]:
+        return [(datetime.fromisoformat(s.fiscal_end), getattr(s, name)) for s in statements if getattr(s, name) is not None]
+
+    historical = historical_cagr(series("revenue"), series("net_income"))
     hist = _best_historical(historical)
 
-    implied = solve_implied_growth(base_cf, discount_rate, terminal_growth, int(years), enterprise_value)
+    implied = solve_implied_growth(base_cf, discount_rate_f, terminal_growth_f, int(years), enterprise_value)
     implied_pct: Optional[float] = None
 
-    verdict = "reasonable"
+    verdict = "not_meaningful"
     if implied is not None:
         implied_pct = round(implied * 100, 4)
         if hist is None:
-            notes.append(
-                "No positive historical growth available; verdict is benchmarked against a 0% baseline."
-            )
-            hist = 0.0
-        verdict = verdict_for(implied, hist)
-    else:
-        verdict = "not_meaningful"
-        if base_cf is None or base_cf <= 0:
-            notes.append("Base cash flow is non-positive; no meaningful implied growth.")
-        elif _to_float(market_cap) is None:
-            notes.append("Market cap unavailable; enterprise value cannot be formed.")
-        elif discount_rate <= terminal_growth:
-            notes.append("Discount rate is not greater than the terminal growth rate; no solution.")
+            notes.append("No positive historical growth is available, so the implied growth has nothing to be compared with.")
         else:
-            notes.append(
-                "No implied growth in the range [{:.0f}%, {:.0f}%]; the market price "
-                "implies growth outside the solvable band.".format(_MIN_GROWTH * 100, _MAX_GROWTH * 100)
-            )
+            verdict = verdict_for(implied, hist)
+    elif financial:
+        notes.append("Free cash flow and enterprise value do not apply to banks and insurers.")
+    elif mismatch:
+        notes.append(f"{mismatch}, so the two cannot be compared.")
+    elif base_cf is None:
+        notes.append("Base cash flow is missing from the latest annual statement.")
+    elif base_cf <= 0:
+        notes.append("Base cash flow is non-positive; no meaningful implied growth.")
+    elif market_cap_f is None:
+        notes.append("Market cap unavailable; enterprise value cannot be formed.")
+    elif net_debt is None:
+        notes.append("Debt or cash is missing from the balance sheet; enterprise value cannot be formed.")
+    elif enterprise_value <= 0:
+        notes.append("Net cash exceeds the market cap, so enterprise value is not positive.")
+    elif discount_rate_f <= terminal_growth_f:
+        notes.append("Discount rate is not greater than the terminal growth rate; no solution.")
+    else:
+        notes.append(
+            "No implied growth in the range [{:.0f}%, {:.0f}%]; the market price "
+            "implies growth outside the solvable band.".format(_MIN_GROWTH * 100, _MAX_GROWTH * 100)
+        )
 
-    if not has_net_debt:
-        notes.append("Net debt unavailable from the balance sheet; assumed zero when pricing enterprise value.")
-
-    discount_rate_f = float(discount_rate)
-    rates = [
-        round(discount_rate_f - 0.02, 6),
-        round(discount_rate_f - 0.01, 6),
-        discount_rate_f,
-        round(discount_rate_f + 0.01, 6),
-        round(discount_rate_f + 0.02, 6),
-    ]
-    growths = [0.02, 0.03, 0.04, 0.05, 0.06]
+    # Centred on the applied rates, so the middle cell is the headline figure.
+    rates = [discount_rate_f if i == 0 else round(discount_rate_f + i * 0.01, 6) for i in range(-2, 3)]
+    growths = [terminal_growth_f if i == 0 else round(terminal_growth_f + i * 0.005, 6) for i in range(-2, 3)]
     grid: list[list[Optional[float] | None]] = []
     for r in rates:
         row: list[Optional[float]] = []
         for g_t in growths:
-            if r <= g_t:
+            if r <= 0 or r <= g_t:
                 row.append(None)
                 continue
             g = solve_implied_growth(base_cf, r, g_t, int(years), enterprise_value)
@@ -327,12 +259,12 @@ def build_reverse_dcf(
         "symbol": symbol_out,
         "currency": currency,
         "price": _to_float(price),
-        "market_cap": _to_float(market_cap),
-        "net_debt": net_debt_out,
+        "market_cap": market_cap_f,
+        "net_debt": net_debt,
         "basis": basis,
         "base_cash_flow": base_cf,
         "discount_rate": discount_rate_f,
-        "terminal_growth": float(terminal_growth),
+        "terminal_growth": terminal_growth_f,
         "years": int(years),
         "implied_growth_pct": implied_pct,
         "historical": historical,

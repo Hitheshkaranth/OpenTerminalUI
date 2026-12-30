@@ -33,6 +33,13 @@ vi.mock("../components/security/PriceOverviewChart", () => ({
   PriceOverviewChart: () => <div>Mock Price Chart</div>,
 }));
 
+vi.mock("../components/underwriting/UnderwritingTab", () => ({
+  UnderwritingTab: ({ symbol }: { symbol: string }) => <div>Mock Underwrite {symbol}</div>,
+}));
+vi.mock("../components/business/ReverseDcfCard", () => ({
+  ReverseDcfCard: ({ compact }: { compact?: boolean }) => <div>{compact ? "Reverse DCF compact" : "Reverse DCF full"}</div>,
+}));
+
 function LocationProbe() {
   const location = useLocation();
   return <div data-testid="location-search">{location.search}</div>;
@@ -85,5 +92,22 @@ describe("SecurityHub tab URL sync", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /financials/i }));
     expect(screen.getByTestId("location-search").textContent).toContain("tab=financials");
+  });
+
+  it("opens Underwrite from the URL, after Financials, with the full reverse DCF", async () => {
+    renderHub("/equity/security/AAPL?tab=underwrite");
+
+    const tab = await screen.findByRole("tab", { name: "Underwrite" });
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(tab.previousElementSibling?.textContent).toBe("Financials");
+    expect(screen.getByText("Mock Underwrite AAPL")).toBeInTheDocument();
+    expect(screen.getByText("Reverse DCF full")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Financials" }));
+    expect(screen.queryByText(/Reverse DCF/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
+    expect(screen.getByText("Reverse DCF compact")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Underwrite" }));
+    expect(screen.getByTestId("location-search").textContent).toContain("tab=underwrite");
   });
 });

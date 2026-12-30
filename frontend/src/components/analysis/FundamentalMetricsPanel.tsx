@@ -1,73 +1,71 @@
 import { useScores } from "../../hooks/useStocks";
-import { formatPct } from "../../utils/formatters";
+import { formatMoney } from "../../utils/formatters";
 import { useT } from "../../i18n";
+import { altmanZone, measure, percent, piotroskiMeasure, piotroskiNote, type Measure } from "./ScoreCard";
 
 type Props = {
   ticker: string;
 };
 
-function fmt(value: number | undefined, digits = 2): string {
-  return typeof value === "number" ? value.toFixed(digits) : "-";
+function Tile({ label, value, note, color = "" }: { label: string; value: Measure; note?: string | null; color?: string }) {
+  const small = value.reason ?? note;
+  return (
+    <div className="rounded border border-terminal-border bg-terminal-panel p-3">
+      <div className="text-xs text-terminal-muted">{label}</div>
+      <div className={`mt-1 text-sm font-semibold ${value.text === null ? "text-terminal-muted" : color}`}>{value.text ?? "—"}</div>
+      {small && <div className="mt-1 text-xs text-terminal-muted">{small}</div>}
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: Measure }) {
+  return (
+    <div>
+      {label} {value.text ?? <span className="text-terminal-muted">— {value.reason}</span>}
+    </div>
+  );
 }
 
 export function FundamentalMetricsPanel({ ticker }: Props) {
   const t = useT();
   const { data, isLoading: loading, error } = useScores(ticker);
 
+  const altman = data && measure(t, data, "altman_z_score", data.altman_z_score, (v) => v.toFixed(2));
+  const zone = altman && altman.text !== null && data.altman_z_score !== null ? altmanZone(data.altman_z_score) : null;
+  const points = (v: number) => `${v.toFixed(2)}%`;
+  const times = (v: number) => `${v.toFixed(2)}x`;
+
   return (
     <div className="space-y-3">
       {loading && <div className="text-xs text-terminal-muted">{t("Loading fundamental metrics...")}</div>}
       {error && <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-3 text-xs text-terminal-neg">{t("Failed to load fundamental metrics")}</div>}
-      {data && (
+      {data && altman && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">{t("Piotroski F-Score")}</div>
-              <div className="mt-1 text-sm font-semibold">{fmt(data.piotroski_f_score, 0)} / 9</div>
-            </div>
-            <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">{t("Altman Z-Score")}</div>
-              <div className="mt-1 text-sm font-semibold">{fmt(data.altman_z_score)}</div>
-            </div>
-            <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">{t("Graham Number")}</div>
-              <div className="mt-1 text-sm font-semibold">{fmt(data.graham_number)}</div>
-            </div>
-            <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">{t("PEG Ratio")}</div>
-              <div className="mt-1 text-sm font-semibold">{fmt(data.peg_ratio)}</div>
-            </div>
-            <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-              <div className="text-xs text-terminal-muted">{t("Magic Formula Rank")}</div>
-              <div className="mt-1 text-sm font-semibold">{fmt(data.magic_formula_rank, 0)}</div>
-            </div>
+            <Tile label={t("Piotroski F-Score")} value={piotroskiMeasure(t, data)} note={piotroskiNote(t, data)} />
+            <Tile label={t("Altman Z-Score")} value={altman} note={zone && t(zone.label)} color={zone?.color} />
+            <Tile label={t("Graham Number")} value={measure(t, data, "graham_number", data.graham_number, (v) => formatMoney(v, data.currency))} />
+            <Tile label={t("PEG Ratio")} value={measure(t, data, "peg_ratio", data.peg_ratio, (v) => v.toFixed(2))} />
+            <Tile label={t("Earnings yield + ROIC")} value={measure(t, data, "magic_formula_rank", data.magic_formula_rank, percent)} />
           </div>
 
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs">
               <div className="mb-2 text-sm font-semibold">{t("DuPont Analysis")}</div>
-              <div>{t("Profit Margin:")} {formatPct(data.dupont_analysis.profit_margin * 100)}</div>
-              <div>{t("Asset Turnover:")} {fmt(data.dupont_analysis.asset_turnover, 4)}</div>
-              <div>{t("Equity Multiplier:")} {fmt(data.dupont_analysis.equity_multiplier, 4)}</div>
-              <div>{t("ROE:")} {formatPct(data.dupont_analysis.roe * 100)}</div>
+              <Row label={t("Profit Margin:")} value={measure(t, data, "dupont_analysis.profit_margin", data.dupont_analysis.profit_margin, percent)} />
+              <Row label={t("Asset Turnover:")} value={measure(t, data, "dupont_analysis.asset_turnover", data.dupont_analysis.asset_turnover, times)} />
+              <Row label={t("Equity Multiplier:")} value={measure(t, data, "dupont_analysis.equity_multiplier", data.dupont_analysis.equity_multiplier, times)} />
+              <Row label={t("ROE:")} value={measure(t, data, "dupont_analysis.roe", data.dupont_analysis.roe, percent)} />
             </div>
             <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs">
               <div className="mb-2 text-sm font-semibold">{t("Cash & Growth")}</div>
-              <div>{t("Cash Conversion Cycle: {days} days", { days: fmt(data.cash_conversion_cycle) })}</div>
-              <div>{t("FCF Yield:")} {formatPct(data.fcf_yield_pct)}</div>
-              <div>{t("Revenue CAGR (3Y):")} {formatPct(data.cagr.revenue_3y_pct)}</div>
-              <div>{t("Profit CAGR (3Y):")} {formatPct(data.cagr.profit_3y_pct)}</div>
-            </div>
-          </div>
-
-          <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs">
-            <div className="mb-2 text-sm font-semibold">{t("DVM Score")}</div>
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-              <div>{t("Durability:")} {fmt(data.dvm_score.durability, 1)}</div>
-              <div>{t("Valuation:")} {fmt(data.dvm_score.valuation, 1)}</div>
-              <div>{t("Momentum:")} {fmt(data.dvm_score.momentum, 1)}</div>
-              <div>{t("Overall:")} {fmt(data.dvm_score.overall, 1)}</div>
-              <div>{t("Band:")} {data.dvm_score.band || "-"}</div>
+              <Row
+                label={t("Cash Conversion Cycle:")}
+                value={measure(t, data, "cash_conversion_cycle", data.cash_conversion_cycle, (v) => t("{days} days", { days: v.toFixed(0) }))}
+              />
+              <Row label={t("FCF Yield:")} value={measure(t, data, "fcf_yield_pct", data.fcf_yield_pct, points)} />
+              <Row label={t("Revenue CAGR (3Y):")} value={measure(t, data, "cagr.revenue_3y_pct", data.cagr.revenue_3y_pct, points)} />
+              <Row label={t("Profit CAGR (3Y):")} value={measure(t, data, "cagr.profit_3y_pct", data.cagr.profit_3y_pct, points)} />
             </div>
           </div>
         </>

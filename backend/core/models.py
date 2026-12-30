@@ -224,11 +224,15 @@ class DcfRequest(BaseModel):
 
 
 class DcfResponse(BaseModel):
-    enterprise_value: float
-    equity_value: float
+    enterprise_value: float | None = None
+    equity_value: float | None = None
     per_share_value: float | None = None
-    terminal_value: float
-    projection: list[dict[str, float | int]]
+    terminal_value: float | None = None
+    projection: list[dict[str, float | int]] = Field(default_factory=list)
+    currency: str | None = None
+    unavailable_reason: str | None = None
+    # base_fcf, growth_rate, discount_rate, terminal_growth, net_debt, years
+    assumptions: dict[str, float | int] | None = None
 
 
 class SearchResult(BaseModel):

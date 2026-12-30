@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from backend.core.fundamental_scores import piotroski_f_score
+
 DESCRIPTION = "Piotroski 9-point fundamental strength score"
 FIELDS_REQUIRED = [
     "net_income",
@@ -22,29 +24,7 @@ FIELDS_REQUIRED = [
 VISUALIZATION_CONFIG = {"type": "scorecard_grid", "components": 9}
 
 
-def _num(row: dict[str, Any], key: str, default: float = 0.0) -> float:
-    value = row.get(key, default)
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
 def compute(financials: dict[str, Any], **_: Any) -> dict[str, Any]:
-    checks = [
-        _num(financials, "net_income") > 0,
-        _num(financials, "operating_cash_flow") > 0,
-        _num(financials, "roa") > _num(financials, "roa_prev"),
-        _num(financials, "operating_cash_flow") > _num(financials, "net_income"),
-        _num(financials, "lt_debt_ratio") < _num(financials, "lt_debt_ratio_prev", 1e9),
-        _num(financials, "current_ratio") > _num(financials, "current_ratio_prev"),
-        _num(financials, "shares_outstanding") <= _num(financials, "shares_outstanding_prev", _num(financials, "shares_outstanding")),
-        _num(financials, "gross_margin") > _num(financials, "gross_margin_prev"),
-        _num(financials, "asset_turnover") > _num(financials, "asset_turnover_prev"),
-    ]
-    score = int(sum(1 for item in checks if item))
-    return {
-        "value": score,
-        "max": 9,
-        "components": [1 if item else 0 for item in checks],
-    }
+    """A check with a missing input is None: neither passed nor failed."""
+    checks = piotroski_f_score(financials)
+    return {"value": checks["value"], "max": 9, "evaluated": checks["evaluated"], "components": checks["components"]}

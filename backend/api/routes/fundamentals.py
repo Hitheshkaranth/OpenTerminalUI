@@ -11,14 +11,17 @@ from backend.core.fundamental_scores import (
     altman_z_score,
     cagr,
     cash_conversion_cycle,
-    dvm_score,
+    currency_mismatch,
     dupont_analysis,
     fcf_yield,
     graham_number,
     magic_formula_rank,
     peg_ratio,
     piotroski_f_score,
+    return_on_invested_capital,
+    statement_years_back,
 )
+from backend.underwriting.statements import AnnualStatement, is_financial, load_statements
 
 router = APIRouter()
 _shareholding_service = ShareholdingService()
@@ -226,57 +229,32 @@ def _to_float(value: Any) -> float | None:
         return None
 
 
-def _pick_float(row: dict[str, Any], keys: list[str]) -> float | None:
-    for key in keys:
-        if key in row:
-            out = _to_float(row.get(key))
-            if out is not None:
-                return out
-    return None
+_LABELS = {"ebit": "EBIT", "capex": "capital expenditure", "shares": "share count", "cash": "cash balance"}
+_NOT_FOR_FINANCIALS = "Not applicable to banks and insurers"
 
 
-def _yahoo_ts_to_rows(yahoo_data: dict, prefix: str, field_map: dict[str, str]) -> list[dict[str, Any]]:
-    """Convert Yahoo timeseries data to FMP-compatible rows sorted by date desc."""
-    date_data: dict[str, dict[str, Any]] = {}
-    for yahoo_suffix, fmp_key in field_map.items():
-        full_key = f"{prefix}{yahoo_suffix}"
-        series = yahoo_data.get(full_key, {})
-        values = series.get("value") or []
-        for item in values:
-            if not isinstance(item, dict):
-                continue
-            date = item.get("asOfDate") or ""
-            rv = item.get("reportedValue")
-            val = rv.get("raw") if isinstance(rv, dict) else rv
-            if date and val is not None:
-                if date not in date_data:
-                    date_data[date] = {"date": date}
-                date_data[date][fmp_key] = val
-    return sorted(date_data.values(), key=lambda x: x.get("date", ""), reverse=True)
+def _absent(row: AnnualStatement | None, *names: str, when: str = "") -> list[str]:
+    """Plain-English names of the statement lines that ``row`` does not have."""
+    return [when + _LABELS.get(n, n.replace("_", " ")) for n in names if row is None or getattr(row, n) is None]
 
 
-_YAHOO_INCOME_MAP = {
-    "TotalRevenue": "revenue", "CostOfRevenue": "costOfRevenue",
-    "GrossProfit": "grossProfit", "OperatingIncome": "operatingIncome",
-    "NetIncome": "netIncome", "DilutedEPS": "epsdiluted", "BasicEPS": "eps",
-    "Ebitda": "ebitda", "DilutedAverageShares": "weightedAverageShsOutDil",
-    "BasicAverageShares": "weightedAverageShsOut", "OperatingExpense": "operatingExpenses",
-    "PretaxIncome": "incomeBeforeTax", "TaxProvision": "incomeTaxExpense",
-}
-_YAHOO_BALANCE_MAP = {
-    "TotalAssets": "totalAssets",
-    "TotalLiabilitiesNetMinorityInterest": "totalLiabilities",
-    "StockholdersEquity": "totalStockholdersEquity",
-    "TotalDebt": "totalDebt", "WorkingCapital": "workingCapital",
-    "TangibleBookValue": "tangibleBookValue", "NetDebt": "netDebt",
-    "ShareIssued": "commonStock",
-    "TotalEquityGrossMinorityInterest": "retainedEarnings",
-    "InvestedCapital": "investedCapital",
-}
-_YAHOO_CASHFLOW_MAP = {
-    "FreeCashFlow": "freeCashFlow", "OperatingCashFlow": "operatingCashFlow",
-    "CapitalExpenditure": "capitalExpenditure",
-}
+def _ratio(numerator: float | None, denominator: float | None) -> float | None:
+    if numerator is None or denominator is None or denominator <= 0:
+        return None
+    return numerator / denominator
+
+
+def _piotroski_inputs(row: AnnualStatement | None, suffix: str = "") -> dict[str, float | None]:
+    if row is None:
+        return {}
+    return {
+        f"roa{suffix}": _ratio(row.net_income, row.total_assets),
+        f"lt_debt_ratio{suffix}": _ratio(row.long_term_debt, row.total_assets),
+        f"current_ratio{suffix}": _ratio(row.current_assets, row.current_liabilities),
+        f"shares_outstanding{suffix}": row.shares,
+        f"gross_margin{suffix}": _ratio(row.gross_profit, row.revenue),
+        f"asset_turnover{suffix}": _ratio(row.revenue, row.total_assets),
+    }
 
 
 @router.get("/stocks/{ticker}/scores")
@@ -287,154 +265,151 @@ async def scores(ticker: str) -> dict[str, Any]:
 
     snapshot = await fetch_stock_snapshot_coalesced(symbol)
     fetcher = await get_unified_fetcher()
-    fin = await fetcher.fetch_10yr_financials(symbol)
-    income_rows = fin.get("fmp_income") or []
-    balance_rows = fin.get("fmp_balance") or []
-    cash_rows = fin.get("fmp_cashflow") or []
+    statements = load_statements(await fetcher.fetch_10yr_financials(symbol))
+    now = statements[-1] if statements else AnnualStatement(fiscal_end="", source="")
+    prev = statement_years_back(statements, 1)
+    back3 = statement_years_back(statements, 3)
+    financial = is_financial(statements, snapshot.get("sector"), snapshot.get("industry"))
+    not_applicable = _NOT_FOR_FINANCIALS if financial else None
+    mismatch = currency_mismatch(snapshot.get("currency"), now.currency)
+    market_cap = _to_float(snapshot.get("market_cap"))
+    no_market_cap = [] if market_cap else ["market cap"]
+    pe = _to_float(snapshot.get("pe")) or None
 
-    # If FMP returned nothing, fall back to Yahoo timeseries data
-    yahoo_data = fin.get("yahoo_fundamentals") or {}
-    if not income_rows and yahoo_data:
-        income_rows = _yahoo_ts_to_rows(yahoo_data, "annual", _YAHOO_INCOME_MAP)
-    if not balance_rows and yahoo_data:
-        balance_rows = _yahoo_ts_to_rows(yahoo_data, "annual", _YAHOO_BALANCE_MAP)
-    if not cash_rows and yahoo_data:
-        cash_rows = _yahoo_ts_to_rows(yahoo_data, "annual", _YAHOO_CASHFLOW_MAP)
+    missing: dict[str, list[str]] = {}
 
-    latest_income = income_rows[0] if income_rows else {}
-    prev_income = income_rows[1] if len(income_rows) > 1 else {}
-    latest_balance = balance_rows[0] if balance_rows else {}
-    prev_balance = balance_rows[1] if len(balance_rows) > 1 else {}
-    latest_cash = cash_rows[0] if cash_rows else {}
+    def settle(
+        name: str, value: float | None, digits: int | None = None, *,
+        blocked: str | None = None, absent: list[str] | None = None, otherwise: str = "The inputs must be positive",
+    ) -> float | None:
+        """Return the value, or None with the reason recorded under ``name``."""
+        if blocked or value is None:
+            missing[name] = [blocked] if blocked else absent or [otherwise]
+            return None
+        return value if digits is None else round(value, digits)
 
-    revenue = _pick_float(latest_income, ["revenue", "totalRevenue"])
-    revenue_prev = _pick_float(prev_income, ["revenue", "totalRevenue"])
-    net_income = _pick_float(latest_income, ["netIncome"])
-    net_income_prev = _pick_float(prev_income, ["netIncome"])
-    gross_profit = _pick_float(latest_income, ["grossProfit"])
-    gross_profit_prev = _pick_float(prev_income, ["grossProfit"])
-    operating_income = _pick_float(latest_income, ["operatingIncome", "ebit"])
-    diluted_eps = _pick_float(latest_income, ["epsdiluted", "eps", "dilutedEPS"])
+    checks = piotroski_f_score({
+        "net_income": now.net_income,
+        "operating_cash_flow": now.operating_cash_flow,
+        **_piotroski_inputs(now),
+        **_piotroski_inputs(prev, "_prev"),
+    })
+    if financial:
+        checks = {"value": None, "evaluated": 0}
+        missing["piotroski_f_score"] = [_NOT_FOR_FINANCIALS]
+    elif checks["evaluated"] < 9:
+        yearly = ("net_income", "total_assets", "long_term_debt", "current_assets", "current_liabilities",
+                  "shares", "gross_profit", "revenue")
+        missing["piotroski_f_score"] = (
+            _absent(now, "operating_cash_flow", *yearly)
+            + (_absent(prev, *yearly, when="prior-year ") if prev else ["a prior-year statement"])
+        ) or ["Some ratios need positive denominators"]
 
-    total_assets = _pick_float(latest_balance, ["totalAssets"])
-    total_assets_prev = _pick_float(prev_balance, ["totalAssets"])
-    total_liabilities = _pick_float(latest_balance, ["totalLiabilities"])
-    total_debt = _pick_float(latest_balance, ["totalDebt", "longTermDebt"])
-    total_debt_prev = _pick_float(prev_balance, ["totalDebt", "longTermDebt"])
-    current_assets = _pick_float(latest_balance, ["totalCurrentAssets"])
-    current_assets_prev = _pick_float(prev_balance, ["totalCurrentAssets"])
-    current_liabilities = _pick_float(latest_balance, ["totalCurrentLiabilities"])
-    current_liabilities_prev = _pick_float(prev_balance, ["totalCurrentLiabilities"])
-    stock_equity = _pick_float(latest_balance, ["totalStockholdersEquity"])
-    retained_earnings = _pick_float(latest_balance, ["retainedEarnings"])
-    receivables = _pick_float(latest_balance, ["netReceivables", "accountsReceivables"])
-    inventory = _pick_float(latest_balance, ["inventory"])
-    payables = _pick_float(latest_balance, ["accountPayables"])
-    shares_out = _pick_float(latest_income, ["weightedAverageShsOutDil", "weightedAverageShsOut"])
-    shares_out_prev = _pick_float(prev_income, ["weightedAverageShsOutDil", "weightedAverageShsOut"])
-
-    operating_cash = _pick_float(latest_cash, ["operatingCashFlow", "netCashProvidedByOperatingActivities"])
-    free_cash = _pick_float(latest_cash, ["freeCashFlow"])
-    capex = _pick_float(latest_cash, ["capitalExpenditure"])
-    if free_cash is None and operating_cash is not None and capex is not None:
-        free_cash = operating_cash - capex
-
-    roa = (net_income / total_assets) if net_income is not None and total_assets not in (None, 0) else None
-    roa_prev = (net_income_prev / total_assets_prev) if net_income_prev is not None and total_assets_prev not in (None, 0) else None
-    gross_margin = (gross_profit / revenue) if gross_profit is not None and revenue not in (None, 0) else None
-    gross_margin_prev = (gross_profit_prev / revenue_prev) if gross_profit_prev is not None and revenue_prev not in (None, 0) else None
-    asset_turnover = (revenue / total_assets) if revenue is not None and total_assets not in (None, 0) else None
-    asset_turnover_prev = (revenue_prev / total_assets_prev) if revenue_prev is not None and total_assets_prev not in (None, 0) else None
-    current_ratio = (current_assets / current_liabilities) if current_assets is not None and current_liabilities not in (None, 0) else None
-    current_ratio_prev = (current_assets_prev / current_liabilities_prev) if current_assets_prev is not None and current_liabilities_prev not in (None, 0) else None
-
-    piotroski_input = {
-        "roa": roa,
-        "roa_prev": roa_prev,
-        "cfo": operating_cash,
-        "net_income": net_income,
-        "long_term_debt": total_debt,
-        "long_term_debt_prev": total_debt_prev,
-        "total_assets": total_assets,
-        "total_assets_prev": total_assets_prev,
-        "current_ratio": current_ratio,
-        "current_ratio_prev": current_ratio_prev,
-        "shares_outstanding": shares_out,
-        "shares_outstanding_prev": shares_out_prev,
-        "gross_margin": gross_margin,
-        "gross_margin_prev": gross_margin_prev,
-        "asset_turnover": asset_turnover,
-        "asset_turnover_prev": asset_turnover_prev,
-    }
-    piotroski = piotroski_f_score(piotroski_input)
-
-    wc = (current_assets - current_liabilities) if current_assets is not None and current_liabilities is not None else None
-    altman = altman_z_score(
-        {
-            "working_capital": wc,
-            "retained_earnings": retained_earnings,
-            "ebit": operating_income,
-            "market_value_equity": snapshot.get("market_cap"),
-            "total_liabilities": total_liabilities,
-            "sales": revenue,
-            "total_assets": total_assets,
-        }
+    working_capital = (
+        now.current_assets - now.current_liabilities
+        if now.current_assets is not None and now.current_liabilities is not None else None
     )
+    altman = altman_z_score({
+        "working_capital": working_capital,
+        "retained_earnings": now.retained_earnings,
+        "ebit": now.ebit,
+        "market_value_equity": market_cap,
+        "total_liabilities": now.total_liabilities,
+        "sales": now.revenue,
+        "total_assets": now.total_assets,
+    })
+    altman = settle(
+        "altman_z_score", altman, 4, blocked=not_applicable or mismatch,
+        absent=_absent(now, "current_assets", "current_liabilities", "retained_earnings", "ebit",
+                       "total_liabilities", "revenue", "total_assets") + no_market_cap)
 
-    book_value_per_share = (stock_equity / shares_out) if stock_equity is not None and shares_out else None
-    graham = graham_number(diluted_eps or 0.0, book_value_per_share or 0.0)
+    graham = settle(
+        "graham_number", graham_number(_ratio(now.net_income, now.shares), _ratio(now.equity, now.shares)), 4,
+        blocked=mismatch, absent=_absent(now, "net_income", "shares", "equity"),
+        otherwise="Earnings and book value per share must be positive")
 
-    pe = _to_float(snapshot.get("pe")) or 0.0
-    earnings_growth_pct = ((net_income - net_income_prev) / abs(net_income_prev) * 100.0) if net_income is not None and net_income_prev not in (None, 0) else 0.0
-    peg = peg_ratio(pe, earnings_growth_pct)
+    prior_income = prev.net_income if prev else None
+    growth = (
+        (now.net_income - prior_income) / prior_income * 100.0
+        if now.net_income is not None and prior_income is not None and prior_income > 0 else None
+    )
+    growth = settle(
+        "earnings_growth_pct", growth, absent=_absent(now, "net_income") + _absent(prev, "net_income", when="prior-year "),
+        otherwise="Prior-year net income was not positive")
+    pe = settle("pe", pe, absent=["P/E ratio"])
+    peg = settle(
+        "peg_ratio", peg_ratio(pe, growth), 4,
+        absent=missing.get("pe", []) + missing.get("earnings_growth_pct", []),
+        otherwise="P/E and earnings growth must be positive")
+    earnings_yield = settle("earnings_yield", 1.0 / pe if pe else None, absent=["P/E ratio"])
 
-    earnings_yield = (1.0 / pe) if pe else 0.0
-    roic_base = (total_assets - current_liabilities) if total_assets is not None and current_liabilities is not None else None
-    roic = (operating_income / roic_base) if operating_income is not None and roic_base not in (None, 0) else 0.0
-    magic_rank = magic_formula_rank(earnings_yield, roic)
+    def no_capital(row: AnnualStatement | None, when: str = "") -> list[str]:
+        return _absent(row, "equity", "total_debt", when=when) if row is None or row.invested_capital is None else []
 
-    dupont = dupont_analysis(net_income or 0.0, revenue or 0.0, total_assets or 0.0, stock_equity or 0.0)
-    cogs = _pick_float(latest_income, ["costOfRevenue"])
-    dso = ((receivables / revenue) * 365.0) if receivables is not None and revenue not in (None, 0) else 0.0
-    dio = ((inventory / cogs) * 365.0) if inventory is not None and cogs not in (None, 0) else 0.0
-    dpo = ((payables / cogs) * 365.0) if payables is not None and cogs not in (None, 0) else 0.0
-    ccc = cash_conversion_cycle(dso, dio, dpo)
-    fcfy = fcf_yield(free_cash or 0.0, _to_float(snapshot.get("market_cap")) or 0.0)
+    roic = settle(
+        "roic", return_on_invested_capital(
+            now.ebit, now.tax_rate, now.invested_capital, prev.invested_capital if prev else None),
+        blocked=not_applicable,
+        absent=_absent(now, "ebit", "tax_rate") + no_capital(now) + no_capital(prev, "prior-year "),
+        otherwise="Average equity plus debt must be positive")
+    magic_rank = settle(
+        "magic_formula_rank", magic_formula_rank(earnings_yield, roic), 6,
+        absent=missing.get("earnings_yield", []) + missing.get("roic", []))
 
-    revenue_cagr_3y = 0.0
-    profit_cagr_3y = 0.0
-    if len(income_rows) > 3:
-        rev_3y = _pick_float(income_rows[3], ["revenue", "totalRevenue"])
-        ni_3y = _pick_float(income_rows[3], ["netIncome"])
-        if revenue is not None and rev_3y is not None:
-            revenue_cagr_3y = cagr(rev_3y, revenue, 3)
-        if net_income is not None and ni_3y is not None:
-            profit_cagr_3y = cagr(ni_3y, net_income, 3)
+    dupont = dupont_analysis(now.net_income, now.revenue, now.total_assets, now.equity)
+    for name, inputs in {
+        "profit_margin": ("net_income", "revenue"),
+        "asset_turnover": ("revenue", "total_assets"),
+        "equity_multiplier": ("total_assets", "equity"),
+        "roe": ("net_income", "equity"),
+    }.items():
+        settle(name, dupont[name], absent=_absent(now, *inputs))
 
-    durability = max(0.0, min(100.0, (piotroski / 9.0) * 100.0))
-    valuation = 80.0 if pe <= 15 else 65.0 if pe <= 25 else 45.0 if pe <= 40 else 30.0
-    momentum = 50.0
-    dvm = dvm_score(durability, valuation, momentum)
+    def days(balance: float | None, flow: float | None) -> float | None:
+        ratio = _ratio(balance, flow)
+        return None if ratio is None else ratio * 365.0
+
+    ccc = settle(
+        "cash_conversion_cycle",
+        cash_conversion_cycle(
+            days(now.receivables, now.revenue), days(now.inventory, now.cost_of_revenue), days(now.payables, now.cost_of_revenue)),
+        2, blocked=not_applicable,
+        absent=_absent(now, "receivables", "revenue", "inventory", "cost_of_revenue", "payables"))
+    fcfy = settle(
+        "fcf_yield_pct", fcf_yield(now.free_cash_flow, market_cap), 4, blocked=not_applicable or mismatch,
+        absent=_absent(now, "free_cash_flow") + no_market_cap)
+
+    def growth_3y(name: str, line: str) -> float | None:
+        return settle(
+            name, cagr(getattr(back3, line) if back3 else None, getattr(now, line), 3), 4,
+            absent=_absent(now, line) + (_absent(back3, line, when="three-years-earlier ") if back3 else ["a statement from three years earlier"]),
+            otherwise="The figure must be positive in both years")
 
     return {
         "ticker": symbol,
-        "piotroski_f_score": piotroski,
-        "altman_z_score": round(altman, 4),
-        "graham_number": round(graham, 4),
-        "peg_ratio": round(peg, 4),
-        "magic_formula_rank": round(magic_rank, 6),
+        "currency": now.currency,
+        "fiscal_end": now.fiscal_end or None,
+        "source": now.source or None,
+        "financial": financial,
+        "piotroski_f_score": checks["value"],
+        "piotroski_evaluated": checks["evaluated"],
+        "piotroski_total": 9,
+        "altman_z_score": altman,
+        "graham_number": graham,
+        "peg_ratio": peg,
+        "magic_formula_rank": magic_rank,
         "dupont_analysis": dupont,
-        "cash_conversion_cycle": round(ccc, 2),
-        "fcf_yield_pct": round(fcfy, 4),
+        "cash_conversion_cycle": ccc,
+        "fcf_yield_pct": fcfy,
         "cagr": {
-            "revenue_3y_pct": round(revenue_cagr_3y, 4),
-            "profit_3y_pct": round(profit_cagr_3y, 4),
+            "revenue_3y_pct": growth_3y("revenue_3y_pct", "revenue"),
+            "profit_3y_pct": growth_3y("profit_3y_pct", "net_income"),
         },
-        "dvm_score": dvm,
         "inputs": {
             "pe": pe,
-            "earnings_growth_pct": earnings_growth_pct,
+            "earnings_growth_pct": growth,
             "earnings_yield": earnings_yield,
             "roic": roic,
         },
+        "missing": missing,
     }

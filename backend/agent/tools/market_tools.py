@@ -758,6 +758,7 @@ def build_default_registry(user_id: str | None = None) -> ToolRegistry:
     from backend.agent.tools.macro_tools import macro_tool_specs
     from backend.agent.tools.analytics_tools import analytics_tool_specs
     from backend.agent.tools.filings_tools import filings_tool_specs
+    from backend.agent.tools.underwriting_tools import underwriting_tool_specs
 
     if user_id:
         from backend.agent.tools.dossier_tools import dossier_tool_specs
@@ -781,6 +782,7 @@ def build_default_registry(user_id: str | None = None) -> ToolRegistry:
         *macro_tool_specs(),
         *analytics_tool_specs(user_id),
         *filings_tool_specs(),
+        *underwriting_tool_specs(),
     ])
     reg.register(ToolSpec(
         name="screen_stocks",

@@ -1,5 +1,6 @@
 import { api } from "./base";
 import { countryForExchange } from "../lib/instrument";
+import type { ValuationCase } from "./underwriting";
 
 /** Dossiers use country codes; screen context may carry an exchange instead. */
 export function dossierMarket(value?: string | null): "US" | "IN" {
@@ -81,6 +82,7 @@ export interface ResearchDossier {
   source_fetch_enabled?: boolean;
   source_fetch?: { status: string; message: string; attempted_at: string; imported: number; duplicates: number } | null;
   materiality_threshold: number;
+  valuation_case?: ValuationCase | null;
   revision: number;
   created_at: string;
   updated_at: string;

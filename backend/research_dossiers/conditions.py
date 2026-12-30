@@ -40,6 +40,18 @@ def period_key(value):
     return None
 
 
+def prefer_sourced(candidates: list[dict]) -> list[dict]:
+    """Computed figures fill gaps only: a sourced observation wins for the same period, and a
+    computed one is dropped when its period cannot be ordered against the sourced ones."""
+    sourced = [item for item in candidates if item.get("origin") != "computed"]
+    if not sourced:
+        return candidates
+    periods = {period_key(item["period"]) for item in sourced}
+    kinds = {period and period[0] for period in periods}
+    return [item for item in candidates if item.get("origin") != "computed" or (
+        period_key(item["period"]) not in periods and kinds == {(period_key(item["period"]) or (None,))[0]})]
+
+
 def evaluate_conditions(payload: dict, observed: dict | None = None) -> list[dict]:
     # A later monitored version of the same evidence supersedes its curated value only here.
     evidence = {e["id"]: e for e in payload.get("evidence", [])}
@@ -56,8 +68,10 @@ def evaluate_conditions(payload: dict, observed: dict | None = None) -> list[dic
                 and bool(item.get("period"))
                 and isinstance(item.get("value"), (int, float))
                 and published and published <= current_time
-                and item.get("quote") and (item.get("source_url") or item.get("document_id"))):
+                and (item.get("formula") if item.get("origin") == "computed" else
+                     item.get("quote") and (item.get("source_url") or item.get("document_id")))):
                 candidates.append(item)
+        candidates = prefer_sourced(candidates)
         periods = {item.get("period") for item in candidates}
         parsed = [period_key(period) for period in periods]
         incomparable = len(periods) > 1 and (any(p is None for p in parsed) or len({p[0] for p in parsed if p}) > 1)

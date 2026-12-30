@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from backend.api.deps import get_db
 from backend.auth.deps import get_current_user
 from backend.research_dossiers import service
+from backend.research_dossiers.computed import fetch_observations, wanted_metrics
 from backend.research_dossiers.models import ResearchDossier, DossierRevision
 from backend.research_dossiers.schemas import DossierCreate, DossierUpdate, MonitorRequest, EarningsReviewRequest
 
@@ -74,7 +75,8 @@ async def check_dossier(dossier_id: str, payload: MonitorRequest | None = None,
         from backend.research_dossiers.source_fetch import fetch_sources
         await fetch_sources(db, row, force=True)
     evidence = [e.model_dump(mode="json") for e in payload.evidence] if payload and payload.evidence is not None else None
-    return service.monitor(db, row, evidence)
+    computed = await fetch_observations(row.symbol) if wanted_metrics(row.payload) else None
+    return service.monitor(db, row, evidence, computed)
 
 
 @router.get("/{dossier_id}/export")

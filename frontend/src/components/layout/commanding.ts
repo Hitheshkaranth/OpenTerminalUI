@@ -14,6 +14,7 @@ export type CommandFunctionCode =
   | "GP"
   | "CH"
   | "FA"
+  | "UW"
   | "NEWS"
   | "OPT"
   | "ALERT"
@@ -111,6 +112,7 @@ export const COMMAND_FUNCTIONS: CommandFunctionSpec[] = [
   { code: "GP", label: "Graph Price", description: "Open chart tab", securityScoped: true, aliases: ["CHART"] },
   { code: "CH", label: "Chart Workstation", description: "Open chart workstation with active symbol", securityScoped: true, aliases: ["WORKSTATION"] },
   { code: "FA", label: "Financial Analysis", description: "Open financials tab", securityScoped: true, aliases: ["FIN", "FUNDAMENTALS"] },
+  { code: "UW", label: "Underwrite", description: "Open business quality, valuation cases and price-implied growth", securityScoped: true, aliases: ["UNDERWRITE"] },
   { code: "NEWS", label: "News", description: "Open news (global or ticker-specific)", aliases: ["N"] },
   { code: "OPT", label: "Options", description: "Open options / F&O view", securityScoped: true, aliases: ["OPTIONS"] },
   { code: "ALERT", label: "Alerts", description: "Open symbol alert workflows", securityScoped: true, aliases: ["ALERTS", "AL"] },
@@ -165,6 +167,7 @@ const TICKER_FUNCTION_HINTS: Array<{
 }> = [
   { func: "DES", title: "Overview", subtitle: "Open the security overview" },
   { func: "FA", title: "Financials", subtitle: "Open financial statements and ratios" },
+  { func: "UW", title: "Underwrite", subtitle: "Weigh business quality and value against price" },
   { func: "CH", title: "Chart Workstation", subtitle: "Load the symbol into chart workstation" },
   { func: "NEWS", title: "News", subtitle: "Open ticker-specific news" },
   { func: "OPT", title: "Option Chain", subtitle: "Open options and derivatives" },
@@ -367,6 +370,8 @@ function securityFuncToTab(func: CommandFunctionCode): string {
       return "chart";
     case "FA":
       return "financials";
+    case "UW":
+      return "underwrite";
     case "NEWS":
       return "news";
     case "EST":
@@ -566,6 +571,7 @@ export function executeParsedCommand(parsed: ParsedCommand, navigate: NavigateFu
       case "GP":
       case "CH":
       case "FA":
+      case "UW":
       case "OPT":
       case "ALERT":
       case "EST":

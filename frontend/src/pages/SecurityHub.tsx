@@ -16,6 +16,7 @@ import { PriceOverviewChart } from "../components/security/PriceOverviewChart";
 import { BusinessMetricsSection } from "../components/business/BusinessMetricsSection";
 import { ReverseDcfCard } from "../components/business/ReverseDcfCard";
 import { ValueChainSection } from "../components/business/ValueChainSection";
+import { UnderwritingTab } from "../components/underwriting/UnderwritingTab";
 import { ConcallSummaries } from "../components/filings/ConcallSummaries";
 import { FilingsWorkspace } from "../components/filings/FilingsWorkspace";
 import { GrowthHeadwindsSummary } from "../components/filings/GrowthHeadwindsSummary";
@@ -47,11 +48,12 @@ import { ProvenanceChip } from "../components/common/ProvenanceChip";
 import { useT } from "../i18n";
 import { formatDateTime as fmtDateTime } from "../i18n/format";
 
-type HubTab = "overview" | "financials" | "chart" | "news" | "ownership" | "estimates" | "peers" | "esg" | "tape" | "insider" | "filings";
+type HubTab = "overview" | "financials" | "underwrite" | "chart" | "news" | "ownership" | "estimates" | "peers" | "esg" | "tape" | "insider" | "filings";
 
 const HUB_TABS: TerminalTabItem[] = [
   { id: "overview", label: "Overview" },
   { id: "financials", label: "Financials" },
+  { id: "underwrite", label: "Underwrite" },
   { id: "chart", label: "Chart" },
   { id: "news", label: "News" },
   { id: "ownership", label: "Ownership" },
@@ -382,7 +384,7 @@ export function SecurityHubPage() {
               <MetricCell label="Volume" value={fmtCompact(stock.volume)} />
             </div>
           </div>
-          <div className="mt-2 flex items-center justify-between">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <TerminalTabs
               items={hubTabs}
               value={tab}
@@ -839,8 +841,11 @@ export function SecurityHubPage() {
           </div>
         ) : null}
         {tab === "financials" ? (
-          <div className="grid gap-2">
-            <BusinessMetricsSection symbol={activeTicker} market={selectedMarket} />
+          <BusinessMetricsSection symbol={activeTicker} market={selectedMarket} />
+        ) : null}
+        {tab === "underwrite" ? (
+          <div className="grid min-w-0 grid-cols-1 gap-2">
+            <UnderwritingTab symbol={activeTicker} market={selectedMarket} />
             <ReverseDcfCard symbol={activeTicker} market={selectedMarket} />
           </div>
         ) : null}

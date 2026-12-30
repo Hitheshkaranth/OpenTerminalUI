@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from datetime import datetime, date, timezone
-from typing import Literal
+import json
+from typing import Annotated, Any, Literal
 from uuid import uuid4
-from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, Field, ConfigDict, field_serializer, field_validator, model_serializer, model_validator
+from backend.underwriting.routes import Assumptions
 
 
 class Evidence(BaseModel):
@@ -22,6 +24,19 @@ class Evidence(BaseModel):
     period: str | None = Field(default=None, max_length=80)
     document_id: int | None = None
     page: int | None = Field(default=None, ge=1)
+    origin: Literal["sourced", "computed"] = "sourced"
+    formula: str | None = Field(default=None, max_length=2000)
+
+    @model_serializer(mode="wrap")
+    def omit_default_origin(self, handler):
+        # Sourced evidence keeps its original stored shape, so records saved before
+        # these fields existed do not look changed the next time they are compared.
+        data = handler(self)
+        if data.get("origin") == "sourced":
+            del data["origin"]
+        if data.get("formula") is None:
+            data.pop("formula", None)
+        return data
 
     @field_validator("source_url")
     @classmethod
@@ -29,6 +44,16 @@ class Evidence(BaseModel):
         if value and not value.startswith(("https://", "http://")):
             raise ValueError("Source URL must use http or https")
         return value
+
+
+def _sourced_only(values: list[Evidence] | None) -> list[Evidence] | None:
+    if any(e.origin != "sourced" or e.formula is not None or e.id.startswith("computed:") for e in values or []):
+        raise ValueError("Computed evidence is created by the server and cannot be submitted")
+    return values
+
+
+# Every payload a caller can send uses this; only server code builds computed evidence.
+SourcedEvidence = Annotated[list[Evidence], AfterValidator(_sourced_only)]
 
 
 class ThesisCondition(BaseModel):
@@ -100,6 +125,37 @@ class EarningsReviewRequest(BaseModel):
     review: EarningsReview
 
 
+MAX_VALUATION_CHARS = 100_000
+
+
+class ValuationCase(BaseModel):
+    """What the user believed, and what it was worth, on the day the case was saved."""
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    saved_at: datetime
+    price: float | None = Field(default=None, gt=0)
+    price_currency: str | None = Field(default=None, max_length=16)
+    statement_currency: str | None = Field(default=None, max_length=16)
+    fiscal_end: date | None = None
+    variant_view: str = Field(default="", max_length=50000)  # same cap as thesis
+    assumptions: Assumptions
+    valuation: dict[str, Any]
+
+    @field_validator("valuation")
+    @classmethod
+    def bounded_json(cls, value):
+        try:
+            size = len(json.dumps(value, allow_nan=False))
+        except (TypeError, ValueError, RecursionError):
+            raise ValueError("Valuation must be plain JSON with finite numbers") from None
+        if size > MAX_VALUATION_CHARS:
+            raise ValueError("Valuation is too large")
+        return value
+
+    @field_serializer("assumptions")
+    def contract_shape(self, value):
+        return value.model_dump(mode="json", exclude_none=True)
+
+
 class DossierCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     title: str = Field(min_length=1, max_length=240)
@@ -111,7 +167,8 @@ class DossierCreate(BaseModel):
     earnings_reviews: list[EarningsReview] = Field(default_factory=list, max_length=100)
     catalysts: list[str] = Field(default_factory=list, max_length=100)
     invalidation_conditions: list[str] = Field(default_factory=list, max_length=100)
-    evidence: list[Evidence] = Field(default_factory=list, max_length=500)
+    evidence: SourcedEvidence = Field(default_factory=list, max_length=500)
+    valuation_case: ValuationCase | None = None
     linked_run_ids: list[str] = Field(default_factory=list, max_length=100)
     portfolio_id: str | None = Field(default=None, max_length=64)
     monitoring_enabled: bool = False
@@ -144,7 +201,8 @@ class DossierUpdate(BaseModel):
     thesis_conditions: list[ThesisCondition] | None = None
     catalysts: list[str] | None = None
     invalidation_conditions: list[str] | None = None
-    evidence: list[Evidence] | None = None
+    evidence: SourcedEvidence | None = None
+    valuation_case: ValuationCase | None = None
     linked_run_ids: list[str] | None = None
     portfolio_id: str | None = None
     monitoring_enabled: bool | None = None
@@ -154,7 +212,7 @@ class DossierUpdate(BaseModel):
 
 class MonitorRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    evidence: list[Evidence] | None = Field(default=None, max_length=500)
+    evidence: SourcedEvidence | None = Field(default=None, max_length=500)
 
     @field_validator("evidence")
     @classmethod

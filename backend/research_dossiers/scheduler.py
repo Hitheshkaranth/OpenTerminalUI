@@ -5,6 +5,7 @@ import asyncio
 import logging
 import os
 from backend.shared.db import SessionLocal
+from backend.research_dossiers.computed import recent_observations, wanted_metrics
 from backend.research_dossiers.models import ResearchDossier
 from backend.research_dossiers.service import monitor
 
@@ -12,7 +13,12 @@ logger = logging.getLogger(__name__)
 _task: asyncio.Task | None = None
 
 
-def check_enabled_dossiers() -> dict:
+def _computed_symbols() -> set[str]:
+    with SessionLocal() as db:
+        return {r.symbol for r in db.query(ResearchDossier).all() if wanted_metrics(r.payload)}
+
+
+def check_enabled_dossiers(computed: dict[str, list[dict]] | None = None) -> dict:
     checked = failed = 0
     with SessionLocal() as db:
         ids = [r.id for r in db.query(ResearchDossier).all() if r.payload.get("monitoring_enabled")]
@@ -25,7 +31,7 @@ def check_enabled_dossiers() -> dict:
                 if row.payload.get("source_fetch_enabled"):
                     from backend.research_dossiers.source_fetch import fetch_sources
                     asyncio.run(fetch_sources(db, row))
-                monitor(db, row)
+                monitor(db, row, computed=(computed or {}).get(row.symbol))
                 checked += 1
             except Exception:
                 db.rollback()
@@ -38,7 +44,9 @@ async def _loop():
     while True:
         await asyncio.sleep(900)
         try:
-            await asyncio.to_thread(check_enabled_dossiers)
+            # Provider clients belong to this loop; the worker thread below runs its own.
+            computed = await recent_observations(await asyncio.to_thread(_computed_symbols))
+            await asyncio.to_thread(check_enabled_dossiers, computed)
         except asyncio.CancelledError:
             raise
         except Exception:

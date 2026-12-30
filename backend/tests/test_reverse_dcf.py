@@ -23,13 +23,15 @@ def _sample_financials():
             "annualTotalRevenue": _yahoo_series(
                 [100, 110, 121, 133, 146, 161], ["2018-03-31", "2019-03-31", "2020-03-31", "2021-03-31", "2022-03-31", "2023-03-31"]
             ),
+            "annualCurrentAssets": _yahoo_series([300], ["2023-03-31"]),
             "annualNetIncome": _yahoo_series(
                 [10, 12, 14, 16, 18, 21], ["2018-03-31", "2019-03-31", "2020-03-31", "2021-03-31", "2022-03-31", "2023-03-31"]
             ),
             "annualFreeCashFlow": _yahoo_series(
                 [100, 110, 121, 133, 146, 161], ["2018-03-31", "2019-03-31", "2020-03-31", "2021-03-31", "2022-03-31", "2023-03-31"]
             ),
-            "annualNetDebt": _yahoo_series([500], ["2023-03-31"]),
+            "annualTotalDebt": _yahoo_series([700], ["2023-03-31"]),
+            "annualCashAndCashEquivalents": _yahoo_series([200], ["2023-03-31"]),
         },
         "fmp_income": [],
         "fmp_balance": [],
@@ -248,3 +250,74 @@ def test_reverse_dcf_route_no_market_cap_not_meaningful(monkeypatch):
     payload = r.json()
     assert payload["verdict"] == "not_meaningful"
     assert payload["implied_growth_pct"] is None
+
+
+def _build(financials, **overrides):
+    args = dict(price=10.0, market_cap=2500.0, currency="INR", financials=financials,
+                discount_rate=0.12, terminal_growth=0.03, years=10, basis="fcf")
+    return rd.build_reverse_dcf("ACME", **{**args, **overrides})
+
+
+@pytest.mark.parametrize("currency,beta,expected", [("USD", 1.0, (0.09, 0.025)), ("INR", 1.0, (0.12, 0.05)), ("USD", 2.0, (0.135, 0.025))])
+def test_unset_rates_follow_currency_and_beta(currency, beta, expected):
+    out = _build(_sample_financials(), currency=currency, beta=beta, discount_rate=None, terminal_growth=None)
+    assert (out["discount_rate"], out["terminal_growth"]) == expected
+
+
+def test_missing_net_debt_is_not_assumed_zero():
+    fin = _sample_financials()
+    del fin["yahoo_fundamentals"]["annualTotalDebt"]
+    out = _build(fin)
+    assert out["net_debt"] is None and out["implied_growth_pct"] is None
+    assert out["verdict"] == "not_meaningful"
+    assert any("Debt or cash is missing" in n for n in out["notes"])
+
+
+def test_no_history_gives_no_verdict_instead_of_a_zero_baseline():
+    fin = _sample_financials()
+    for key, series in fin["yahoo_fundamentals"].items():
+        series["value"] = series["value"][-1:]
+    out = _build(fin)
+    assert out["implied_growth_pct"] is not None
+    assert out["verdict"] == "not_meaningful"
+
+
+def test_currency_mismatch_withholds_statement_figures():
+    fin = _sample_financials()
+    for item in fin["yahoo_fundamentals"]["annualNetIncome"]["value"]:
+        item["currencyCode"] = "INR"
+    assert _build(fin)["implied_growth_pct"] is not None
+    out = _build(fin, currency="USD")
+    assert (out["base_cash_flow"], out["net_debt"], out["implied_growth_pct"]) == (None, None, None)
+    assert any("price is in USD but the statements are in INR" in n for n in out["notes"])
+
+
+def test_bank_is_not_meaningful():
+    out = _build(_sample_financials(), industry="Banks - Diversified")
+    assert out["implied_growth_pct"] is None
+    assert any("banks and insurers" in n for n in out["notes"])
+
+
+def test_three_year_growth_survives_52_week_fiscal_years():
+    from datetime import datetime
+
+    points = [(datetime(2022, 8, 28), 100.0), (datetime(2025, 8, 24), 133.1)]  # 1092 days
+    assert rd.historical_cagr(points, [])["revenue_cagr_3y"] == pytest.approx(0.1, abs=2e-3)
+
+
+@pytest.mark.parametrize("discount,terminal", [(None, None), (0.12, 0.03), (0.0875, 0.0225)])
+def test_sensitivity_grid_is_centred_on_the_applied_rates(discount, terminal):
+    out = _build(_sample_financials(), currency="USD", discount_rate=discount, terminal_growth=terminal)
+    grid = out["sensitivity"]
+    assert grid["discount_rates"][2] == out["discount_rate"]
+    assert grid["terminal_growths"][2] == out["terminal_growth"]
+    assert out["implied_growth_pct"] is not None
+    assert grid["implied_growth_pct"][2][2] == out["implied_growth_pct"]
+
+
+def test_sensitivity_cells_with_terminal_at_or_above_discount_are_null():
+    grid = _build(_sample_financials(), discount_rate=0.05, terminal_growth=0.04)["sensitivity"]
+    assert grid["discount_rates"] == [0.03, 0.04, 0.05, 0.06, 0.07]
+    assert grid["terminal_growths"] == [0.03, 0.035, 0.04, 0.045, 0.05]
+    assert grid["implied_growth_pct"][0] == [None] * 5
+    assert grid["implied_growth_pct"][2][4] is None

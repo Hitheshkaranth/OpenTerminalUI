@@ -201,6 +201,7 @@ export type PeerResponse = {
 };
 
 export type RelativeValuationResponse = {
+  unavailable_reason?: string | null;
   ticker: string;
   current_price: number | null;
   methods: Record<string, number | null>;
@@ -208,46 +209,65 @@ export type RelativeValuationResponse = {
   upside_pct: number | null;
 };
 
+export type DcfAssumptions = {
+  base_fcf: number | null;
+  growth_rate: number | null;
+  discount_rate: number | null;
+  terminal_growth: number | null;
+  net_debt: number | null;
+  years: number | null;
+};
+
+/** Rates in `assumptions` are fractions (0.12 = 12%). */
 export type DcfResponse = {
-  enterprise_value: number;
-  equity_value: number;
+  enterprise_value: number | null;
+  equity_value: number | null;
   per_share_value: number | null;
-  terminal_value: number;
+  terminal_value: number | null;
   projection: Array<Record<string, number>>;
+  currency: string | null;
+  unavailable_reason: string | null;
+  assumptions: DcfAssumptions | null;
 };
 
 export type FundamentalScoresResponse = {
   ticker: string;
-  piotroski_f_score: number;
-  altman_z_score: number;
-  graham_number: number;
-  peg_ratio: number;
-  magic_formula_rank: number;
+  currency: string | null;
+  fiscal_end: string | null;
+  source: string | null;
+  /** Bank or insurer: several measures do not apply. */
+  financial: boolean;
+  /** Checks passed, out of `piotroski_evaluated` (not out of `piotroski_total`). */
+  piotroski_f_score: number | null;
+  piotroski_evaluated: number;
+  piotroski_total: number;
+  altman_z_score: number | null;
+  graham_number: number | null;
+  peg_ratio: number | null;
+  /** Earnings yield + ROIC as a fraction; despite the name it is not a rank. */
+  magic_formula_rank: number | null;
+  /** Fractions. */
   dupont_analysis: {
-    profit_margin: number;
-    asset_turnover: number;
-    equity_multiplier: number;
-    roe: number;
+    profit_margin: number | null;
+    asset_turnover: number | null;
+    equity_multiplier: number | null;
+    roe: number | null;
   };
-  cash_conversion_cycle: number;
-  fcf_yield_pct: number;
+  cash_conversion_cycle: number | null;
+  /** Percent points. */
+  fcf_yield_pct: number | null;
   cagr: {
-    revenue_3y_pct: number;
-    profit_3y_pct: number;
+    revenue_3y_pct: number | null;
+    profit_3y_pct: number | null;
   };
-  dvm_score: {
-    durability: number;
-    valuation: number;
-    momentum: number;
-    overall: number;
-    band: string;
+  inputs: {
+    pe: number | null;
+    earnings_growth_pct: number | null;
+    earnings_yield: number | null;
+    roic: number | null;
   };
-  inputs?: {
-    pe?: number;
-    earnings_growth_pct?: number;
-    earnings_yield?: number;
-    roic?: number;
-  };
+  /** Field name -> plain-English inputs that were not available. */
+  missing: Record<string, string[]>;
 };
 
 export type PortfolioItem = {

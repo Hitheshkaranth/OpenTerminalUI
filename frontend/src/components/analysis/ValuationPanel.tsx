@@ -1,10 +1,35 @@
 import { useValuation, useDCF } from "../../hooks/useStocks";
-import { formatInr, formatPct } from "../../utils/formatters";
+import { formatCompactMoney, formatMoney, formatPct } from "../../utils/formatters";
 import { useT } from "../../i18n";
 
 type Props = {
   ticker: string;
 };
+
+type Format = (value: number) => string;
+
+/** Company-size amounts: crore for INR, $4.1T style otherwise. */
+function largeMoney(currency: string | null): Format {
+  return (value) => (currency?.toUpperCase() === "INR" ? formatMoney(value, currency) : formatCompactMoney(value, currency));
+}
+
+const percent: Format = (fraction) => formatPct(fraction * 100);
+
+function Cell({ label, value, format, reason, color = "text-terminal-text" }: { label: string; value: number | null | undefined; format: Format; reason: string; color?: string }) {
+  return (
+    <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
+      <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{label}</div>
+      {value == null ? (
+        <>
+          <div className="mt-1 font-semibold text-terminal-muted">—</div>
+          <div className="mt-1 text-terminal-muted">{reason}</div>
+        </>
+      ) : (
+        <div className={`mt-1 font-semibold tabular-nums ${color}`}>{format(value)}</div>
+      )}
+    </div>
+  );
+}
 
 export function ValuationPanel({ ticker }: Props) {
   const t = useT();
@@ -13,6 +38,12 @@ export function ValuationPanel({ ticker }: Props) {
 
   const loading = relLoading || dcfLoading;
   const error = relError || dcfError;
+  const notAvailable = t("Not available");
+  const hasDcf = dcf != null && [dcf.enterprise_value, dcf.equity_value, dcf.per_share_value, dcf.terminal_value].some((v) => v != null);
+  const relativeReason = relative?.unavailable_reason;
+  // The relative endpoint works from the share price, whose currency can differ from the statement
+  // currency the DCF reports (an ADR, for example), and names none. So: plain numbers.
+  const plain: Format = (value) => formatMoney(value, null);
 
   return (
     <div className="space-y-3">
@@ -25,48 +56,60 @@ export function ValuationPanel({ ticker }: Props) {
             <div className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">{t("DCF (Auto)")}</div>
             <span className="rounded border border-terminal-border bg-terminal-bg px-2 py-0.5 text-[11px] text-terminal-muted">{ticker.toUpperCase()}</span>
           </div>
-          <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Enterprise Value")}</div>
-              <div className="mt-1 font-semibold tabular-nums text-terminal-text">{formatInr(dcf.enterprise_value)}</div>
+          {dcf.unavailable_reason && (
+            <div className="mb-2 text-xs text-terminal-text">
+              {!hasDcf && t("No DCF value for this company:")} {t(dcf.unavailable_reason)}
             </div>
-            <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Equity Value")}</div>
-              <div className="mt-1 font-semibold tabular-nums text-terminal-text">{formatInr(dcf.equity_value)}</div>
+          )}
+          {(hasDcf || !dcf.unavailable_reason) && (
+            <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2 lg:grid-cols-4">
+              <Cell label={t("Enterprise Value")} value={dcf.enterprise_value} format={largeMoney(dcf.currency)} reason={notAvailable} />
+              <Cell label={t("Equity Value")} value={dcf.equity_value} format={largeMoney(dcf.currency)} reason={notAvailable} />
+              <Cell label={t("Per Share")} value={dcf.per_share_value} format={(v) => formatMoney(v, dcf.currency)} reason={notAvailable} />
+              <Cell label={t("Terminal Value")} value={dcf.terminal_value} format={largeMoney(dcf.currency)} reason={notAvailable} />
             </div>
-            <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Per Share")}</div>
-              <div className="mt-1 font-semibold tabular-nums text-terminal-text">{formatInr(dcf.per_share_value)}</div>
+          )}
+          {dcf.assumptions && (
+            <div className="mt-3">
+              <div className="mb-2 text-xs font-semibold text-terminal-muted">{t("Assumptions used")}</div>
+              <div className="grid grid-cols-2 gap-2 text-xs lg:grid-cols-3">
+                <Cell label={t("Starting free cash flow")} value={dcf.assumptions.base_fcf} format={largeMoney(dcf.currency)} reason={notAvailable} />
+                <Cell label={t("Growth rate")} value={dcf.assumptions.growth_rate} format={percent} reason={notAvailable} />
+                <Cell label={t("Discount rate")} value={dcf.assumptions.discount_rate} format={percent} reason={notAvailable} />
+                <Cell label={t("Terminal growth")} value={dcf.assumptions.terminal_growth} format={percent} reason={notAvailable} />
+                <Cell label={t("Net debt")} value={dcf.assumptions.net_debt} format={largeMoney(dcf.currency)} reason={notAvailable} />
+                <Cell label={t("Forecast years")} value={dcf.assumptions.years} format={String} reason={notAvailable} />
+              </div>
             </div>
-            <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Terminal Value")}</div>
-              <div className="mt-1 font-semibold tabular-nums text-terminal-text">{formatInr(dcf.terminal_value)}</div>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
       {relative && (
         <div className="rounded border border-terminal-border bg-terminal-panel p-4">
           <div className="mb-3 text-sm font-semibold uppercase tracking-wide text-terminal-accent">{t("Relative Valuation")}</div>
+          {relativeReason ? (
+            <div className="text-xs text-terminal-text">
+              {t("No relative value for this company:")} {t(relativeReason)}
+            </div>
+          ) : (
           <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2 lg:grid-cols-3">
             {relative.methods && Object.entries(relative.methods).map(([k, v]) => (
-              <div key={k} className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-                <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t(k.replace(/_/g, " "))}</div>
-                <div className="mt-1 font-semibold tabular-nums text-terminal-text">{formatInr(v)}</div>
-              </div>
+              <Cell key={k} label={t(k.replace(/_/g, " "))} value={v} format={plain} reason={notAvailable} />
             ))}
-            <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Blended Fair Value")}</div>
-              <div className="mt-1 font-semibold tabular-nums text-terminal-text">{formatInr(relative.blended_fair_value)}</div>
-            </div>
-            <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-terminal-muted">{t("Upside")}</div>
-              <div className={`mt-1 font-semibold tabular-nums ${Number(relative.upside_pct || 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
-                {formatPct(relative.upside_pct)}
-              </div>
-            </div>
+            <Cell label={t("Blended Fair Value")} value={relative.blended_fair_value} format={plain} reason={notAvailable} />
+            <Cell
+              label={t("Upside")}
+              value={relative.upside_pct}
+              format={formatPct}
+              reason={notAvailable}
+              color={(relative.upside_pct ?? 0) >= 0 ? "text-terminal-pos" : "text-terminal-neg"}
+            />
           </div>
+          )}
+          {relative.blended_fair_value != null && (
+            <div className="mt-2 text-xs text-terminal-muted">{t("Per share, in the currency the stock trades in.")}</div>
+          )}
         </div>
       )}
     </div>

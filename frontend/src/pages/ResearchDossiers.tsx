@@ -7,6 +7,7 @@ import { extractApiErrorMessage } from "../api/base";
 import { downloadBlob } from "../lib/downloadJson";
 import { useWorkspaceContextStore } from "../agent/workspaceContextStore";
 import { ThesisConditions } from "../components/research/ThesisConditions";
+import { SavedCase } from "../components/underwriting/SavedCase";
 import { EarningsReview } from "../components/research/EarningsReview";
 import { ResearchExperiments } from "../components/research/ResearchExperiments";
 import { DossierEvidenceSearch } from "../components/research/DossierEvidenceSearch";
@@ -106,7 +107,7 @@ export function ResearchDossiersPage() {
           <div className="dossier-document-actions"><button className={button} onClick={() => setEditing(true)}>{t("Edit thesis")}</button><button className={button} disabled={perform.isPending} onClick={() => run(async () => { const result = await monitorDossier(selected.id); await refresh(); setNotice(t("{count} evidence changes found. Review them before changing your thesis.", { count: result.changes.length })); })}>{perform.isPending ? t("Checking…") : t("Check changes")}</button>
           <button className={button} onClick={() => { useAgentStore.getState().setOpen(true); void useAgentStore.getState().startRun(`Review my research dossier ${selected.id} for ${selected.symbol}. Thesis: ${selected.thesis}. Identify supporting and opposing evidence; distinguish facts from assumptions.`); }}>{t("Ask agent")}</button></div></div>
           {selected.source_fetch && <p role="status" className="dossier-notice">{t("Source check ({status}):", { status: selected.source_fetch.status })} {selected.source_fetch.message} {t("Last attempted {time}.", { time: fmtDateTime(new Date(selected.source_fetch.attempted_at)) })}</p>}
-          <section className="dossier-thesis"><h3>{t("Investment thesis")}</h3><p>{selected.thesis}</p></section><div className="dossier-thesis-notes">
+          <section className="dossier-thesis"><h3>{t("Investment thesis")}</h3><p>{selected.thesis}</p></section>{selected.valuation_case && <SavedCase saved={selected.valuation_case} />}<div className="dossier-thesis-notes">
           {([['assumptions', 'Assumptions'], ['catalysts', 'Catalysts'], ['invalidation_conditions', 'Invalidation conditions']] as const).map(([key, label]) => <div key={key} className="dossier-thesis-note"><h3>{t(label)}</h3>{selected[key].length ? <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{selected[key].map((v, i) => <li key={i}>{v}</li>)}</ul> : <p className="text-sm text-terminal-muted">{t("None recorded.")}</p>}</div>)}
           </div><div className="dossier-evidence-section"><div className="dossier-section-heading"><h3>{t("Evidence ({count})", { count: selected.evidence.length })}</h3><span>{t("Sources behind the thesis")}</span></div><EvidenceList evidence={selected.evidence} /></div>
           <details className="dossier-add-evidence"><summary>{t("Add sourced evidence")}</summary><form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); run(async () => { await updateDossier(selected.id, { expected_revision: selected.revision, evidence: [...selected.evidence, { ...newEvidence, published_at: newEvidence.published_at ? new Date(`${newEvidence.published_at}T00:00:00Z`).toISOString() : undefined, id: crypto.randomUUID(), observed_at: new Date().toISOString() }] }); await refresh(); setNewEvidence({ claim: "", source_url: "", source_title: "", quote: "", published_at: "", stance: "neutral" }); setNotice(t("Evidence saved and compared with the previous revision.")); }); }}>
@@ -144,6 +145,6 @@ export function SharedResearchPage() {
   const dossier = query.data;
   return <main className="dossier-page dossier-shared"><h1 className="text-2xl font-semibold">{t("Shared research")}</h1>
     {query.isLoading && <p>{t("Loading research…")}</p>}{query.isError && <p role="alert">{t("This link is unavailable or has been revoked.")}</p>}
-    {dossier && <><h2 className="mt-6 text-xl">{dossier.title}</h2><p className="text-sm text-terminal-muted">{dossier.symbol} · {t("Read-only snapshot")}</p><p className="my-6 whitespace-pre-wrap leading-7">{dossier.thesis}</p><EvidenceList evidence={dossier.evidence} /></>}
+    {dossier && <><h2 className="mt-6 text-xl">{dossier.title}</h2><p className="text-sm text-terminal-muted">{dossier.symbol} · {t("Read-only snapshot")}</p><p className="my-6 whitespace-pre-wrap leading-7">{dossier.thesis}</p>{dossier.valuation_case && <SavedCase saved={dossier.valuation_case} />}<EvidenceList evidence={dossier.evidence} /></>}
   </main>;
 }

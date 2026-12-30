@@ -190,7 +190,7 @@ export function CompanyDetailDrawer() {
           {scoreEntries.map(([name, payload]) => (
             <div key={name} className="flex items-center justify-between border-b border-terminal-border/40 pb-1 last:border-b-0">
               <span>{name}</span>
-              <TerminalBadge variant="neutral">{typeof payload === "object" && payload && "value" in payload ? String((payload as { value: unknown }).value) : "--"}</TerminalBadge>
+              <TerminalBadge variant="neutral">{typeof payload === "object" && payload && "value" in payload ? String((payload as { value: unknown }).value ?? "--") : "--"}</TerminalBadge>
             </div>
           ))}
         </div>

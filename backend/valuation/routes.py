@@ -12,8 +12,8 @@ router = APIRouter(prefix="/api/valuation", tags=["valuation"])
 @router.get("/{symbol}/reverse-dcf")
 async def reverse_dcf(
     symbol: str,
-    discount_rate: float = Query(0.12, gt=0, lt=0.5, description="Discount rate as a fraction, e.g. 0.12"),
-    terminal_growth: float = Query(0.03, ge=0, lt=0.5, description="Terminal growth as a fraction, e.g. 0.03"),
+    discount_rate: float | None = Query(None, gt=0, lt=0.5, description="Discount rate as a fraction; default depends on currency and beta"),
+    terminal_growth: float | None = Query(None, ge=0, lt=0.5, description="Terminal growth as a fraction; default depends on currency"),
     years: int = Query(10, ge=3, le=20, description="Forecast horizon in years"),
     basis: str = Query("fcf", pattern="^(fcf|net_income)$", description="Cash-flow basis"),
 ) -> dict:
@@ -32,4 +32,7 @@ async def reverse_dcf(
         terminal_growth=terminal_growth,
         years=years,
         basis=basis,
+        beta=snapshot.get("beta"),
+        sector=snapshot.get("sector"),
+        industry=snapshot.get("industry"),
     )

@@ -49,6 +49,32 @@ ANNUAL_MODULES = [
     "annualInvestingCashFlow",
     "annualFinancingCashFlow",
     "annualCapitalExpenditure",
+    "annualOperatingRevenue",
+    "annualNormalizedEBITDA",
+    "annualOrdinarySharesNumber",
+    "annualCommonStockEquity",
+    "annualMinorityInterest",
+    "annualPreferredStock",
+    "annualCurrentAssets",
+    "annualCurrentLiabilities",
+    "annualCashCashEquivalentsAndShortTermInvestments",
+    "annualCashAndCashEquivalents",
+    "annualAccountsReceivable",
+    "annualInventory",
+    "annualAccountsPayable",
+    "annualNetPPE",
+    "annualRetainedEarnings",
+    "annualLongTermDebt",
+    "annualSellingGeneralAndAdministration",
+    "annualReconciledDepreciation",
+    "annualInterestExpense",
+    "annualEBIT",
+    "annualTaxRateForCalcs",
+    "annualStockBasedCompensation",
+    "annualCashDividendsPaid",
+    "annualRepurchaseOfCapitalStock",
+    "annualIssuanceOfCapitalStock",
+    "annualPurchaseOfBusiness",
 ]
 
 QUARTERLY_MODULES = [
@@ -83,7 +109,28 @@ QUARTERLY_MODULES = [
     "quarterlyInvestingCashFlow",
     "quarterlyFinancingCashFlow",
     "quarterlyCapitalExpenditure",
+    "quarterlyOperatingRevenue",
+    "quarterlyNormalizedEBITDA",
+    "quarterlyOrdinarySharesNumber",
 ]
+
+# Yahoo stopped returning the left-hand series (seen 2026-12-30); the right-hand one still
+# carries the figure. The substitution is recorded on the series as "derived_from".
+_SERIES_FALLBACKS = {"TotalRevenue": "OperatingRevenue", "Ebitda": "NormalizedEBITDA"}
+
+
+def _has_values(series: Any) -> bool:
+    return isinstance(series, dict) and any(isinstance(v, dict) for v in series.get("value") or [])
+
+
+def apply_series_fallbacks(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Fill a series Yahoo left empty from its closest equivalent, in place."""
+    for prefix in ("annual", "quarterly"):
+        for wanted, substitute in _SERIES_FALLBACKS.items():
+            source = data.get(prefix + substitute)
+            if not _has_values(data.get(prefix + wanted)) and _has_values(source):
+                data[prefix + wanted] = {**source, "derived_from": substitute}
+    return data
 
 class YahooClient:
     def __init__(self, timeout_seconds: float = 10.0):
@@ -229,7 +276,7 @@ class YahooClient:
         await self._ensure_crumb()
 
         all_modules = ANNUAL_MODULES + QUARTERLY_MODULES
-        chunk_size = 5
+        chunk_size = 20
         result_data = {}
 
         async def fetch_chunk(modules_chunk):
@@ -280,7 +327,7 @@ class YahooClient:
                             "value": item[type_key]
                         }
 
-        return result_data
+        return apply_series_fallbacks(result_data)
 
     async def get_asset_profile(self, symbol: str) -> Dict[str, Any]:
         """Get asset profile (sector, industry, description)."""

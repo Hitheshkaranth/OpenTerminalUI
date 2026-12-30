@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   CHART_WORKSTATION_ACTION_EVENT,
   buildAssetDisambiguationOptions,
+  buildTickerCommandHints,
   dispatchChartWorkstationAction,
   executeParsedCommand,
   findShortcutConflicts,
@@ -93,6 +94,19 @@ describe("GO commanding", () => {
     const result = executeParsedCommand(parseCommand("AAPL FA MARGINS"), navigate as any);
     expect(result.ok).toBe(true);
     expect(navigate).toHaveBeenCalledWith("/equity/security/AAPL?tab=financials&subtab=margins#financials-margins");
+  });
+
+  it.each(["AAPL UW", "AAPL UNDERWRITE", "UW AAPL"])("opens the Underwrite tab with %s", (command) => {
+    const navigate = vi.fn();
+    expect(executeParsedCommand(parseCommand(command), navigate as any).ok).toBe(true);
+    expect(navigate).toHaveBeenCalledWith("/equity/security/AAPL?tab=underwrite");
+  });
+
+  it("needs a ticker for UW and offers it as a ticker hint", () => {
+    const navigate = vi.fn();
+    expect(executeParsedCommand(parseCommand("UW"), navigate as any)).toEqual({ ok: false, message: "UW requires a ticker" });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(buildTickerCommandHints("AAPL").map((hint) => hint.command)).toContain("AAPL UW");
   });
 
   it("supports the appendix command set without regressing routing", () => {

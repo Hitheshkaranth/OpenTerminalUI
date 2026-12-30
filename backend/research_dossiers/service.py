@@ -92,6 +92,11 @@ def update(db: Session, row: ResearchDossier, patch: dict) -> dict:
     if changes:
         prior_payload = row.payload
         row.payload = data
+        if data["symbol"] != row.symbol:
+            # Computed figures belong to the previous company.
+            state = deepcopy(row.monitor_state or {})
+            state["observed"] = {key: item for key, item in state.get("observed", {}).items() if item.get("origin") != "computed"}
+            row.monitor_state = state
         if "evidence" in patch or "thesis_conditions" in patch:
             condition_changes = refresh_conditions(row, prior_payload)
             changes.extend(condition_changes)
@@ -104,18 +109,26 @@ def update(db: Session, row: ResearchDossier, patch: dict) -> dict:
     return output(row)
 
 
+def condition_signature(e: dict) -> str:
+    """What must differ before a condition is reported again."""
+    evidence = e.get("evidence")
+    if evidence and evidence.get("origin") == "computed":
+        # Price-linked metrics move on every fetch; only a new status or fiscal period is news.
+        return digest({"condition": e.get("condition"), "status": e.get("status"), "computed_period": evidence["period"]})
+    return digest({**{k: e.get(k) for k in ("condition", "status", "value")},
+        "evidence": evidence_fingerprint(evidence) if evidence else None})
+
+
 def refresh_conditions(row: ResearchDossier, prior_payload: dict | None = None) -> list[dict]:
     state = deepcopy(row.monitor_state or {})
     previous = state.get("conditions")
     if previous is None:
         previous = {item["condition_id"]: item for item in evaluate_conditions(prior_payload or {}, state.get("observed"))}
     evaluations = evaluate_conditions(row.payload, state.get("observed"))
-    signature = lambda e: digest({**{k: e.get(k) for k in ("condition", "status", "value")},
-        "evidence": evidence_fingerprint(e["evidence"]) if e.get("evidence") else None})
     changes = []
     for evaluation in evaluations:
         before = previous.get(evaluation["condition_id"])
-        if (before is None and evaluation["status"] != "unknown") or (before is not None and signature(before) != signature(evaluation)):
+        if (before is None and evaluation["status"] != "unknown") or (before is not None and condition_signature(before) != condition_signature(evaluation)):
             changes.append({"kind": "condition_changed", "condition_id": evaluation["condition_id"], "before": before,
                 "after": evaluation, "material": True, "reason": evaluation["reason"]})
     state["conditions"] = {item["condition_id"]: item for item in evaluations}
@@ -201,8 +214,10 @@ def filing_candidates(db: Session, row: ResearchDossier) -> list[dict]:
     return items
 
 
-def monitor(db: Session, row: ResearchDossier, evidence: list[dict] | None = None) -> dict:
+def monitor(db: Session, row: ResearchDossier, evidence: list[dict] | None = None,
+            computed: list[dict] | None = None) -> dict:
     from backend.models.notification import Notification
+    from backend.research_dossiers.computed import wanted_metrics
     incoming = evidence if evidence is not None else filing_candidates(db, row)
     known = {e["id"]: e for e in row.payload.get("evidence", [])}
     # Latest observation separate from user-curated evidence, which monitoring never overwrites.
@@ -215,15 +230,16 @@ def monitor(db: Session, row: ResearchDossier, evidence: list[dict] | None = Non
         if change:
             changes.append(change)
             observed[item["id"]] = item
+    # Computed refreshes are not evidence for review by themselves; the conditions below report what they change.
+    wanted = wanted_metrics(row.payload)
+    observed.update({item["id"]: item for item in computed or [] if item["metric"] in wanted})
     state["observed"] = observed
     evaluations = evaluate_conditions(row.payload, observed)
     previous_conditions = state.get("conditions", {})
     for evaluation in evaluations:
         previous = previous_conditions.get(evaluation["condition_id"])
         # A new unknown condition is coverage information, not a material alert.
-        signature = lambda e: digest({**{k: e.get(k) for k in ("condition", "status", "value")},
-            "evidence": evidence_fingerprint(e["evidence"]) if e.get("evidence") else None})
-        if (previous is None and evaluation["status"] != "unknown") or (previous is not None and signature(previous) != signature(evaluation)):
+        if (previous is None and evaluation["status"] != "unknown") or (previous is not None and condition_signature(previous) != condition_signature(evaluation)):
             changes.append({"kind": "condition_changed", "condition_id": evaluation["condition_id"],
                 "before": previous, "after": evaluation, "material": True, "reason": evaluation["reason"]})
     state["conditions"] = {e["condition_id"]: e for e in evaluations}
