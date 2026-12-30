@@ -31,7 +31,7 @@ async def _financials(symbol: str) -> dict[str, Any]:
     fetcher = await get_unified_fetcher()
     # Annual statements change once a year; scenario edits must not refetch them on every keystroke.
     data = await cache_instance.get_or_fetch(
-        cache_instance.build_key("underwriting-financials", symbol, {"v": 1}),
+        cache_instance.build_key("underwriting-financials", symbol, {"v": 2}),
         _STATEMENT_TTL_SECONDS,
         lambda: fetcher.fetch_10yr_financials(symbol),
         cache_if=_complete,

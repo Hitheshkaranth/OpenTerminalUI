@@ -77,3 +77,31 @@ def test_invested_capital_includes_minority_shareholders():
     row = load(NetIncome=series({d: 5}), CommonStockEquity=series({d: 90}), MinorityInterest=series({d: 18}),
                TotalDebt=series({d: 40}))[0]
     assert row.invested_capital == 148
+
+
+def test_filed_operating_income_replaces_yahoos_adjusted_figure():
+    a, b = "2024-12-31", "2025-12-31"
+    data = apply_series_fallbacks({
+        "annualNetIncome": series({a: 5, b: 5}), "annualOperatingIncome": series({a: 14.0, b: 14.9}),
+        "annualTotalOperatingIncomeAsReported": series({a: 10.0, b: 13.8}), "annualSpecialIncomeCharges": series({a: -2.3, b: -0.5}),
+    })
+    rows = load_statements({"yahoo_fundamentals": data})
+    assert [r.ebit for r in rows] == [10.0, 13.8]
+    assert all("ebit" not in r.substitutions for r in rows)
+
+
+def test_filed_operating_income_is_ignored_when_a_year_is_missing():
+    a, b = "2024-12-31", "2025-12-31"
+    data = apply_series_fallbacks({
+        "annualNetIncome": series({a: 5, b: 5}), "annualOperatingIncome": series({a: 14.0, b: 14.9}),
+        "annualTotalOperatingIncomeAsReported": series({a: None, b: 13.8}),
+    })
+    assert [r.ebit for r in load_statements({"yahoo_fundamentals": data})] == [14.0, 14.9]
+
+
+def test_large_unusual_items_left_out_of_operating_income_are_disclosed():
+    a, b = "2024-12-31", "2025-12-31"
+    rows = load(NetIncome=series({a: 5, b: 5}), OperatingIncome=series({a: 100, b: 100}),
+                SpecialIncomeCharges=series({a: -4, b: -50}))
+    assert "ebit" not in rows[0].substitutions
+    assert rows[1].substitutions["ebit"] == "operating income before unusual items"

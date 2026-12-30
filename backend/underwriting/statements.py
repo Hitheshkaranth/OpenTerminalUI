@@ -178,6 +178,15 @@ def _finish(values: dict[str, Any], subs: dict[str, str]) -> AnnualStatement:
     return AnnualStatement(**values, substitutions=subs)
 
 
+def _by_date(payload: dict[str, Any], key: str) -> dict[str, float | None]:
+    series = payload.get(f"annual{key}")
+    return {
+        str(item["asOfDate"])[:10]: _num((item.get("reportedValue") or {}).get("raw"))
+        for item in (series.get("value") or [] if isinstance(series, dict) else [])
+        if isinstance(item, dict) and item.get("asOfDate")
+    }
+
+
 def _from_yahoo(payload: dict[str, Any]) -> list[AnnualStatement]:
     years: dict[str, dict[str, Any]] = {}
     subs: dict[str, dict[str, str]] = {}
@@ -202,6 +211,12 @@ def _from_yahoo(payload: dict[str, Any]) -> list[AnnualStatement]:
                     year[name] = value
                     if used:
                         subs.setdefault(end, {})[name] = used
+    filed, unusual = _by_date(payload, "TotalOperatingIncomeAsReported"), _by_date(payload, "SpecialIncomeCharges")
+    for end, year in years.items():
+        ebit = year.get("ebit")
+        # Without a filed figure, Yahoo's operating income hides these; say so when they are more than 5% of it.
+        if ebit is not None and filed.get(end) != ebit and abs(unusual.get(end) or 0.0) > 0.05 * abs(ebit):
+            subs.setdefault(end, {}).setdefault("ebit", "operating income before unusual items")
     return [_finish(years[end], subs.get(end, {})) for end in sorted(years)]
 
 

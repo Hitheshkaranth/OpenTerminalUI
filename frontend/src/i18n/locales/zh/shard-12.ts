@@ -292,6 +292,7 @@ const dict: Record<string, string> = {
   "revenue - cost of revenue": "营业收入 - 营业成本",
   "operating cash flow - capex": "经营现金流 - 资本支出",
   "tax provision / pretax income": "所得税费用 / 税前利润",
+  "operating income before unusual items": "未计特殊项目的营业利润",
   "EBIT + depreciation": "EBIT + 折旧",
   "equity + debt": "权益 + 债务",
 

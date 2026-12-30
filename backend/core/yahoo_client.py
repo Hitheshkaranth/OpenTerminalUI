@@ -22,6 +22,7 @@ ANNUAL_MODULES = [
     "annualNetIncome",
     "annualEbitda",
     "annualOperatingIncome",
+    "annualTotalOperatingIncomeAsReported",
     "annualDilutedEPS",
     "annualBasicEPS",
     "annualTotalExpenses",
@@ -69,6 +70,7 @@ ANNUAL_MODULES = [
     "annualReconciledDepreciation",
     "annualInterestExpense",
     "annualEBIT",
+    "annualSpecialIncomeCharges",
     "annualTaxRateForCalcs",
     "annualStockBasedCompensation",
     "annualCashDividendsPaid",
@@ -82,6 +84,7 @@ QUARTERLY_MODULES = [
     "quarterlyNetIncome",
     "quarterlyEbitda",
     "quarterlyOperatingIncome",
+    "quarterlyTotalOperatingIncomeAsReported",
     "quarterlyDilutedEPS",
     "quarterlyBasicEPS",
     "quarterlyTotalExpenses",
@@ -123,9 +126,23 @@ def _has_values(series: Any) -> bool:
     return isinstance(series, dict) and any(isinstance(v, dict) for v in series.get("value") or [])
 
 
+def _reported_dates(series: Any) -> set[str]:
+    if not isinstance(series, dict):
+        return set()
+    return {
+        str(v.get("asOfDate")) for v in series.get("value") or []
+        if isinstance(v, dict) and isinstance(v.get("reportedValue"), dict) and v["reportedValue"].get("raw") is not None
+    }
+
+
 def apply_series_fallbacks(data: Dict[str, Any]) -> Dict[str, Any]:
-    """Fill a series Yahoo left empty from its closest equivalent, in place."""
+    """Prefer operating income as filed, and fill a series Yahoo left empty from its closest equivalent, in place."""
     for prefix in ("annual", "quarterly"):
+        # Yahoo's OperatingIncome leaves out restructuring, impairments and similar charges (KO 2024: 14.0bn,
+        # 10-K: 10.0bn). The filed figure replaces it only when it covers every period, so years stay comparable.
+        filed = data.get(f"{prefix}TotalOperatingIncomeAsReported")
+        if _has_values(filed) and _reported_dates(filed) >= _reported_dates(data.get(f"{prefix}OperatingIncome")):
+            data[f"{prefix}OperatingIncome"] = filed
         for wanted, substitute in _SERIES_FALLBACKS.items():
             source = data.get(prefix + substitute)
             if not _has_values(data.get(prefix + wanted)) and _has_values(source):
