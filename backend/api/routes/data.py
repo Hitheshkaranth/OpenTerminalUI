@@ -33,6 +33,7 @@ async def get_ohlcv(
             start=start,
             end=end,
             limit=limit,
+            allow_synthetic=False,
         )
     except Exception as exc:  # pragma: no cover - defensive route guard
         logger.exception("Failed to fetch OHLCV")

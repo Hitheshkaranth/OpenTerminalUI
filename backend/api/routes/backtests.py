@@ -270,6 +270,7 @@ async def vectorized_backtest_sweep(payload: VectorizedSweepPayload) -> dict[str
         _, bars = svc.fetch_daily_ohlcv(
             raw_symbol=payload.symbol, market=payload.market,
             start=payload.start, end=payload.end, limit=payload.limit,
+            allow_synthetic=False,
         )
         prices = [{"date": str(b.date), "close": float(b.close)} for b in bars]
         return vectorized_sweep(prices, strategy, payload.param_grid, sort_by=payload.sort_by, top_n=payload.top_n)
