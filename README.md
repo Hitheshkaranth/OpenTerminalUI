@@ -51,7 +51,7 @@ Screenshots are taken from the running app with `scripts/capture_readme.mjs`. Co
 
 ### Security Hub
 
-One page per company: snapshot, interactive price chart, key ratios, filings signals, reverse DCF and catalysts, plus tabs for financials, news, ownership, estimates, peers, ESG, insiders and filings.
+One page per company: snapshot, interactive price chart, key ratios, filings signals, reverse DCF and catalysts, plus tabs for financials, underwriting, news, ownership, estimates, peers, ESG, insiders and filings.
 
 <img src="assets/readme/security-hub.jpg" alt="Security Hub overview for NVDA" width="100%" />
 
@@ -77,6 +77,19 @@ Import SEC filings (10-K, 10-Q, 8-K earnings releases), NSE documents (annual re
     <td><b>Value chain</b>: suppliers, customers and competitors from filings, resolved to listed tickers.</td>
   </tr>
 </table>
+
+### Fundamental underwriting
+
+The **Underwrite** tab in Security Hub (`UW` in the command bar) works through four questions: is it a good business, are the profits real, is the balance sheet sound, and what is it worth against today's price?
+
+- **Business and cash quality**: return on invested capital, cash conversion, accruals, an owner-earnings range, leverage and interest cover, and where the operating cash went. Piotroski, Altman and Beneish checks are shown where they apply.
+- **Bear, base and bull values** from a DCF in which growth and returns fade over time. Banks and other financials use a residual-income model instead. Growth, margins, returns, fade and weights are editable.
+- **What the price implies**: the growth today's price requires, next to your base case.
+- **Save to a dossier**: freeze the case with its inputs and price, and set conditions that notify you when a metric breaches your limit.
+
+Each metric shows its formula and reporting period. Missing inputs show as missing instead of zero, and Piotroski reports how many of its nine checks could be evaluated. Operating income is the figure as filed when Yahoo supplies it for every period. The AI agent can read the same analysis.
+
+Limits: free data usually covers about four annual periods, too short to prove a lasting advantage. Comparisons with the share price are switched off when a company reports in a different currency (for example INFY, USD against INR). The starting assumptions are defaults to edit, not forecasts.
 
 ### Research dossiers
 
@@ -325,6 +338,7 @@ backend/                FastAPI app
   api/routes/           REST and WebSocket routes
   agent/                AI agent: orchestrator, tools, debate, Strategy Lab
   mcp/                  MCP server over the agent tools
+  underwriting/         Business quality metrics and bear/base/bull valuation
   filings_rag/          Filings Intelligence: sources, parsing, retrieval, analysis
   filings_watch/        Background watcher that turns new filings into alerts
   business_metrics/ value_chain/ thematic_indices/ ideas/ results_tracker/   Research pack
