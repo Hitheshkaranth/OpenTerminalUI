@@ -13,6 +13,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from backend.api.deps import fetch_stock_snapshot_coalesced, get_unified_fetcher
+from backend.core.trading_days import closes_by_trading_day
 from backend.db.models import Holding, PortfolioHoldingORM, PortfolioORM, TaxLot
 from backend.equity.services.corporate_actions import (
     CorporateEvent,
@@ -389,17 +390,16 @@ class PortfolioAnalyticsService:
     async def correlation_matrix(self, holdings: Iterable[Holding], window: int = 60) -> dict[str, Any]:
         """Correlation of daily returns for each pair of tickers, over the last year.
 
-        Exchanges open at different hours, so closes are matched by calendar day, and a pair is
+        Exchanges open at different hours, so closes are matched by trading day, and a pair is
         compared only on days both have a close. Fewer than five shared returns count as no
         correlation (0).
         """
         closes: dict[str, pd.Series] = {}
         for ticker in dict.fromkeys(h.ticker for h in holdings):
             close = await self._close_series(ticker, range_str="1y")
-            # A zero or negative close means "no price", as in GET /portfolio.
-            close = close[close > 0]
+            close = closes_by_trading_day(close, ticker)
             if len(close) >= 2:
-                closes[ticker] = close.groupby(close.index.normalize()).last()
+                closes[ticker] = close
         symbols = list(closes)
         values = {(s, s): 1.0 if closes[s].nunique() > 1 else 0.0 for s in symbols}
         rolling_rows: list[dict[str, Any]] = []

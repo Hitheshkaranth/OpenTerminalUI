@@ -103,6 +103,13 @@ def test_exchanges_with_other_hours_are_compared_by_day(client):
     )
 
 
+def test_a_market_that_opens_before_midnight_utc_keeps_its_day(client, closes):
+    """Sydney's bars are stamped 23:00 UTC on the day before."""
+    closes["AU.AX"] = (-3600, INDIA)
+    expected = correlation(_returns(US), _returns(INDIA))
+    assert _cells(_correlation(client, "US", "AU.AX"))["US", "AU.AX"] == pytest.approx(expected)
+
+
 def test_opening_hours_change_nothing(client, closes):
     apart = _correlation(client, "US", "INDIA")
     closes["INDIA"] = (US_OPEN, INDIA)

@@ -8,7 +8,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.api.deps import get_db, get_unified_fetcher
-from backend.api.routes.chart import _parse_yahoo_chart
 from backend.api.routes.correlation import daily_closes
 from backend.auth.deps import get_current_user
 from backend.models import BacktestRun, Holding, PortfolioDefinition, User
@@ -43,7 +42,7 @@ async def _load_returns_frame(symbols: list[str]) -> pd.DataFrame:
     closes: dict[str, pd.Series] = {}
     for symbol in symbols:
         raw = await fetcher.fetch_history(symbol, range_str="5y", interval="1d")
-        close = daily_closes(_parse_yahoo_chart(raw if isinstance(raw, dict) else {}))
+        close = daily_closes(symbol, raw)
         if len(close) >= 2:
             closes[symbol.upper()] = close
     if not closes:
@@ -64,7 +63,7 @@ async def risk_portfolio(
     if not symbols:
         raise HTTPException(status_code=400, detail="No symbols provided for risk calculation")
     returns_df = await _load_returns_frame(symbols)
-    if returns_df.empty:
+    if len(returns_df) < 2:  # one return has no volatility
         raise HTTPException(status_code=404, detail="No return series available")
     if payload.lookback_days < len(returns_df):
         returns_df = returns_df.tail(payload.lookback_days)

@@ -4,14 +4,16 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+import pandas as pd
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.api.deps import get_unified_fetcher
+from backend.api.deps import get_db, get_unified_fetcher
 from backend.api.routes import correlation as correlation_routes
 from backend.api.routes import risk as risk_routes
 from backend.auth.deps import get_current_user
+from backend.core.trading_days import closes_by_trading_day
 
 
 class _DummyUser:
@@ -130,17 +132,22 @@ MOVES = [1, -2, 3, -1, 2, -3, 1, 2, -1, 3]
 class _MarketFetcher:
     """Three markets with their own opening hour (UTC) and trading days."""
 
-    def __init__(self, tcs_holiday: int | None = None, bad_close: float | None = None) -> None:
+    def __init__(self, tcs_holiday: int | None = None, bad_close: float | None = None, start: datetime = START) -> None:
+        self.start = start
         self.tcs_holiday = tcs_holiday
         self.bad_close = bad_close
 
     async def fetch_history(self, ticker: str, range_str: str = "1y", interval: str = "1d") -> dict[str, Any]:  # noqa: ARG002
-        hour, sign = {"AAPL": (14.5, 1), "MSFT": (14.5, 1), "TCS.NS": (3.75, 1), "BTC-USD": (0, -1), "NEW": (14.5, 1)}[ticker]
+        hour, sign = {
+            "AAPL": (14.5, 1), "MSFT": (14.5, 1), "TCS.NS": (3.75, 1), "BTC-USD": (0, -1), "NEW": (14.5, 1),
+            # Sydney, Auckland and London open before midnight UTC for part of the year
+            "BHP.AX": (-1, 1), "SPK.NZ": (-3, 1), "GBPUSD=X": (-1, 1), "^AXJO": (-1, 1),
+        }[ticker]
         price, stamps, closes = 100.0, [], []
         weekdays = 0
         for day in range(14):
-            opened = START + timedelta(days=day, hours=hour)
-            weekday = opened.weekday() < 5
+            opened = self.start + timedelta(days=day, hours=hour)
+            weekday = day % 7 < 5
             if weekday:
                 price *= 1 + sign * MOVES[weekdays] / 100
                 weekdays += 1
@@ -155,7 +162,9 @@ class _MarketFetcher:
         if self.bad_close is not None and ticker == "TCS.NS":
             closes[4] = self.bad_close
         quote = {"open": closes, "high": closes, "low": closes, "close": closes, "volume": [1] * len(closes)}
-        return {"chart": {"result": [{"timestamp": stamps, "indicators": {"quote": [quote]}}]}}
+        # Only an index comes straight from Yahoo; the adapters leave "meta" out
+        meta = {"meta": {"exchangeTimezoneName": "Australia/Sydney"}} if ticker == "^AXJO" else {}
+        return {"chart": {"result": [{**meta, "timestamp": stamps, "indicators": {"quote": [quote]}}]}}
 
 
 def _market_client(monkeypatch, **kwargs) -> TestClient:
@@ -205,6 +214,27 @@ def test_the_return_after_a_holiday_runs_from_the_last_shared_day(monkeypatch, m
         assert returns[symbol].tolist()[:2] == pytest.approx([-0.02, 1.03 * 0.99 - 1])
 
 
+@pytest.mark.parametrize("module, period", [(correlation_routes, ["1Y"]), (risk_routes, [])])
+# London is an hour ahead of UTC from the end of March
+@pytest.mark.parametrize("symbol, start", [("BHP.AX", 0), ("^AXJO", 0), ("SPK.NZ", 0), ("GBPUSD=X", 28)])
+def test_a_market_that_opens_before_midnight_utc_keeps_its_day(monkeypatch, module, period, symbol, start) -> None:
+    async def fetcher() -> _MarketFetcher:
+        return _MarketFetcher(start=START + timedelta(days=start))
+
+    monkeypatch.setattr(module, "get_unified_fetcher", fetcher)
+    returns = asyncio.run(module._load_returns_frame(["AAPL", symbol], *period))
+    assert returns["AAPL"].tolist() == pytest.approx([move / 100 for move in MOVES[1:]])
+    assert returns[symbol].tolist() == pytest.approx(returns["AAPL"].tolist())
+    assert returns.index[0] == pd.Timestamp("2026-03-03") + pd.Timedelta(days=start)
+
+
+def test_an_unknown_time_zone_counts_as_utc() -> None:
+    close = pd.Series([1.0, 2.0], index=pd.DatetimeIndex(["2026-03-02T23:00Z", "2026-03-03T23:00Z"]))
+    for name in ("Mars/Olympus", "../etc"):
+        payload = {"chart": {"result": [{"meta": {"exchangeTimezoneName": name}}]}}
+        assert closes_by_trading_day(close, "X", payload).index[0] == pd.Timestamp("2026-03-02")
+
+
 def test_a_symbol_with_one_price_does_not_empty_the_matrix(monkeypatch) -> None:
     client = _market_client(monkeypatch)
     payload = client.post("/api/correlation/matrix", json={"symbols": ["AAPL", "NEW", "TCS.NS"], "period": "1M"}).json()
@@ -230,3 +260,25 @@ def test_portfolio_risk_covers_markets_that_open_at_different_hours(monkeypatch)
     assert list(returns.columns) == ["AAPL", "TCS.NS", "BTC-USD"]
     assert returns["AAPL"].tolist() == pytest.approx([move / 100 for move in MOVES[1:]])
     assert returns["TCS.NS"].tolist() == pytest.approx(returns["AAPL"].tolist())
+
+
+@pytest.mark.parametrize("closes, status", [([100, 101], 404), ([100, 101, 99], 200)])
+def test_portfolio_risk_needs_two_returns(monkeypatch, closes, status) -> None:
+    class Fetcher:
+        async def fetch_history(self, *args, **kwargs) -> dict[str, Any]:
+            stamps = [int((START + timedelta(days=day)).timestamp()) for day in range(len(closes))]
+            quote = {"open": closes, "high": closes, "low": closes, "close": closes, "volume": [1] * len(closes)}
+            return {"chart": {"result": [{"timestamp": stamps, "indicators": {"quote": [quote]}}]}}
+
+    async def fetcher() -> Fetcher:
+        return Fetcher()
+
+    monkeypatch.setattr(risk_routes, "get_unified_fetcher", fetcher)
+    app = FastAPI()
+    app.include_router(risk_routes.router, prefix="/api")
+    app.dependency_overrides[get_current_user] = lambda: _DummyUser()
+    app.dependency_overrides[get_db] = lambda: None
+    response = TestClient(app).post("/api/risk/portfolio", json={"symbols": ["AAPL"]})
+    assert response.status_code == status
+    if status == 200:
+        assert None not in response.json().values()
