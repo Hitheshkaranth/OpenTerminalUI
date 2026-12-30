@@ -5,6 +5,7 @@ import math
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
+from itertools import combinations
 from typing import Any, Iterable
 
 import pandas as pd
@@ -386,35 +387,33 @@ class PortfolioAnalyticsService:
         }
 
     async def correlation_matrix(self, holdings: Iterable[Holding], window: int = 60) -> dict[str, Any]:
-        symbols: list[str] = []
-        returns: list[pd.Series] = []
-        for h in holdings:
-            close = await self._close_series(h.ticker, range_str="1y")
-            ret = close.pct_change().dropna()
-            if ret.empty:
-                continue
-            symbols.append(h.ticker)
-            returns.append(ret.rename(h.ticker))
-        if not returns:
-            return {"symbols": [], "matrix": [], "rolling": []}
-        df = pd.concat(returns, axis=1).dropna(how="all").fillna(0.0)
-        corr = df.corr().fillna(0.0)
-        matrix = [
-            [{"x": c, "y": i, "value": float(corr.loc[i, c])} for c in corr.columns]
-            for i in corr.index
-        ]
+        """Correlation of daily returns for each pair of tickers, over the last year.
+
+        Exchanges open at different hours, so closes are matched by calendar day, and a pair is
+        compared only on days both have a close. Fewer than five shared returns count as no
+        correlation (0).
+        """
+        closes: dict[str, pd.Series] = {}
+        for ticker in dict.fromkeys(h.ticker for h in holdings):
+            close = await self._close_series(ticker, range_str="1y")
+            # A zero or negative close means "no price", as in GET /portfolio.
+            close = close[close > 0]
+            if len(close) >= 2:
+                closes[ticker] = close.groupby(close.index.normalize()).last()
+        symbols = list(closes)
+        values = {(s, s): 1.0 if closes[s].nunique() > 1 else 0.0 for s in symbols}
         rolling_rows: list[dict[str, Any]] = []
-        if len(df) >= window and len(df.columns) >= 2:
-            pairs: list[tuple[str, str]] = []
-            cols = list(df.columns)
-            for i in range(len(cols)):
-                for j in range(i + 1, len(cols)):
-                    pairs.append((cols[i], cols[j]))
-            for a, b in pairs:
-                roll = df[a].rolling(window).corr(df[b]).dropna()
-                for idx, val in roll.items():
-                    rolling_rows.append({"date": idx.date().isoformat(), "pair": f"{a}-{b}", "value": float(val)})
-        return {"symbols": list(corr.columns), "matrix": matrix, "rolling": rolling_rows}
+        for a, b in combinations(symbols, 2):
+            shared = pd.concat([closes[a], closes[b]], axis=1, join="inner", keys=[a, b]).sort_index()
+            returns = shared.pct_change().dropna()
+            corr = float(returns[a].corr(returns[b])) if len(returns) >= 5 else 0.0
+            values[a, b] = values[b, a] = corr if math.isfinite(corr) else 0.0
+            if len(returns) >= window:
+                for idx, val in returns[a].rolling(window).corr(returns[b]).items():
+                    if math.isfinite(val):
+                        rolling_rows.append({"date": idx.date().isoformat(), "pair": f"{a}-{b}", "value": float(val)})
+        matrix = [[{"x": x, "y": y, "value": values[x, y]} for x in symbols] for y in symbols]
+        return {"symbols": symbols, "matrix": matrix, "rolling": rolling_rows}
 
     async def dividend_tracker(self, holdings: Iterable[Holding], days: int = 180) -> dict[str, Any]:
         """Announced dividends for the holdings, and a year's income.
