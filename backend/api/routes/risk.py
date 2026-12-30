@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from backend.api.deps import get_db, get_unified_fetcher
 from backend.api.routes.chart import _parse_yahoo_chart
+from backend.api.routes.correlation import daily_closes
 from backend.auth.deps import get_current_user
 from backend.models import BacktestRun, Holding, PortfolioDefinition, User
 from backend.risk_engine.engine import DEFAULT_SCENARIOS, compute_portfolio_risk
@@ -36,26 +37,18 @@ class StressReplayRequest(BaseModel):
     scenario: str = Field(default="2008_gfc", min_length=1)
 
 
-def _returns_from_close(close_series: pd.Series) -> pd.Series:
-    return close_series.pct_change().dropna()
-
-
 async def _load_returns_frame(symbols: list[str]) -> pd.DataFrame:
+    """Daily returns between the days that all symbols have a close."""
     fetcher = await get_unified_fetcher()
-    series_map: dict[str, pd.Series] = {}
+    closes: dict[str, pd.Series] = {}
     for symbol in symbols:
         raw = await fetcher.fetch_history(symbol, range_str="5y", interval="1d")
-        frame = _parse_yahoo_chart(raw if isinstance(raw, dict) else {})
-        if frame.empty:
-            continue
-        ret = _returns_from_close(frame["Close"])
-        if ret.empty:
-            continue
-        series_map[symbol.upper()] = ret
-    if not series_map:
+        close = daily_closes(_parse_yahoo_chart(raw if isinstance(raw, dict) else {}))
+        if len(close) >= 2:
+            closes[symbol.upper()] = close
+    if not closes:
         return pd.DataFrame()
-    df = pd.DataFrame(series_map).dropna(how="any")
-    return df
+    return pd.DataFrame(closes).dropna(how="any").pct_change().dropna(how="any")
 
 
 @router.post("/risk/portfolio")
