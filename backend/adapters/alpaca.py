@@ -197,10 +197,11 @@ class AlpacaAdapter(DataAdapter):
             path="/stocks/snapshots",
             params={"symbols": ",".join(tickers), "feed": self.feed},
         )
-        snapshots = payload.get("snapshots") if isinstance(payload, dict) else None
-        if not isinstance(snapshots, dict):
+        # The stock endpoint keys snapshots by ticker at the top level; unlike the
+        # options endpoint there is no "snapshots" wrapper.
+        if not isinstance(payload, dict):
             return out
-        for ticker, snap in snapshots.items():
+        for ticker, snap in payload.items():
             if not isinstance(snap, dict):
                 continue
             latest_trade = snap.get("latestTrade") if isinstance(snap.get("latestTrade"), dict) else {}
