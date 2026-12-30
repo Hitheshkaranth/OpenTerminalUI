@@ -70,3 +70,10 @@ def test_invested_capital_includes_all_reported_debt():
     row = load(NetIncome=series({d: 5}), CommonStockEquity=series({d: 90}), TotalDebt=series({d: 11}), InvestedCapital=series({d: 90}))[0]
     assert row.invested_capital == 101 and "invested_capital" not in row.substitutions
     assert load(NetIncome=series({d: 5}), InvestedCapital=series({d: 90}))[0].invested_capital == 90
+
+
+def test_invested_capital_includes_minority_shareholders():
+    d = "2026-03-31"
+    row = load(NetIncome=series({d: 5}), CommonStockEquity=series({d: 90}), MinorityInterest=series({d: 18}),
+               TotalDebt=series({d: 40}))[0]
+    assert row.invested_capital == 148

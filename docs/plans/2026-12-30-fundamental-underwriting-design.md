@@ -110,7 +110,7 @@ A missing input gives `null` plus the missing field names, never 0. Piotroski re
 | Metric | Definition |
 |---|---|
 | NOPAT | EBIT x (1 - tax rate), rate clamped to 0-35% |
-| ROIC | NOPAT / average (equity + debt); second version subtracts cash above 2% of revenue |
+| ROIC | NOPAT / average (equity + minority interest + debt); second version subtracts cash above 2% of revenue |
 | Incremental ROIC | (NOPAT_t - NOPAT_t-3) / (IC_t - IC_t-3), suppressed when the denominator is under 5% of IC_t-3 |
 | Accruals | (net income - operating cash flow) / average assets |
 | Owner earnings | low = net income + D&A - total capex; high = net income + D&A - min(D&A, capex) |

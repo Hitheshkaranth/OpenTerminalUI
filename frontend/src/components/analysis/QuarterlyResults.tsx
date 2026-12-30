@@ -19,31 +19,35 @@ interface QuarterlyResultsProps {
   ticker: string;
 }
 
+/** A figure the provider did not report stays null, so the chart leaves a gap instead of drawing 0. */
+export function quarterlyChartData(rows: Record<string, unknown>[], scale: (value: number) => number) {
+  const periods = Object.keys(rows[0] ?? {}).filter((key) => key !== "metric");
+  return periods.slice(0, 8).reverse().map((period) => {
+    const reported = (metric: string): number | null => {
+      const raw = rows.find((row) => String(row.metric || "").toLowerCase() === metric)?.[period];
+      return raw == null || raw === "" || !Number.isFinite(Number(raw)) ? null : Number(raw);
+    };
+    const sales = reported("revenue");
+    const profit = reported("net income");
+    const operating = reported("operating income");
+    return {
+      period,
+      salesScaled: sales === null ? null : scale(sales),
+      netProfitScaled: profit === null ? null : scale(profit),
+      opm: sales && operating !== null ? (operating / sales) * 100 : null,
+    };
+  });
+}
+
 export const QuarterlyResults: React.FC<QuarterlyResultsProps> = ({ ticker }) => {
   const t = useT();
   const { data, isLoading, error } = useFinancials(ticker, "quarterly");
   const { financialUnit, scaleFinancialAmount } = useDisplayCurrency();
 
-  const chartData = useMemo(() => {
-    if (!data?.income_statement?.length) return [];
-    const periods = Object.keys(data.income_statement[0] || {}).filter((k) => k !== "metric");
-    return periods.slice(0, 8).reverse().map((period) => {
-      const getVal = (metricName: string) => {
-        const row = data.income_statement.find(
-          (r) => String(r.metric || "").toLowerCase() === metricName.toLowerCase()
-        );
-        return row ? Number(row[period]) || 0 : 0;
-      };
-      const sales = getVal("Revenue");
-      const opProfit = getVal("Operating Income");
-      return {
-        period,
-        salesScaled: scaleFinancialAmount(sales),
-        netProfitScaled: scaleFinancialAmount(getVal("Net Income")),
-        opm: sales ? (opProfit / sales) * 100 : 0,
-      };
-    });
-  }, [data, scaleFinancialAmount]);
+  const chartData = useMemo(
+    () => quarterlyChartData(data?.income_statement ?? [], scaleFinancialAmount),
+    [data, scaleFinancialAmount],
+  );
 
   if (isLoading) return <div className="h-64 animate-pulse rounded border border-terminal-border bg-terminal-panel"></div>;
   if (error) return <div className="text-terminal-neg">{t("Failed to load quarterly data")}</div>;

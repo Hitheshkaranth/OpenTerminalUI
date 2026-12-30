@@ -171,7 +171,8 @@ def _finish(values: dict[str, Any], subs: dict[str, str]) -> AnnualStatement:
             fill("tax_rate", v("tax_provision") / v("pretax_income"), "tax provision / pretax income")
     if v("equity") is not None and v("total_debt") is not None:
         # Always this definition: Yahoo's own InvestedCapital leaves out leases (for TCS, all of its debt).
-        values["invested_capital"] = v("equity") + v("total_debt")
+        # EBIT includes the minority shareholders' part of subsidiaries, so their capital counts too.
+        values["invested_capital"] = v("equity") + (v("minority_interest") or 0.0) + v("total_debt")
     if v("ebit") is not None and v("depreciation") is not None:
         fill("ebitda", v("ebit") + v("depreciation"), "EBIT + depreciation")
     return AnnualStatement(**values, substitutions=subs)
@@ -248,5 +249,3 @@ def is_financial(statements: list[AnnualStatement], sector: str | None = None, i
         return "financial" in (sector or "").lower()
     latest = statements[-1]
     return latest.total_assets is not None and latest.current_assets is None and latest.ebit is None
-
-

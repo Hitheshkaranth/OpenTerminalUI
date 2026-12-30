@@ -80,10 +80,10 @@ const Item = ({ label, value }: { label: string, value: Measure }) => (
     </div>
 );
 
-const GOOD = { text: "text-terminal-pos", bar: "bg-terminal-pos/50" };
-const MIXED = { text: "text-terminal-warn", bar: "bg-terminal-warn/50" };
-const WEAK = { text: "text-terminal-neg", bar: "bg-terminal-neg/50" };
-const NEUTRAL = { text: "text-terminal-text", bar: "bg-terminal-muted/50" };
+const GOOD = { text: "text-terminal-pos", bar: "bg-terminal-pos" };
+const MIXED = { text: "text-terminal-warn", bar: "bg-terminal-warn" };
+const WEAK = { text: "text-terminal-neg", bar: "bg-terminal-neg" };
+const NEUTRAL = { text: "text-terminal-text", bar: "bg-terminal-muted" };
 
 function piotroskiTone(passed: number, evaluated: number, total: number) {
     // Passing the one or two checks that could be run says little, so an incomplete score gets no verdict colour.

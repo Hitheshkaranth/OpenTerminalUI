@@ -223,7 +223,7 @@ const dict: Record<string, string> = {
   "Asset turnover improved": "资产周转率提高",
 
   // ---- Formulas ----
-  "EBIT x (1 - tax rate) / average invested capital (equity + debt)": "EBIT ×（1 - 税率）/ 平均投入资本（权益 + 债务）",
+  "EBIT x (1 - tax rate) / average invested capital (equity, minority interest and debt)": "EBIT ×（1 - 税率）/ 平均投入资本（权益、少数股东权益与债务）",
   "EBIT x (1 - tax rate) / average of (invested capital - cash above 2% of revenue)": "EBIT ×（1 - 税率）/（投入资本 - 超过营业收入 2% 的现金）的平均值",
   "3-year change in after-tax EBIT / 3-year change in invested capital": "税后 EBIT 三年变化 / 投入资本三年变化",
   "Gross profit / year-end total assets": "毛利 / 年末总资产",

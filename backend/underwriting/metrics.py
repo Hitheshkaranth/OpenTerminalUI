@@ -345,7 +345,7 @@ class _Spec(NamedTuple):
 _SECTIONS: tuple[tuple[str, str, tuple[_Spec, ...]], ...] = (
     ("returns", "Returns on capital", (
         _Spec("roic", "Return on invested capital", "fraction",
-              "EBIT x (1 - tax rate) / average invested capital (equity + debt)", _roic),
+              "EBIT x (1 - tax rate) / average invested capital (equity, minority interest and debt)", _roic),
         _Spec("roic_ex_cash", "Return on invested capital, excluding excess cash", "fraction",
               "EBIT x (1 - tax rate) / average of (invested capital - cash above 2% of revenue)", _roic_ex_cash),
         _Spec("incremental_roic_3y", "Return on capital added over 3 years", "fraction",
