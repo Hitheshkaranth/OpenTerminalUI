@@ -379,6 +379,32 @@ def test_llm_key_probes(monkeypatch, pid, path, code, expected):
     asyncio.run(check())
 
 
+def test_aiapi_network_key_from_settings_yaml_is_configured_and_probed(monkeypatch, llm_transport):
+    from backend.api.routes import providers as mod
+    from backend.config import settings as config
+
+    monkeypatch.setattr(config, "get_settings", lambda: SimpleNamespace(
+        lm_studio_enabled=False, openrouter_base_url="https://router.example/v1",
+        aiapi_network_api_key="yaml-secret"))
+    async def fetcher():
+        return _FakeFetcher()
+    monkeypatch.setattr(mod, "get_unified_fetcher", fetcher)
+    monkeypatch.setattr(mod, "get_adapter_registry", lambda: SimpleNamespace(health_snapshot=lambda: {}))
+    for name in ("OPENROUTER", "AIMLAPI", "MARTLLM", "ATLASCLOUD", "TRUSTEDROUTER", "AIAPI_NETWORK"):
+        for prefix in ("", "OPENTERMINALUI_"):
+            monkeypatch.delenv(f"{prefix}{name}_API_KEY", raising=False)
+    monkeypatch.setenv("KITE_API_KEY", "")
+
+    out = asyncio.run(mod.providers_status())
+
+    row = next(p for p in out["providers"] if p["id"] == "aiapi_network")
+    assert row["configured"] is True and row["status"] == "ok"
+    assert "yaml-secret" not in str(out)
+    [request] = llm_transport
+    assert str(request.url) == "https://api.aiapi.network/v1/models"
+    assert request.headers["Authorization"] == "Bearer yaml-secret"
+
+
 def test_llm_cache_key_and_url_and_expiry(monkeypatch, llm_transport):
     from backend.api.routes import providers as mod
     async def check():

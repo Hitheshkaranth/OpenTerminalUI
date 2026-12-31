@@ -183,7 +183,15 @@ ENV_KEY_ALIASES: dict[str, str] = {
 
 def _env_key(key: str) -> str | None:
     alias = ENV_KEY_ALIASES.get(key)
-    return (os.getenv(alias) if alias else None) or os.getenv(key)
+    value = (os.getenv(alias) if alias else None) or os.getenv(key)
+    if value or key != "AIAPI_NETWORK_API_KEY":
+        return value
+    # The agent also takes this key from settings.yaml, so the card has to see it there.
+    try:
+        from backend.config.settings import get_settings
+        return getattr(get_settings(), "aiapi_network_api_key", None)
+    except Exception:
+        return None
 
 
 def _is_configured(provider: dict[str, Any]) -> bool:
