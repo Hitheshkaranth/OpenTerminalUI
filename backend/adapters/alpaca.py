@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import os
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -197,10 +198,11 @@ class AlpacaAdapter(DataAdapter):
             path="/stocks/snapshots",
             params={"symbols": ",".join(tickers), "feed": self.feed},
         )
-        snapshots = payload.get("snapshots") if isinstance(payload, dict) else None
-        if not isinstance(snapshots, dict):
+        # The stock endpoint keys snapshots by ticker at the top level; unlike the
+        # options endpoint there is no "snapshots" wrapper.
+        if not isinstance(payload, dict):
             return out
-        for ticker, snap in snapshots.items():
+        for ticker, snap in payload.items():
             if not isinstance(snap, dict):
                 continue
             latest_trade = snap.get("latestTrade") if isinstance(snap.get("latestTrade"), dict) else {}
@@ -209,9 +211,11 @@ class AlpacaAdapter(DataAdapter):
             if price is None:
                 continue
             prev_bar = snap.get("prevDailyBar") if isinstance(snap.get("prevDailyBar"), dict) else {}
-            prev_close = _coerce_float(prev_bar.get("c")) or _coerce_float(daily_bar.get("o")) or price
+            prev_close = _coerce_float(prev_bar.get("c"))
+            if prev_close is None or not math.isfinite(prev_close) or prev_close <= 0:
+                continue
             change = float(price - prev_close)
-            pct = (change / prev_close * 100.0) if prev_close else 0.0
+            pct = change / prev_close * 100.0
             out[ticker] = QuoteResponse(
                 symbol=ticker,
                 price=float(price),
