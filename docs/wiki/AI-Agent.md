@@ -105,6 +105,7 @@ The agent talks to any OpenAI-compatible chat endpoint. `backend/services/llm/fa
 | `aimlapi` | `https://api.aimlapi.com/v1` (fixed) | `AIMLAPI_API_KEY` | `AIMLAPI_MODEL` (default `openai/gpt-4.1-mini`) |
 | `martllm` | `https://api.martllm.com/v1` (fixed) | `MARTLLM_API_KEY` | `MARTLLM_MODEL` (default `deepseek/deepseek-v4.1-flash`) |
 | `trustedrouter` | `https://api.trustedrouter.com/v1` (fixed) | `TRUSTEDROUTER_API_KEY` | `TRUSTEDROUTER_MODEL` (default `deepseek/deepseek-v4-flash`) |
+| `aiapi_network` | `https://api.aiapi.network/v1` (fixed) | `AIAPI_NETWORK_API_KEY` | `AIAPI_NETWORK_MODEL` (default `deepseek-v4.1-flash`) |
 | `lmstudio` | `LM_STUDIO_BASE_URL` (default `http://localhost:1234/v1`) | `LM_STUDIO_API_KEY` (optional, for gateways such as vLLM that need a bearer token) | `LM_STUDIO_MODEL` |
 | `gemini` | Google's OpenAI-compatible endpoint | `GEMINI_API_KEY` | `AGENT_MODEL` (e.g. `gemini-2.0-flash`) |
 | `openai` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `AGENT_MODEL` |
@@ -112,14 +113,14 @@ The agent talks to any OpenAI-compatible chat endpoint. `backend/services/llm/fa
 ### How the provider is chosen
 
 1. `OPENTERMINALUI_AGENT_PROVIDER`, then `AGENT_PROVIDER`, then `agent_provider` in `backend/config/settings.yaml`.
-2. If none is set, OpenRouter, except when an AI/ML API key is the only hosted LLM key present (no OpenRouter, OpenAI or Gemini key). Then `aimlapi` is picked automatically. `martllm`, `atlascloud` and `trustedrouter` are never auto-picked; set `AGENT_PROVIDER` to the one you want.
+2. If none is set, OpenRouter, except when an AI/ML API key is the only hosted LLM key present (no OpenRouter, OpenAI or Gemini key). Then `aimlapi` is picked automatically. `martllm`, `atlascloud`, `trustedrouter` and `aiapi_network` are never auto-picked; set `AGENT_PROVIDER` to the one you want.
 3. A run can name its own `provider`/`model` through the API; the console uses the server default and shows the model handling the request as a chip in the header.
 
 Most variables also accept an `OPENTERMINALUI_` prefix, which wins over the plain name.
 
-Admins can set `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY`, `MARTLLM_API_KEY`, `ATLASCLOUD_API_KEY`, `TRUSTEDROUTER_API_KEY` and `LM_STUDIO_BASE_URL` from **Settings → Data Providers**; these apply without a restart.
+Admins can set `OPENROUTER_API_KEY`, `AIMLAPI_API_KEY`, `MARTLLM_API_KEY`, `ATLASCLOUD_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AIAPI_NETWORK_API_KEY` and `LM_STUDIO_BASE_URL` from **Settings → Data Providers**; these apply without a restart.
 
-**Docker Compose:** the backend container receives the variables listed under the `backend` service in `docker-compose.yml`, which pass through every model key above (`OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `AIMLAPI_API_KEY`, `AIMLAPI_MODEL`, `MARTLLM_API_KEY`, `MARTLLM_MODEL`, `ATLASCLOUD_API_KEY`, `ATLASCLOUD_MODEL`, `TRUSTEDROUTER_API_KEY`, `TRUSTEDROUTER_MODEL`, the `LM_STUDIO_*` and `AGENT_*` settings) from `.env`. `AGENT_PROVIDER` is passed through empty unless you set it, so the AI/ML API auto-pick works in Docker too. Note that `.env.example` sets `AGENT_PROVIDER=openrouter`; clear it to use the auto-pick.
+**Docker Compose:** the backend container receives the variables listed under the `backend` service in `docker-compose.yml`, which pass through every model key above (`OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `AIMLAPI_API_KEY`, `AIMLAPI_MODEL`, `MARTLLM_API_KEY`, `MARTLLM_MODEL`, `ATLASCLOUD_API_KEY`, `ATLASCLOUD_MODEL`, `TRUSTEDROUTER_API_KEY`, `TRUSTEDROUTER_MODEL`, `AIAPI_NETWORK_API_KEY`, `AIAPI_NETWORK_MODEL`, the `LM_STUDIO_*` and `AGENT_*` settings) from `.env`. `AGENT_PROVIDER` is passed through empty unless you set it, so the AI/ML API auto-pick works in Docker too. Note that `.env.example` sets `AGENT_PROVIDER=openrouter`; clear it to use the auto-pick.
 
 ### Other AI features
 
@@ -149,6 +150,7 @@ Filings analysis, news emotion, and the stock-briefing, backtest and risk explan
 | `MARTLLM_API_KEY`, `MARTLLM_MODEL` | –, `deepseek/deepseek-v4.1-flash` | MartLLM |
 | `ATLASCLOUD_API_KEY`, `ATLASCLOUD_MODEL` | –, `deepseek-ai/deepseek-v4-flash` | Atlas Cloud |
 | `TRUSTEDROUTER_API_KEY`, `TRUSTEDROUTER_MODEL` | –, `deepseek/deepseek-v4-flash` | TrustedRouter |
+| `AIAPI_NETWORK_API_KEY`, `AIAPI_NETWORK_MODEL` | –, `deepseek-v4.1-flash` | AI API (aiapi.network) |
 | `GEMINI_API_KEY` | – | Gemini |
 | `OPENAI_API_KEY` | – | OpenAI |
 | `LM_STUDIO_BASE_URL`, `LM_STUDIO_MODEL`, `LM_STUDIO_API_KEY` | `http://localhost:1234/v1`, `google/gemma-4-26b-a4b`, – | Local or self-hosted OpenAI-compatible server |
