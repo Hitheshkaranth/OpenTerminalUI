@@ -90,6 +90,7 @@ async def test_alpaca_snapshot_change_uses_previous_close(monkeypatch: pytest.Mo
 
     async def _fake_request_json(**_: Any):
         return {
+            "MSFT": {"dailyBar": {"o": 105.0, "c": 110.0}},
             "AAPL": {
                 "latestTrade": {"p": 110.0, "t": "2026-01-02T15:00:00Z"},
                 "dailyBar": {"o": 105.0, "c": 110.0},
@@ -98,6 +99,7 @@ async def test_alpaca_snapshot_change_uses_previous_close(monkeypatch: pytest.Mo
         }
 
     monkeypatch.setattr(adapter, "_request_json", _fake_request_json)
+    assert await adapter.get_quote("MSFT") is None
     quote = await adapter.get_quote("AAPL")
     assert quote is not None
     assert quote.change == pytest.approx(10.0)
