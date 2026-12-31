@@ -33,7 +33,9 @@ def run_portfolio_backtest(
         asset = raw_asset.strip().upper()
         if not asset:
             continue
-        symbol, bars = svc.fetch_daily_ohlcv(raw_symbol=asset, market=market, start=start, end=end, limit=limit)
+        symbol, bars = svc.fetch_daily_ohlcv(
+            raw_symbol=asset, market=market, start=start, end=end, limit=limit, allow_synthetic=False
+        )
         frame = pd.DataFrame(
             [{"date": b.date, "open": b.open, "high": b.high, "low": b.low, "close": b.close, "volume": b.volume} for b in bars]
         )

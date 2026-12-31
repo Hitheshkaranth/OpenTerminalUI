@@ -302,6 +302,7 @@ class PortfolioLabService:
                 start=start,
                 end=end,
                 limit=4000,
+                allow_synthetic=False,
             )
             del symbol
             if not bars:

@@ -60,6 +60,7 @@ def _benchmark_curve(market: str, start: str | None, end: str | None) -> list[di
             start=start,
             end=end,
             limit=4000,
+            allow_synthetic=False,
         )
     except Exception:
         return []

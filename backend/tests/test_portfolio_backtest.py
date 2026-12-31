@@ -18,8 +18,10 @@ class _Bar:
 
 
 class _FakeSvc:
-    def fetch_daily_ohlcv(self, raw_symbol: str, market: str, start: str | None, end: str | None, limit: int):
-        del market, start, end, limit
+    def fetch_daily_ohlcv(
+        self, raw_symbol: str, market: str, start: str | None, end: str | None, limit: int, allow_synthetic: bool = True
+    ):
+        del market, start, end, limit, allow_synthetic
         bars = [
             _Bar("2025-01-01", 100, 101, 99, 100, 1000),
             _Bar("2025-01-02", 101, 103, 100, 102, 1000),
