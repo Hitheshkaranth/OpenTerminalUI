@@ -42,7 +42,7 @@ class AppSettings(BaseModel):
     lm_studio_enabled: bool = True
     lm_studio_timeout_seconds: float = 240.0
     # Agent framework (multi-provider LLM)
-    agent_provider: str = "openrouter"  # openrouter | openai | lmstudio | gemini | aimlapi | martllm | atlascloud | trustedrouter
+    agent_provider: str = "openrouter"  # openrouter | openai | lmstudio | gemini | aimlapi | martllm | atlascloud | trustedrouter | aiapi_network
     gemini_api_key: str | None = None
     # AI/ML API (OpenAI-compatible gateway). AGENT_MODEL holds OpenRouter ids, so this
     # provider reads its own model setting, the same way LM Studio does.
@@ -60,6 +60,10 @@ class AppSettings(BaseModel):
     # model setting for the same reason as AI/ML API.
     trustedrouter_api_key: str | None = None
     trustedrouter_model: str = "deepseek/deepseek-v4-flash"
+    # AI API (OpenAI-compatible gateway), opt-in with AGENT_PROVIDER=aiapi_network; own
+    # model setting because AGENT_MODEL holds an OpenRouter id by default.
+    aiapi_network_api_key: str | None = None
+    aiapi_network_model: str = "deepseek-v4.1-flash"
     # Default to a free OpenRouter model. Override via AGENT_MODEL / config.
     agent_model: str = "openai/gpt-oss-20b:free"
     # Free-only fallback chain tried in order when the primary model is
@@ -342,6 +346,16 @@ def get_settings() -> AppSettings:
             _env("OPENTERMINALUI_TRUSTEDROUTER_MODEL")
             or _env("TRUSTEDROUTER_MODEL")
             or app_cfg.get("trustedrouter_model", "deepseek/deepseek-v4-flash")
+        ),
+        aiapi_network_api_key=(
+            _env("OPENTERMINALUI_AIAPI_NETWORK_API_KEY")
+            or _env("AIAPI_NETWORK_API_KEY")
+            or app_cfg.get("aiapi_network_api_key")
+        ),
+        aiapi_network_model=(
+            _env("OPENTERMINALUI_AIAPI_NETWORK_MODEL")
+            or _env("AIAPI_NETWORK_MODEL")
+            or app_cfg.get("aiapi_network_model", "deepseek-v4.1-flash")
         ),
         lm_studio_model=(
             _env("OPENTERMINALUI_LM_STUDIO_MODEL")

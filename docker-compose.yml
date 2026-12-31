@@ -48,6 +48,8 @@ services:
       ATLASCLOUD_MODEL: "${ATLASCLOUD_MODEL:-deepseek-ai/deepseek-v4-flash}"
       TRUSTEDROUTER_API_KEY: "${TRUSTEDROUTER_API_KEY:-}"
       TRUSTEDROUTER_MODEL: "${TRUSTEDROUTER_MODEL:-deepseek/deepseek-v4-flash}"
+      AIAPI_NETWORK_API_KEY: "${AIAPI_NETWORK_API_KEY:-}"
+      AIAPI_NETWORK_MODEL: "${AIAPI_NETWORK_MODEL:-deepseek-v4.1-flash}"
       OPENROUTER_BASE_URL: "${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}"
       # Empty = automatic: OpenRouter, or AI/ML API when it is the only hosted LLM key.
       AGENT_PROVIDER: "${AGENT_PROVIDER:-}"
