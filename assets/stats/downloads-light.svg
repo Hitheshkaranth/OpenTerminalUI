@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="352" viewBox="0 0 820 352" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Docker image downloads: 3,771 in total as of 2026-12-31">
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="352" viewBox="0 0 820 352" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Docker image downloads: 3,817 in total as of 2027-01-01">
 <rect width="820" height="352" fill="#ffffff" rx="6"/>
 <text x="64" y="34" font-size="14" fill="#666666">Docker image downloads · ghcr.io/hitheshkaranth/openterminalui</text>
-<text x="64" y="68" font-size="30" font-weight="600" fill="#191919">3,771</text>
-<text x="168" y="68" font-size="14" fill="#666666">total, updated 2026-12-31</text>
+<text x="64" y="68" font-size="30" font-weight="600" fill="#191919">3,817</text>
+<text x="168" y="68" font-size="14" fill="#666666">total, updated 2027-01-01</text>
 <line x1="64" x2="796" y1="248.0" y2="248.0" stroke="#e7e7e7" stroke-width="1"/>
 <text x="56" y="252.0" font-size="11" text-anchor="end" fill="#666666">1,500</text>
 <line x1="64" x2="796" y1="221.6" y2="221.6" stroke="#e7e7e7" stroke-width="1"/>
@@ -15,51 +15,52 @@
 <text x="56" y="146.4" font-size="11" text-anchor="end" fill="#666666">3,500</text>
 <line x1="64" x2="796" y1="116.0" y2="116.0" stroke="#e7e7e7" stroke-width="1"/>
 <text x="56" y="120.0" font-size="11" text-anchor="end" fill="#666666">4,000</text>
-<polyline points="64.0,230.9 84.9,229.5 105.8,228.0 126.7,225.1 147.7,220.9 168.6,219.4 189.5,217.9 210.4,216.4 231.3,214.9 252.2,213.3 273.1,211.8 294.1,209.0 315.0,205.9 335.9,201.0 356.8,191.8 377.7,184.0 398.6,182.6 419.5,181.3 440.5,178.9 461.4,170.5 482.3,162.9 503.2,159.1 524.1,157.7 545.0,156.3 565.9,153.8 586.9,152.5 607.8,151.1 628.7,149.5 649.6,148.2 670.5,146.1 691.4,140.8 712.3,138.1 733.3,136.1 754.2,131.2 775.1,129.0 796.0,128.1" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="796.0" cy="128.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<polyline points="64.0,230.9 84.3,229.5 104.7,228.0 125.0,225.1 145.3,220.9 165.7,219.4 186.0,217.9 206.3,216.4 226.7,214.9 247.0,213.3 267.3,211.8 287.7,209.0 308.0,205.9 328.3,201.0 348.7,191.8 369.0,184.0 389.3,182.6 409.7,181.3 430.0,178.9 450.3,170.5 470.7,162.9 491.0,159.1 511.3,157.7 531.7,156.3 552.0,153.8 572.3,152.5 592.7,151.1 613.0,149.5 633.3,148.2 653.7,146.1 674.0,140.8 694.3,138.1 714.7,136.1 735.0,131.2 755.3,129.0 775.7,127.0 796.0,125.7" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="796.0" cy="125.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <text x="64" y="106" font-size="12" fill="#666666">Total downloads</text>
 <text x="64" y="272" font-size="12" fill="#666666">Downloads per day</text>
 <text x="56" y="286" font-size="11" text-anchor="end" fill="#666666">200</text>
 <line x1="64" x2="796" y1="326" y2="326" stroke="#c2c2c2" stroke-width="1"/>
-<rect x="69.2" y="314.6" width="10.0" height="11.4" rx="2.0" fill="#257de0"/>
-<rect x="89.5" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#257de0"/>
-<rect x="109.8" y="319.6" width="10.0" height="6.4" rx="2.0" fill="#257de0"/>
-<rect x="130.2" y="313.9" width="10.0" height="12.1" rx="2.0" fill="#257de0"/>
-<rect x="150.5" y="308.4" width="10.0" height="17.6" rx="2.0" fill="#257de0"/>
-<rect x="170.8" y="320.1" width="10.0" height="5.9" rx="2.0" fill="#257de0"/>
-<rect x="191.2" y="319.4" width="10.0" height="6.6" rx="2.0" fill="#257de0"/>
-<rect x="211.5" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#257de0"/>
-<rect x="231.8" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#257de0"/>
-<rect x="252.2" y="319.4" width="10.0" height="6.6" rx="2.0" fill="#257de0"/>
-<rect x="272.5" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#257de0"/>
-<rect x="292.8" y="314.3" width="10.0" height="11.7" rx="2.0" fill="#257de0"/>
-<rect x="313.2" y="313.0" width="10.0" height="13.0" rx="2.0" fill="#257de0"/>
-<rect x="333.5" y="305.5" width="10.0" height="20.5" rx="2.0" fill="#257de0"/>
-<rect x="353.8" y="287.7" width="10.0" height="38.3" rx="2.0" fill="#257de0"/>
-<rect x="374.2" y="293.2" width="10.0" height="32.8" rx="2.0" fill="#257de0"/>
-<rect x="394.5" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#257de0"/>
-<rect x="414.8" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#257de0"/>
-<rect x="435.2" y="315.9" width="10.0" height="10.1" rx="2.0" fill="#257de0"/>
-<rect x="455.5" y="291.0" width="10.0" height="35.0" rx="2.0" fill="#257de0"/>
-<rect x="475.8" y="294.5" width="10.0" height="31.5" rx="2.0" fill="#257de0"/>
-<rect x="496.2" y="309.9" width="10.0" height="16.1" rx="2.0" fill="#257de0"/>
-<rect x="516.5" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#257de0"/>
-<rect x="536.8" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#257de0"/>
-<rect x="557.2" y="315.4" width="10.0" height="10.6" rx="2.0" fill="#257de0"/>
-<rect x="577.5" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#257de0"/>
-<rect x="597.8" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#257de0"/>
-<rect x="618.2" y="319.2" width="10.0" height="6.8" rx="2.0" fill="#257de0"/>
-<rect x="638.5" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#257de0"/>
-<rect x="658.8" y="317.6" width="10.0" height="8.4" rx="2.0" fill="#257de0"/>
-<rect x="679.2" y="303.6" width="10.0" height="22.4" rx="2.0" fill="#257de0"/>
-<rect x="699.5" y="314.8" width="10.0" height="11.2" rx="2.0" fill="#257de0"/>
-<rect x="719.8" y="317.9" width="10.0" height="8.1" rx="2.0" fill="#257de0"/>
-<rect x="740.2" y="305.3" width="10.0" height="20.7" rx="2.0" fill="#257de0"/>
-<rect x="760.5" y="317.0" width="10.0" height="9.0" rx="2.0" fill="#257de0"/>
-<rect x="780.8" y="322.3" width="10.0" height="3.7" rx="2.0" fill="#257de0"/>
+<rect x="68.9" y="314.6" width="10.0" height="11.4" rx="2.0" fill="#257de0"/>
+<rect x="88.7" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#257de0"/>
+<rect x="108.5" y="319.6" width="10.0" height="6.4" rx="2.0" fill="#257de0"/>
+<rect x="128.2" y="313.9" width="10.0" height="12.1" rx="2.0" fill="#257de0"/>
+<rect x="148.0" y="308.4" width="10.0" height="17.6" rx="2.0" fill="#257de0"/>
+<rect x="167.8" y="320.1" width="10.0" height="5.9" rx="2.0" fill="#257de0"/>
+<rect x="187.6" y="319.4" width="10.0" height="6.6" rx="2.0" fill="#257de0"/>
+<rect x="207.4" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#257de0"/>
+<rect x="227.2" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#257de0"/>
+<rect x="246.9" y="319.4" width="10.0" height="6.6" rx="2.0" fill="#257de0"/>
+<rect x="266.7" y="319.8" width="10.0" height="6.2" rx="2.0" fill="#257de0"/>
+<rect x="286.5" y="314.3" width="10.0" height="11.7" rx="2.0" fill="#257de0"/>
+<rect x="306.3" y="313.0" width="10.0" height="13.0" rx="2.0" fill="#257de0"/>
+<rect x="326.1" y="305.5" width="10.0" height="20.5" rx="2.0" fill="#257de0"/>
+<rect x="345.9" y="287.7" width="10.0" height="38.3" rx="2.0" fill="#257de0"/>
+<rect x="365.6" y="293.2" width="10.0" height="32.8" rx="2.0" fill="#257de0"/>
+<rect x="385.4" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#257de0"/>
+<rect x="405.2" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#257de0"/>
+<rect x="425.0" y="315.9" width="10.0" height="10.1" rx="2.0" fill="#257de0"/>
+<rect x="444.8" y="291.0" width="10.0" height="35.0" rx="2.0" fill="#257de0"/>
+<rect x="464.6" y="294.5" width="10.0" height="31.5" rx="2.0" fill="#257de0"/>
+<rect x="484.4" y="309.9" width="10.0" height="16.1" rx="2.0" fill="#257de0"/>
+<rect x="504.1" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#257de0"/>
+<rect x="523.9" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#257de0"/>
+<rect x="543.7" y="315.4" width="10.0" height="10.6" rx="2.0" fill="#257de0"/>
+<rect x="563.5" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#257de0"/>
+<rect x="583.3" y="320.3" width="10.0" height="5.7" rx="2.0" fill="#257de0"/>
+<rect x="603.1" y="319.2" width="10.0" height="6.8" rx="2.0" fill="#257de0"/>
+<rect x="622.8" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#257de0"/>
+<rect x="642.6" y="317.6" width="10.0" height="8.4" rx="2.0" fill="#257de0"/>
+<rect x="662.4" y="303.6" width="10.0" height="22.4" rx="2.0" fill="#257de0"/>
+<rect x="682.2" y="314.8" width="10.0" height="11.2" rx="2.0" fill="#257de0"/>
+<rect x="702.0" y="317.9" width="10.0" height="8.1" rx="2.0" fill="#257de0"/>
+<rect x="721.8" y="305.3" width="10.0" height="20.7" rx="2.0" fill="#257de0"/>
+<rect x="741.5" y="317.0" width="10.0" height="9.0" rx="2.0" fill="#257de0"/>
+<rect x="761.3" y="317.6" width="10.0" height="8.4" rx="2.0" fill="#257de0"/>
+<rect x="781.1" y="320.5" width="10.0" height="5.5" rx="2.0" fill="#257de0"/>
 <text x="64.0" y="342" font-size="11" text-anchor="start" fill="#666666">26 Nov 2026</text>
-<text x="252.2" y="342" font-size="11" text-anchor="middle" fill="#666666">05 Dec</text>
-<text x="440.5" y="342" font-size="11" text-anchor="middle" fill="#666666">14 Dec</text>
-<text x="607.8" y="342" font-size="11" text-anchor="middle" fill="#666666">22 Dec</text>
-<text x="796.0" y="342" font-size="11" text-anchor="end" fill="#666666">31 Dec 2026</text>
+<text x="247.0" y="342" font-size="11" text-anchor="middle" fill="#666666">05 Dec</text>
+<text x="430.0" y="342" font-size="11" text-anchor="middle" fill="#666666">14 Dec</text>
+<text x="613.0" y="342" font-size="11" text-anchor="middle" fill="#666666">23 Dec</text>
+<text x="796.0" y="342" font-size="11" text-anchor="end" fill="#666666">01 Jan 2027</text>
 </svg>
