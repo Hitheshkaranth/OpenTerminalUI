@@ -55,6 +55,24 @@ async def test_authentication_failure_stops_without_retry_or_case_inferences(pro
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("accepted", [True, False])
+async def test_voight_key_is_checked_before_its_public_catalog(accepted):
+    paths = []
+    def handler(request):
+        paths.append(request.url.path)
+        if request.url.path.endswith("/key"):
+            return httpx.Response(200, json={"data": {"label": "test"}}) if accepted else httpx.Response(401, json={"error": {"message": "test-secret-key"}})
+        return httpx.Response(200, json={"data": [row("qwen/qwen4-35b-a3b")]})
+    result = await provider_preflight("voight", source(handler), "qwen/qwen4-35b-a3b")
+    assert result["ready"] is accepted
+    assert paths == (["/v1/key", "/v1/models"] if accepted else ["/v1/key"])
+    assert result["inference_requests"] == 0
+    assert "test-secret" not in json.dumps(result)
+    if not accepted:
+        assert result["status"] == "authentication_failed"
+
+
+@pytest.mark.asyncio
 async def test_missing_credentials_sends_no_requests():
     def handler(request):
         pytest.fail("Missing credentials cannot make requests")

@@ -282,7 +282,7 @@ Run `make keys` for a guided wizard, or as an admin use **Settings → Data Prov
 
 ## AI models
 
-Every AI feature (agent, briefings, filings analysis and Q&A, concall summaries, KPI and value-chain extraction, news emotion) uses one OpenAI-compatible gateway. Set `AGENT_PROVIDER` to one of `openrouter`, `openai`, `gemini`, `aimlapi`, `martllm`, `atlascloud`, `trustedrouter`, `aiapi_network` or `lmstudio`.
+Every AI feature (agent, briefings, filings analysis and Q&A, concall summaries, KPI and value-chain extraction, news emotion) uses one OpenAI-compatible gateway. Set `AGENT_PROVIDER` to one of `openrouter`, `openai`, `gemini`, `aimlapi`, `martllm`, `atlascloud`, `trustedrouter`, `aiapi_network`, `voight` or `lmstudio`.
 
 | Setup | Configuration |
 |---|---|
@@ -294,6 +294,7 @@ Every AI feature (agent, briefings, filings analysis and Q&A, concall summaries,
 | Atlas Cloud | `AGENT_PROVIDER=atlascloud`, `ATLASCLOUD_API_KEY` ([get a key](https://console.atlascloud.ai/api-keys?utm_source=github&utm_medium=link&utm_campaign=OpenTerminalUI)), optional `ATLASCLOUD_MODEL` (default `deepseek-ai/deepseek-v4-flash`; ids from `https://api.atlascloud.ai/v1/models`, which needs the key; [docs](https://www.atlascloud.ai/docs?utm_source=github&utm_medium=link&utm_campaign=OpenTerminalUI)) |
 | TrustedRouter | `AGENT_PROVIDER=trustedrouter`, `TRUSTEDROUTER_API_KEY` ([get a key](https://trustedrouter.com/console/api-keys)), optional `TRUSTEDROUTER_MODEL` (default `deepseek/deepseek-v4-flash`; ids from `https://api.trustedrouter.com/v1/models`) |
 | AI API (aiapi.network) | `AGENT_PROVIDER=aiapi_network`, `AIAPI_NETWORK_API_KEY` ([get a key](https://aiapi.network/keys)), optional `AIAPI_NETWORK_MODEL` (default `deepseek-v4.1-flash`; [model ids](https://aiapi.network/models)) |
+| Voight | `AGENT_PROVIDER=voight`, `VOIGHT_API_KEY` ([get a key](https://dashboard.voight.xyz/keys)), optional `VOIGHT_MODEL` (default `qwen/qwen4-35b-a3b`; [model ids](https://voight.xyz/models)) |
 | Local (LM Studio, vLLM or similar) | `AGENT_PROVIDER=lmstudio`, `LM_STUDIO_BASE_URL=http://localhost:1234/v1`, `LM_STUDIO_MODEL=<model id>`, plus `LM_STUDIO_API_KEY` if the server needs a token |
 
 Useful settings: `AGENT_FALLBACK_MODELS` (comma-separated models tried when the primary is rate-limited or unavailable), `AGENT_MAX_TOKENS` (default `4096`), `OPENTERMINALUI_LM_STUDIO_TIMEOUT_SECONDS` for slow local models.
