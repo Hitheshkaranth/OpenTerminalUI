@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from backend.models import (
-    AgentProposal, AuditLogORM, User, VirtualOrder, VirtualPortfolio, VirtualPosition, VirtualTrade,
+    AgentProposal, AlertORM, AuditLogORM, User, VirtualOrder, VirtualPortfolio, VirtualPosition, VirtualTrade,
 )
 from backend.shared.db import Base
 from scripts import confirm_paper_currency as cli
@@ -18,7 +18,7 @@ ARGS = ["--owner-id", "one", "--portfolio-id", "book", "--currency", "USD"]
 @pytest.fixture
 def sessions(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'books.db'}")
-    models = (User, VirtualPortfolio, VirtualOrder, VirtualPosition, VirtualTrade, AuditLogORM, AgentProposal)
+    models = (User, VirtualPortfolio, VirtualOrder, VirtualPosition, VirtualTrade, AuditLogORM, AgentProposal, AlertORM)
     Base.metadata.create_all(engine, tables=[model.__table__ for model in models])
     factory = sessionmaker(engine)
     monkeypatch.setattr(cli, "SessionLocal", factory)
@@ -150,12 +150,68 @@ def test_foreign_or_unknown_listing_needs_reconciliation(sessions, monkeypatch, 
     unchanged(sessions)
 
 
-def test_bare_symbol_requires_additional_acknowledgement(sessions, monkeypatch):
+def test_bare_symbol_cannot_be_confirmed_by_typing_its_name(sessions, monkeypatch):
     with sessions.begin() as db:
         fill(db, "AAPL")
     assert apply(monkeypatch) == 1
+    assert apply(monkeypatch, "CONFIRM book USD BARE AAPL") == 1
     unchanged(sessions)
-    assert apply(monkeypatch, "CONFIRM book USD BARE AAPL") == 0
+
+
+def add_alert(db, status="active", owner="one", key="book", kind="paper_order"):
+    db.add(AlertORM(
+        id="alert", user_id=owner, symbol="NSE:TCS", condition_type="price_above",
+        status=status, max_triggers=1, delivery_config={"actions": [
+            {"type": "add_to_watchlist"},
+            {"type": kind, "portfolio_id": key, "side": "buy", "quantity": 1},
+        ]},
+    ))
+
+
+def test_one_shot_alert_must_be_paused_even_for_empty_book(sessions, monkeypatch, capsys):
+    with sessions.begin() as db:
+        add_alert(db)
+    assert apply(monkeypatch) == 1
+    assert "Pause" in capsys.readouterr().err
+    unchanged(sessions)
+    with sessions.begin() as db:
+        alert = db.get(AlertORM, "alert")
+        assert alert.status == "active" and alert.trigger_count == 0
+        alert.status = "paused"
+    assert apply(monkeypatch) == 0
+    assert '"paused_alert_ids": [' in capsys.readouterr().out
+    with sessions() as db:
+        assert db.get(AlertORM, "alert").status == "paused"
+
+
+@pytest.mark.parametrize("options", [
+    {"owner": "two"}, {"key": "other"}, {"kind": "webhook"}, {"status": "expired"},
+])
+def test_unrelated_alerts_do_not_block_correction(sessions, monkeypatch, options):
+    with sessions.begin() as db:
+        add_alert(db, **options)
+    assert apply(monkeypatch) == 0
+
+
+def test_alert_enabled_after_preview_blocks_correction(sessions, monkeypatch):
+    def enable(_):
+        with sessions.begin() as db:
+            db.get(AlertORM, "alert").status = "active"
+        return "CONFIRM book USD"
+
+    with sessions.begin() as db:
+        add_alert(db, status="paused")
+    monkeypatch.setattr("builtins.input", enable)
+    assert cli.main([*ARGS, "--apply"]) == 1
+    unchanged(sessions)
+
+
+def test_confirmation_without_relabel_does_not_change_alerts(sessions, monkeypatch):
+    with sessions.begin() as db:
+        add_alert(db)
+    assert apply(monkeypatch, "CONFIRM book INR", [*ARGS[:-1], "INR"]) == 0
+    with sessions() as db:
+        assert db.get(AlertORM, "alert").status == "active"
 
 
 def test_prior_fx_blocks_relabel_without_disclosing_metadata(sessions, monkeypatch, capsys):

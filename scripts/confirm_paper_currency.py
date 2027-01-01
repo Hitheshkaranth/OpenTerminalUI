@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.models import AgentProposal, AuditLogORM, VirtualOrder, VirtualPortfolio, VirtualPosition, VirtualTrade
+from backend.models import AgentProposal, AlertORM, AlertStatus, AuditLogORM, VirtualOrder, VirtualPortfolio, VirtualPosition, VirtualTrade
 from backend.oms.service import log_audit
 from backend.paper_trading.currency import quote_currency
 from backend.shared.db import SessionLocal
@@ -68,6 +68,23 @@ def check_history(book, positions, orders, trades) -> None:
         raise ValueError("Missing positions for open trades.")
 
 
+def check_order_alerts(db: Session, owner: str, portfolio: str, lock: bool) -> list[str]:
+    """A currency change can introduce FX requirements after an alert consumes its trigger."""
+    query = select(AlertORM.id, AlertORM.status, AlertORM.delivery_config).where(
+        AlertORM.user_id == owner,
+        AlertORM.status.in_([AlertStatus.ACTIVE.value, AlertStatus.PAUSED.value]),
+    ).order_by(AlertORM.id)
+    paused = []
+    for alert_id, status, config in db.execute(query.with_for_update() if lock else query):
+        actions = (config or {}).get("actions") or []
+        if any(isinstance(a, dict) and a.get("type") == "paper_order"
+               and a.get("portfolio_id") == portfolio for a in actions):
+            if status == AlertStatus.ACTIVE.value:
+                raise ValueError("Pause all paper-order alerts targeting this portfolio before correction.")
+            paused.append(alert_id)
+    return paused
+
+
 def review(db: Session, owner: str, portfolio: str, target: str, *, lock: bool = False) -> Review:
     if target not in {"INR", "USD"}:
         raise ValueError("Choose INR or USD.")
@@ -104,8 +121,9 @@ def review(db: Session, owner: str, portfolio: str, target: str, *, lock: bool =
             raise ValueError("Resolve pending paper proposals first.")
 
     symbols = sorted({r.symbol for group in (positions, orders, trades) for r in group})
-    bare = []
+    paused_alert_ids = []
     if target != book.base_currency:
+        paused_alert_ids = check_order_alerts(db, owner, portfolio, lock)
         # Newer fills can already be in base units. Never reinterpret their FX evidence.
         if any(o.signal_metadata for o in orders):
             raise ValueError("Orders contain metadata. Reconcile currency and FX history manually.")
@@ -114,8 +132,8 @@ def review(db: Session, owner: str, portfolio: str, target: str, *, lock: bool =
             if not re.fullmatch(r"(?:[A-Z]+:)?[A-Z0-9]+(?:[.-][A-Z0-9]+)*", symbol) or clean.endswith((".NS", ".BO")):
                 raise ValueError("Unrecognized or conflicting symbol. Review the ledger manually.")
             if ":" not in symbol:
-                bare.append(symbol)
-            elif quote_currency(clean, {}, target) != target:
+                raise ValueError("Reconcile bare symbols to explicit exchange listings before correction.")
+            if quote_currency(clean, {}, target) != target:
                 raise ValueError("Conflicting or ambiguous listing. Reconcile cost basis manually.")
         check_history(book, positions, orders, trades)
 
@@ -124,7 +142,7 @@ def review(db: Session, owner: str, portfolio: str, target: str, *, lock: bool =
         "created_at": book.created_at.isoformat(), "current_currency": book.base_currency,
         "original_currency": target, "initial_capital": book.initial_capital,
         "current_cash": book.current_cash, "active": book.is_active, "positions": len(positions), "orders": len(orders),
-        "trades": len(trades), "symbols": symbols, "bare_symbols_to_verify": bare,
+        "trades": len(trades), "symbols": symbols, "paused_alert_ids": paused_alert_ids,
     }, (positions, orders, trades))
 
 
@@ -140,14 +158,14 @@ def main(argv: list[str] | None = None) -> int:
         with SessionLocal() as db:
             preview = review(db, *key)
         print(json.dumps(preview.summary, indent=2, allow_nan=False))
-        print("No FX conversion. Verify original units and bare tickers against pre-upgrade records.")
+        print("No FX conversion. Verify original units and listings against pre-upgrade records.")
         if not args.apply:
             print("Preview only. No changes made.")
             return 0
 
         phrase = f"CONFIRM {args.portfolio_id} {args.currency}"
-        if preview.summary["bare_symbols_to_verify"]:
-            phrase += " BARE " + ",".join(preview.summary["bare_symbols_to_verify"])
+        if preview.summary["paused_alert_ids"]:
+            print("Keep these alerts paused until the listing, quote currency and FX requirements are verified.")
         if input(f"To confirm the original currency of this legacy book, type {phrase}: ") != phrase:
             raise ValueError("Confirmation did not match. No changes made.")
 
