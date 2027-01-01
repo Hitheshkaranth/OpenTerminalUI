@@ -7,6 +7,7 @@ import { StatusBar } from "../components/StatusBar";
 import { useAuth } from "../contexts/AuthContext";
 import logo from "../assets/logo.png";
 import { APP_VERSION } from "../utils/constants";
+import { loginErrorKey } from "../utils/loginErrorKey";
 import { useLanguageStore, useT } from "../i18n";
 
 const TRANSITION_FLAG_KEY = "ot-terminal-transition";
@@ -95,14 +96,7 @@ export function LoginPage() {
       const fallback = (location.state as { from?: string } | undefined)?.from || "/home";
       navigate(redirectParam || fallback, { replace: true });
     } catch (err) {
-      const status = (err as { response?: { status?: number } } | null)?.response?.status;
-      if (status === 423) {
-        setError(t("ACCOUNT LOCKED - TOO MANY FAILED ATTEMPTS. TRY AGAIN IN 15 MINUTES"));
-      } else if (status === 429) {
-        setError(t("TOO MANY ATTEMPTS - SLOW DOWN AND RETRY SHORTLY"));
-      } else {
-        setError(t("AUTHENTICATION FAILED"));
-      }
+      setError(t(loginErrorKey(err)));
       triggerInputFlash();
     } finally {
       setAuthenticating(false);
