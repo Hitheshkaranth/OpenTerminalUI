@@ -125,6 +125,27 @@ Other accounts:
 
 ---
 
+## Confirm a legacy paper portfolio's currency
+
+Migration 0018 gave existing paper portfolios an INR label. If you operated a USD book before that migration, the label may be wrong. **This command only corrects a label.** It never converts cash, prices, fees or P&L. An amount of 20,000 stays 20,000.
+
+Use this offline tool only for books known to predate migration 0018. A current INR label alone cannot establish that. Verify the original units using pre-upgrade records. Never infer the currency from an exchange, ticker or account location. For new portfolios, choose the base currency at creation.
+
+1. Identify the owner and portfolio IDs. The signed-in owner’s `GET /api/paper/portfolios` response includes the portfolio IDs. Match by ID even when names are identical.
+2. Stop the app and background workers, back up the database and ensure migrations are current. Verify the database selected by the backend environment and match both IDs against pre-upgrade records.
+3. From the repository root, preview one portfolio. Replace both example IDs and select the original currency, either `USD` or `INR`.
+
+```bash
+python scripts/confirm_paper_currency.py --owner-id OWNER_ID --portfolio-id BOOK_ID --currency USD
+```
+
+4. Check the displayed name, creation date, cash, initial capital, symbols and row counts. If the original currency is uncertain, stop. To proceed, run the same command with `--apply`. Type the exact phrase shown, including the portfolio ID, currency and any bare tickers. Verify each bare ticker's original listing first. An empty response cancels.
+5. Check the portfolio and its `paper.legacy_currency_confirmed` audit record before restarting. Confirming INR records the decision without changing the label. Each book can be confirmed once. Keep the audit record and backup.
+
+The tool refuses mismatched owner and portfolio IDs, previously confirmed books, non-INR labels, unresolved orders and pending paper proposals that can affect this book. A USD correction also requires a reconciled single-fill, long-only history with no conflicting listings or order metadata. If a book contains prior FX evidence, mixed units, ambiguous entries or incomplete history, leave it unchanged and reconcile it separately. This tool cannot infer historical exchange rates.
+
+---
+
 ## Environment variables
 
 All configuration lives in one repo-root `.env`, read by both the backend and Docker Compose. `make keys` (`scripts/setup-keys.sh`) walks through the API keys interactively. Admins can also view, test and update provider keys in **Settings > Data Providers**; some changes need a restart.
