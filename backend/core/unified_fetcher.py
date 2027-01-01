@@ -339,7 +339,8 @@ class UnifiedFetcher:
 
         # --- Synthesize fundamental fields ---
         price = price or _to_float(_get_val(nq, "priceInfo", "lastPrice")) or _yraw(fd, "currentPrice") or _to_float(fq.get("price"))
-        change_pct = change_pct or _to_float(_get_val(nq, "priceInfo", "pChange"))
+        if change_pct is None:
+            change_pct = _to_float(_get_val(nq, "priceInfo", "pChange"))
 
         pe = _to_float(_get_val(nq, "metadata", "pdSymbolPe")) or \
              _yraw(sd, "trailingPE") or \
