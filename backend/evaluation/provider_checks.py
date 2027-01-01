@@ -143,6 +143,9 @@ async def provider_preflight(provider_name: str, provider, requested_model: str,
                 auth = await request("/key")
                 if isinstance(auth.get("data"), dict) and auth["data"].get("is_management_key") is True:
                     raise _Blocked("authentication_failed", "A management key cannot invoke models. Configure an inference key.")
+            elif provider_name == "voight":
+                # Voight's /models is public too; /key answers 401 to a wrong key.
+                await request("/key")
             catalog = await request("/models")
             rows = catalog.get("data")
             if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
