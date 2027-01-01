@@ -4,7 +4,7 @@ from backend.config.settings import get_settings
 from backend.services.llm.base import LLMError
 from backend.services.llm.openai_compatible import OpenAICompatibleProvider
 
-AGENT_PROVIDERS = ("openrouter", "openai", "lmstudio", "gemini", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network")
+AGENT_PROVIDERS = ("openrouter", "openai", "lmstudio", "gemini", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight")
 
 # Fixed on purpose: the AI/ML API key is only ever sent to this host.
 AIMLAPI_BASE_URL = "https://api.aimlapi.com/v1"
@@ -16,11 +16,13 @@ ATLASCLOUD_BASE_URL = "https://api.atlascloud.ai/v1"
 TRUSTEDROUTER_BASE_URL = "https://api.trustedrouter.com/v1"
 # Fixed on purpose: the AI API key is only ever sent to this host.
 AIAPI_NETWORK_BASE_URL = "https://api.aiapi.network/v1"
+# Fixed on purpose: the Voight key is only ever sent to this host.
+VOIGHT_BASE_URL = "https://gateway.voight.xyz/v1"
 
 
 def default_model_for(provider: str | None, settings) -> str:
-    """Model used when a request names none. LM Studio, AI/ML API, MartLLM, Atlas Cloud, TrustedRouter and AI API
-    have their own model setting because AGENT_MODEL holds OpenRouter ids (e.g. ':free') they do not serve."""
+    """Model used when a request names none. LM Studio, AI/ML API, MartLLM, Atlas Cloud, TrustedRouter, AI API and
+    Voight have their own model setting because AGENT_MODEL holds OpenRouter ids (e.g. ':free') they do not serve."""
     name = (provider or settings.agent_provider or "openrouter").lower()
     if name == "lmstudio":
         return settings.lm_studio_model
@@ -34,6 +36,8 @@ def default_model_for(provider: str | None, settings) -> str:
         return settings.trustedrouter_model
     if name == "aiapi_network":
         return settings.aiapi_network_model
+    if name == "voight":
+        return settings.voight_model
     return settings.agent_model
 
 
@@ -128,6 +132,15 @@ def get_llm_provider(
             model=model or settings.aiapi_network_model,
             timeout=timeout,
             # The router's ":free" OpenRouter ids are not AI API model ids.
+            honor_model_chain=False,
+        )
+    if provider == "voight":
+        return OpenAICompatibleProvider(
+            base_url=VOIGHT_BASE_URL,
+            api_key=api_key or settings.voight_api_key,
+            model=model or settings.voight_model,
+            timeout=timeout,
+            # The router's ":free" OpenRouter ids are not Voight model ids.
             honor_model_chain=False,
         )
     raise LLMError(f"Unknown agent provider: {provider}")
