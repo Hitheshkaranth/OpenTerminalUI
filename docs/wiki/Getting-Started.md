@@ -111,7 +111,7 @@ The Vite dev server proxies `/api` to `http://127.0.0.1:8010` by default. If you
 
 There are no default credentials. The first admin is created from `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`:
 
-- `scripts/seed_admin.py` creates the admin only if **no user exists yet** and a password is set. Otherwise it does nothing, so it never overwrites a real deployment.
+- On normal startup, `scripts/seed_admin.py` creates the admin only if **no user exists yet** and a password is set. Otherwise it skips account creation.
 - The installers and the Docker entrypoint run it automatically. Run it yourself with `make seed-admin`.
 - The installer prints the credentials and they stay in `.env`. Change the password after the first login.
 
@@ -122,6 +122,18 @@ Other accounts:
 - Self-registration (`/register`) is open in development and off in production unless `REGISTRATION_ENABLED=1`. The very first account can always be created.
 - Registered accounts start with the `viewer` role. Only an admin can change roles.
 - Admin-only actions include enabling plugins and editing provider keys in Settings.
+
+### Recover a missing administrator
+
+If the first user registered before seeding, the database can contain users but no administrator. Normal startup skips seeding in this case and warns when bootstrap credentials are configured.
+
+Stop all app replicas and back up the database. Verify that the command will use the intended database. Set `BOOTSTRAP_ADMIN_EMAIL` to an unused address you control and `BOOTSTRAP_ADMIN_PASSWORD` to a new strong password in the deployment environment. Run this once from the project root with the backend environment active.
+
+```bash
+python scripts/seed_admin.py --recover-missing-admin
+```
+
+Run only one recovery process. It refuses to create an account if any administrator exists or the address is already in use. It never promotes an existing user or resets a password. Restart the app and sign in with the new account. Keep the recovery flag out of startup commands.
 
 ---
 
