@@ -137,6 +137,44 @@ Run only one recovery process. It refuses to create an account if any administra
 
 ---
 
+## Confirm a legacy paper portfolio's currency
+
+Migration 0018 gave existing paper portfolios an INR label. If you operated a USD book before that migration, the label may be wrong. **This command only corrects a label.** It never converts cash, prices, fees or P&L. An amount of 20,000 stays 20,000.
+
+Use this offline tool only for books known to predate migration 0018. A current INR label alone cannot establish that. Verify the original units using pre-upgrade records. Never infer the currency from an exchange, ticker or account location. For new portfolios, choose the base currency at creation.
+
+1. Match the owner and portfolio IDs against pre-upgrade records. The signed-in owner's `GET /api/paper/portfolios` response includes portfolio IDs. Names can be duplicated.
+2. Before correcting a label, pause every alert with a paper-order action targeting this portfolio, including one-shot alerts. Settle pending orders and resolve paper proposals. Reconcile bare symbols to explicit exchange listings separately. Typing a bare ticker cannot bind it to a quote source.
+3. Back up the database, verify migrations are current and stop all application writers. Keep them stopped throughout preview, confirmation and verification. The transaction locks existing rows but cannot prevent all new proposals or alerts.
+4. Choose the preview command for your installation. Run it from the repository root. Replace both example IDs and select the original currency, either `USD` or `INR`.
+
+**Docker Compose**
+
+Use the same Compose project and environment as the running installation. Keep PostgreSQL and Redis running. Stop the backend and any additional workers. Use a backend image built from the revision containing this script. The one-off command inherits the backend database configuration and replaces normal startup.
+
+```bash
+docker compose stop backend
+docker compose run --rm --no-deps backend python scripts/confirm_paper_currency.py --owner-id OWNER_ID --portfolio-id BOOK_ID --currency USD
+```
+
+**Manual installation**
+
+Activate the backend environment and verify that `DATABASE_URL` selects the intended database.
+
+```bash
+python scripts/confirm_paper_currency.py --owner-id OWNER_ID --portfolio-id BOOK_ID --currency USD
+```
+
+**Confirm and verify**
+
+Check the name, creation date, balances, symbols, row counts and paused alert IDs. If the original currency is uncertain, stop. Otherwise repeat the preview command with `--apply` appended and type the exact phrase shown. An empty response cancels. Confirming INR records the decision without changing the label. Each book can be confirmed once.
+
+Check the label and the `paper.legacy_currency_confirmed` audit entry before restarting, including after any interruption. If they disagree, keep writers stopped and investigate. Keep affected alerts paused across restart. For Compose, restart the stopped service with `docker compose start backend`. Before re-enabling an alert, verify its listing, quote currency and any required dated FX data. An alert dry run alone does not check fill requirements, and a rejected order can consume a one-shot trigger.
+
+The tool refuses mismatched IDs, previously confirmed books, non-INR labels, unresolved orders and pending paper proposals that can affect this book. A USD correction also requires a reconciled single-fill, long-only history with explicit USD listings and no order metadata. If a book contains prior FX evidence, mixed units or incomplete history, leave it unchanged and reconcile it separately. This tool cannot infer historical exchange rates.
+
+---
+
 ## Environment variables
 
 All configuration lives in one repo-root `.env`, read by both the backend and Docker Compose. `make keys` (`scripts/setup-keys.sh`) walks through the API keys interactively. Admins can also view, test and update provider keys in **Settings > Data Providers**; some changes need a restart.
