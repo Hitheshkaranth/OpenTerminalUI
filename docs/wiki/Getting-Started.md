@@ -214,10 +214,11 @@ See [Data Providers](Data-Providers) for routing and fallbacks.
 
 | Variable | Purpose |
 |---|---|
-| `AGENT_PROVIDER` | `openrouter` (default), `openai`, `lmstudio`, `gemini`, `aimlapi`, `martllm`, `trustedrouter`, `aiapi_network` or `voight` |
-| `AGENT_MODEL`, `AGENT_FALLBACK_MODELS` | Primary model and fallbacks tried on 429/404 |
+| `AGENT_PROVIDER` | `openrouter` (default), `openai`, `lmstudio`, `gemini`, `aimlapi`, `martllm`, `trustedrouter`, `aiapi_network`, `voight` or `infron` |
+| `AGENT_MODEL`, `AGENT_FALLBACK_MODELS` | Primary model and OpenRouter fallbacks tried on 429/404 |
+| `INFRON_MODEL` | For `AGENT_PROVIDER=infron`, use the full model ID (default `deepseek/deepseek-v4-flash`). The OpenRouter fallback chain does not apply. |
 | `OPENROUTER_API_KEY` | OpenRouter (agent console and news emotion analysis) |
-| `OPENAI_API_KEY`, `GEMINI_API_KEY`, `AIMLAPI_API_KEY`, `MARTLLM_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AIAPI_NETWORK_API_KEY`, `VOIGHT_API_KEY` | Other hosted providers |
+| `OPENAI_API_KEY`, `GEMINI_API_KEY`, `AIMLAPI_API_KEY`, `MARTLLM_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AIAPI_NETWORK_API_KEY`, `VOIGHT_API_KEY`, `INFRON_API_KEY` | Other hosted providers |
 | `LM_STUDIO_BASE_URL`, `LM_STUDIO_MODEL`, `LM_STUDIO_ENABLED` | Local model through LM Studio |
 | `AGENT_DEBATE_ENABLED` | Enables the multi-agent debate toggle in the console |
 
@@ -258,6 +259,6 @@ Docker logs: `docker compose logs -f backend`.
 | Login fails on a fresh install | No admin was seeded because `BOOTSTRAP_ADMIN_PASSWORD` was blank. Set it and run `make seed-admin` (only works while no user exists) |
 | "Registration is disabled" | Self-registration is off in production. Set `REGISTRATION_ENABLED=1` or create users as admin |
 | Frontend dev server shows API errors | The backend is not on the proxy target. Run it on 8010 or set `VITE_PROXY_TARGET` |
-| Agent console does nothing or errors | No AI provider is configured, or the chosen model is unavailable. Set a key and `AGENT_PROVIDER`/`AGENT_MODEL`, or point `LM_STUDIO_*` at a running LM Studio server |
+| Agent console does nothing or errors | No AI provider is configured, or the chosen model is unavailable. Check `AGENT_PROVIDER` and its key. For Infron, set `INFRON_API_KEY` and check `INFRON_MODEL`. For OpenRouter, check `AGENT_MODEL` and `AGENT_FALLBACK_MODELS`. For local inference, point `LM_STUDIO_*` at a running server. |
 
 Upgrading an older install: read [docs/UPGRADING-security-rehaul.md](https://github.com/Hitheshkaranth/OpenTerminalUI/blob/main/docs/UPGRADING-security-rehaul.md) first.

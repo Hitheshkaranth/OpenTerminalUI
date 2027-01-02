@@ -14,7 +14,7 @@ from fastapi import APIRouter
 
 from backend.api.deps import get_unified_fetcher
 from backend.adapters.registry import get_adapter_registry
-from backend.services.llm.factory import AIAPI_NETWORK_BASE_URL, AIMLAPI_BASE_URL, ATLASCLOUD_BASE_URL, MARTLLM_BASE_URL, TRUSTEDROUTER_BASE_URL, VOIGHT_BASE_URL
+from backend.services.llm.factory import AIAPI_NETWORK_BASE_URL, AIMLAPI_BASE_URL, ATLASCLOUD_BASE_URL, INFRON_BALANCE_URL, MARTLLM_BASE_URL, TRUSTEDROUTER_BASE_URL, VOIGHT_BASE_URL
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -119,6 +119,13 @@ _PROVIDER_DEFS: list[dict[str, Any]] = [
         "unlocks": ["AI research agent (AGENT_PROVIDER=voight)", "Debate mode"],
     },
     {
+        "id": "infron",
+        "name": "Infron",
+        "markets": ["AI"],
+        "env_keys": ["INFRON_API_KEY"],
+        "unlocks": ["AI research agent", "Debate mode"],
+    },
+    {
         "id": "lmstudio",
         "name": "LM Studio (local LLM)",
         "markets": ["AI"],
@@ -184,14 +191,14 @@ def is_placeholder(value: str | None) -> bool:
 # Prefixed aliases that get_settings() reads before the plain name.
 ENV_KEY_ALIASES: dict[str, str] = {
     name: f"OPENTERMINALUI_{name}"
-    for name in ("FMP_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "ATLASCLOUD_API_KEY", "TRUSTEDROUTER_API_KEY", "AIAPI_NETWORK_API_KEY", "VOIGHT_API_KEY", "LM_STUDIO_BASE_URL")
+    for name in ("FMP_API_KEY", "FINNHUB_API_KEY", "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "ATLASCLOUD_API_KEY", "TRUSTEDROUTER_API_KEY", "AIAPI_NETWORK_API_KEY", "VOIGHT_API_KEY", "INFRON_API_KEY", "LM_STUDIO_BASE_URL")
 }
 
 
 def _env_key(key: str) -> str | None:
     alias = ENV_KEY_ALIASES.get(key)
     value = (os.getenv(alias) if alias else None) or os.getenv(key)
-    if value or key not in {"AIAPI_NETWORK_API_KEY", "VOIGHT_API_KEY"}:
+    if value or key not in {"AIAPI_NETWORK_API_KEY", "VOIGHT_API_KEY", "INFRON_API_KEY"}:
         return value
     # The agent also takes these keys from settings.yaml, so the card has to see them there.
     try:
@@ -224,7 +231,7 @@ def _build_provider_list(probe_results: dict[str, dict[str, Any]], health: dict[
         last_success_at = hs_entry.get("last_success_at")
         last_error = hs_entry.get("last_error")
         probe_error = (probe_results.get(pid) or {}).get("error")
-        if pid in {"openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight"} and pid in probe_results:
+        if pid in {"openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight", "infron"} and pid in probe_results:
             last_error = probe_error
         elif probe_error:
             last_error = probe_error
@@ -237,7 +244,7 @@ def _build_provider_list(probe_results: dict[str, dict[str, Any]], health: dict[
             status = "unconfigured"
             # An unconfigured provider cannot have served data; don't echo a stale/bogus timestamp.
             last_success_at = None
-        elif pid in {"openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight"} and probe:
+        elif pid in {"openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight", "infron"} and probe:
             status = probe["status"]
         elif probe and probe.get("status") == "ok":
             status = "ok"
@@ -419,6 +426,8 @@ async def _providers_status_impl(refresh_llm: bool = False) -> dict[str, Any]:
         ("aiapi_network", "AI API (aiapi.network)", AIAPI_NETWORK_BASE_URL + "/models"),
         # Voight's model list is public too.
         ("voight", "Voight", VOIGHT_BASE_URL + "/key"),
+        # Infron's /models is public. Check only the status of the authenticated balance endpoint.
+        ("infron", "Infron", INFRON_BALANCE_URL),
     ):
         key = _env_key(pid.upper() + "_API_KEY")
         if not is_placeholder(key):

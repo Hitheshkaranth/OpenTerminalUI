@@ -16,6 +16,8 @@ from typing import Any
 
 import httpx
 
+from backend.services.llm.factory import AGENT_PROVIDERS, INFRON_BALANCE_URL
+
 
 _MODALITY_PRICES = {"image", "audio", "input_audio", "output_audio", "input_audio_cache",
                     "video", "vision", "web_search"}
@@ -95,7 +97,7 @@ async def provider_preflight(provider_name: str, provider, requested_model: str,
     costs: list[float | None] = []
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not math.isfinite(timeout_seconds) or not 0 < timeout_seconds <= 15:
         raise ValueError("Preflight timeout must be >0 and <=15 seconds")
-    if provider_name not in {"openrouter", "openai", "gemini", "lmstudio", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight"} or not isinstance(requested_model, str) or not requested_model.strip() or requested_model != requested_model.strip():
+    if provider_name not in AGENT_PROVIDERS or not isinstance(requested_model, str) or not requested_model.strip() or requested_model != requested_model.strip():
         result.update(status="invalid_target", errors=["Select an explicit supported provider and model identifier."])
         result["metadata"]["latency_ms"] = round((time.perf_counter() - started) * 1000, 3)
         return result
@@ -113,8 +115,15 @@ async def provider_preflight(provider_name: str, provider, requested_model: str,
                 result["requests"].append(record)
                 if method == "POST":
                     result["inference_requests"] += 1
-                response = await client.request(method, f"{provider.base_url.rstrip('/')}{endpoint}",
-                    headers=provider._headers(), **({"json": payload} if payload is not None else {}))
+                url = f"{provider.base_url.rstrip('/')}{endpoint}"
+                headers = provider._headers()
+                if provider_name == "infron" and endpoint == "/balance":
+                    url = INFRON_BALANCE_URL
+                    headers = {"Authorization": f"Bearer {provider.api_key}"}
+                elif provider_name == "infron" and endpoint == "/models":
+                    headers = {}
+                response = await client.request(method, url, headers=headers,
+                                                **({"json": payload} if payload is not None else {}))
                 record["status"] = response.status_code
                 if response.status_code in {401, 403}:
                     raise _Blocked("authentication_failed", "Provider authentication failed. Replace or authorize the configured key; no retries were attempted.")
@@ -146,6 +155,9 @@ async def provider_preflight(provider_name: str, provider, requested_model: str,
             elif provider_name == "voight":
                 # Voight's /models is public too; /key answers 401 to a wrong key.
                 await request("/key")
+            elif provider_name == "infron":
+                # A public catalog can succeed even if the inference key is invalid.
+                await request("/balance")
             catalog = await request("/models")
             rows = catalog.get("data")
             if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
@@ -161,10 +173,12 @@ async def provider_preflight(provider_name: str, provider, requested_model: str,
             if provider_name == "openrouter" and requested_model.endswith(":free") and not is_verified_free_model(model_row):
                 raise _Blocked("free_constraint_unverified", "The selected free model lacks zero token pricing or declares an invalid/nonzero text/request charge; no inference was sent.")
             supported = model_row.get("supported_parameters")
-            if isinstance(supported, list):
+            if provider_name == "infron" and isinstance(model_row.get("supports_function_calling"), bool):
+                result["advertised_tools"] = model_row["supports_function_calling"]
+            elif isinstance(supported, list):
                 result["advertised_tools"] = "tools" in supported
-                if not result["advertised_tools"]:
-                    raise _Blocked("tools_unsupported", "The selected model catalog does not advertise tool calling.")
+            if result["advertised_tools"] is False:
+                raise _Blocked("tools_unsupported", "The selected model catalog does not advertise tool calling.")
             if probe:
                 messages = [{"role": "user", "content": "Call evaluation_ping exactly once with token=preflight. Do not answer in prose."}]
                 tool = {"type": "function", "function": {"name": "evaluation_ping", "description": "Harmless isolated capability probe; no tools or data are accessed.",

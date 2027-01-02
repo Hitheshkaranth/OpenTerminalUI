@@ -73,6 +73,36 @@ async def test_voight_key_is_checked_before_its_public_catalog(accepted):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("status,tools,expected", [
+    (401, True, "authentication_failed"),
+    (200, False, "tools_unsupported"),
+    (200, True, "ready"),
+])
+async def test_infron_preflight_checks_key_before_public_catalog(status, tools, expected):
+    urls = []
+    model = "deepseek/deepseek-v4-flash"
+
+    def handler(request):
+        urls.append(str(request.url))
+        if len(urls) == 1:
+            assert request.headers["authorization"] == "Bearer test-secret-key"
+            assert "x-account" not in request.headers
+            return httpx.Response(status, json={"credit_balance": 12.34, "account_name": "test-secret-account"})
+        assert "authorization" not in request.headers
+        return httpx.Response(200, json={"data": [{"id": model, "supports_function_calling": tools}]})
+
+    provider = source(handler)
+    provider.base_url = "https://llm.onerouter.pro/v1"
+    result = await provider_preflight("infron", provider, model)
+    assert urls == ["https://api.onerouter.pro/v1/balance"] + (
+        ["https://llm.onerouter.pro/v1/models"] if status == 200 else [])
+    assert result["status"] == expected
+    assert result["inference_requests"] == 0
+    assert "test-secret" not in json.dumps(result)
+    assert "credit_balance" not in json.dumps(result)
+
+
+@pytest.mark.asyncio
 async def test_missing_credentials_sends_no_requests():
     def handler(request):
         pytest.fail("Missing credentials cannot make requests")

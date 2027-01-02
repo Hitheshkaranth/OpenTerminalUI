@@ -80,10 +80,13 @@ async def _put_provider_keys_impl(values: dict[str, str]) -> dict[str, Any]:
             if key in PROVIDER_ENV_KEYS:
                 unmanaged_keys[key] = i
 
+    # The entrypoint defaults to one worker. A process-local environment update
+    # and cache clear cannot refresh credentials in sibling workers.
+    single_worker = os.environ.get("WEB_CONCURRENCY", "").strip() in {"", "1"}
     applied_live: list[str] = []
     restart_required: list[str] = []
     shadowed: list[str] = []
-    live_set = {"KITE_ACCESS_TOKEN", "LM_STUDIO_BASE_URL", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "ATLASCLOUD_API_KEY", "TRUSTEDROUTER_API_KEY", "AIAPI_NETWORK_API_KEY", "VOIGHT_API_KEY", "FRED_API_KEY"}
+    live_set = {"KITE_ACCESS_TOKEN", "LM_STUDIO_BASE_URL", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "ATLASCLOUD_API_KEY", "TRUSTEDROUTER_API_KEY", "AIAPI_NETWORK_API_KEY", "VOIGHT_API_KEY", "INFRON_API_KEY", "FRED_API_KEY"}
 
     for name, value in values.items():
         if name in unmanaged_keys:
@@ -115,7 +118,7 @@ async def _put_provider_keys_impl(values: dict[str, str]) -> dict[str, Any]:
                 # get_settings() reads the prefixed alias first, so the saved value has no effect.
                 # FMP/Finnhub clients still read the plain name directly, so they stay restart_required.
                 shadowed.append(name)
-            elif name in live_set:
+            elif name in live_set and single_worker:
                 applied_live.append(name)
             else:
                 restart_required.append(name)
