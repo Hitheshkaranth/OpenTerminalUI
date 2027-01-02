@@ -98,6 +98,28 @@ def test_quicksilverpro_request_goes_only_to_quicksilverpro_host(fresh):
     assert "chat_template_kwargs" not in body
 
 
+@pytest.mark.parametrize(
+    "model, disable_thinking, expected",
+    [
+        (None, True, {"enabled": False}),
+        (None, False, None),
+        ("glm-5.4", True, None),  # only sent to the model known to accept it
+    ],
+)
+def test_quicksilverpro_turns_reasoning_off_for_json_only_calls(fresh, model, disable_thinking, expected):
+    fresh.setenv("QUICKSILVERPRO_API_KEY", "quicksilverpro-test-key")
+    bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "{}"}}]})
+
+    p = get_llm_provider(provider="quicksilverpro", model=model)
+    p._transport = httpx.MockTransport(handler)
+    asyncio.run(p.complete([LLMMessage(role="user", content="hi")], disable_thinking=disable_thinking))
+    assert [b.get("reasoning") for b in bodies] == [expected]
+
+
 def test_quicksilverpro_listed_as_provider_card(fresh):
     from backend.api.routes.providers import _PROVIDER_DEFS, PROVIDER_ENV_KEYS
 

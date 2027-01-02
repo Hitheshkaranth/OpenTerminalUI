@@ -20,6 +20,7 @@ AIAPI_NETWORK_BASE_URL = "https://api.aiapi.network/v1"
 VOIGHT_BASE_URL = "https://gateway.voight.xyz/v1"
 # Fixed on purpose: the QuickSilver Pro key is only ever sent to this host.
 QUICKSILVERPRO_BASE_URL = "https://api.quicksilverpro.io/v1"
+QUICKSILVERPRO_DEFAULT_MODEL = "deepseek-v4.1-flash-1214"
 
 
 def default_model_for(provider: str | None, settings) -> str:
@@ -148,12 +149,17 @@ def get_llm_provider(
             honor_model_chain=False,
         )
     if provider == "quicksilverpro":
+        chosen = model or settings.quicksilverpro_model
         return OpenAICompatibleProvider(
             base_url=QUICKSILVERPRO_BASE_URL,
             api_key=api_key or settings.quicksilverpro_api_key,
-            model=model or settings.quicksilverpro_model,
+            model=chosen,
             timeout=timeout,
             # The router's ":free" OpenRouter ids are not QuickSilver Pro model ids.
             honor_model_chain=False,
+            # Only for the default model: some other models always reason and reject the field.
+            no_thinking_options=(
+                {"reasoning": {"enabled": False}} if chosen == QUICKSILVERPRO_DEFAULT_MODEL else None
+            ),
         )
     raise LLMError(f"Unknown agent provider: {provider}")
