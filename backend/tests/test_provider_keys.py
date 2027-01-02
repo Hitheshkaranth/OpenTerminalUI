@@ -24,6 +24,7 @@ def _setup_env_file(monkeypatch, tmp_path):
     """Point _env_path to tmp_path/.env and clear allowlisted env vars."""
     env_file = tmp_path / ".env"
     monkeypatch.setattr(_mod, "_env_path", lambda: env_file)
+    monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
 
     # Clear all provider env keys from os.environ
     for name in _mod.PROVIDER_ENV_KEYS:
@@ -285,6 +286,22 @@ class TestPutProviderKeys:
         assert "INFRON_API_KEY" in body["applied_live"]
         assert "KITE_API_KEY" in body["restart_required"]
         assert "ALPACA_API_KEY" in body["restart_required"]
+
+    def test_put_rotated_key_requires_restart_with_multiple_workers(self, _setup_env_file, monkeypatch):
+        monkeypatch.setenv("WEB_CONCURRENCY", "2")
+        monkeypatch.setenv("INFRON_API_KEY", "previous")
+        monkeypatch.setenv("OPENTERMINALUI_AIMLAPI_API_KEY", "prefixed")
+        client = TestClient(_make_admin_app())
+        client.app.include_router(_mod.router, prefix="/api")
+        resp = client.put("/api/settings/provider-keys", json={
+            "values": {"INFRON_API_KEY": "rotated", "AIMLAPI_API_KEY": "shadowed"}
+        })
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["applied_live"] == []
+        assert body["restart_required"] == ["INFRON_API_KEY"]
+        assert body["shadowed"] == ["AIMLAPI_API_KEY"]
+        assert "INFRON_API_KEY=rotated" in _mod._env_path().read_text(encoding="utf-8")
 
     def test_put_shadowed_by_prefixed_alias(self, _setup_env_file, monkeypatch):
         monkeypatch.setenv("OPENTERMINALUI_AIMLAPI_API_KEY", "prefixed_key")
