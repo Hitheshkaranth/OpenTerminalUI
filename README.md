@@ -282,7 +282,7 @@ Run `make keys` for a guided wizard, or as an admin use **Settings → Data Prov
 
 ## AI models
 
-Every AI feature (agent, briefings, filings analysis and Q&A, concall summaries, KPI and value-chain extraction, news emotion) uses one OpenAI-compatible gateway. Set `AGENT_PROVIDER` to one of `openrouter`, `openai`, `gemini`, `aimlapi`, `martllm`, `atlascloud`, `trustedrouter`, `aiapi_network`, `voight` or `lmstudio`.
+Every AI feature (agent, briefings, filings analysis and Q&A, concall summaries, KPI and value-chain extraction, news emotion) uses one OpenAI-compatible gateway. Set `AGENT_PROVIDER` to one of `openrouter`, `openai`, `gemini`, `aimlapi`, `martllm`, `atlascloud`, `trustedrouter`, `aiapi_network`, `voight`, `quicksilverpro` or `lmstudio`.
 
 | Setup | Configuration |
 |---|---|
@@ -295,6 +295,7 @@ Every AI feature (agent, briefings, filings analysis and Q&A, concall summaries,
 | TrustedRouter | `AGENT_PROVIDER=trustedrouter`, `TRUSTEDROUTER_API_KEY` ([get a key](https://trustedrouter.com/console/api-keys)), optional `TRUSTEDROUTER_MODEL` (default `deepseek/deepseek-v4-flash`; ids from `https://api.trustedrouter.com/v1/models`) |
 | AI API (aiapi.network) | `AGENT_PROVIDER=aiapi_network`, `AIAPI_NETWORK_API_KEY` ([get a key](https://aiapi.network/keys)), optional `AIAPI_NETWORK_MODEL` (default `deepseek-v4.1-flash`; [model ids](https://aiapi.network/models)) |
 | Voight | `AGENT_PROVIDER=voight`, `VOIGHT_API_KEY` ([get a key](https://dashboard.voight.xyz/keys)), optional `VOIGHT_MODEL` (default `qwen/qwen4-35b-a3b`; [model ids](https://voight.xyz/models)) |
+| QuickSilver Pro | `AGENT_PROVIDER=quicksilverpro`, `QUICKSILVERPRO_API_KEY` ([get a key](https://quicksilverpro.io/dashboard/)), optional `QUICKSILVERPRO_MODEL` (default `deepseek-v4.1-flash-1214`; [model ids](https://quicksilverpro.io/models/)) |
 | Local (LM Studio, vLLM or similar) | `AGENT_PROVIDER=lmstudio`, `LM_STUDIO_BASE_URL=http://localhost:1234/v1`, `LM_STUDIO_MODEL=<model id>`, plus `LM_STUDIO_API_KEY` if the server needs a token |
 
 Useful settings: `AGENT_FALLBACK_MODELS` (comma-separated models tried when the primary is rate-limited or unavailable), `AGENT_MAX_TOKENS` (default `4096`), `OPENTERMINALUI_LM_STUDIO_TIMEOUT_SECONDS` for slow local models.
