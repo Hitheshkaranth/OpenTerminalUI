@@ -81,7 +81,7 @@ class TestProvidersStatusShape:
 
         # Ordering of ids
         ids = [p["id"] for p in result["providers"]]
-        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight", "lmstudio"]
+        expected_ids = ["kite", "alpaca", "fmp", "finnhub", "fred", "yahoo", "nse", "openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight", "quicksilverpro", "lmstudio"]
         assert ids == expected_ids
 
         # Each provider has all Contract-2 keys
@@ -122,6 +122,7 @@ class TestProvidersStatusConfiguredFlags:
         monkeypatch.setenv("TRUSTEDROUTER_API_KEY", "tr1")
         monkeypatch.setenv("AIAPI_NETWORK_API_KEY", "ap1")
         monkeypatch.setenv("VOIGHT_API_KEY", "vo1")
+        monkeypatch.setenv("QUICKSILVERPRO_API_KEY", "qp1")
         monkeypatch.setenv("LM_STUDIO_BASE_URL", "http://localhost:1234/v1")
 
     def test_all_configured_when_keys_set(self):
@@ -138,7 +139,7 @@ class TestProvidersStatusConfiguredFlags:
         for key in ["KITE_API_KEY", "KITE_API_SECRET", "KITE_ACCESS_TOKEN",
                      "ALPACA_API_KEY", "ALPACA_SECRET_KEY",
                      "FMP_API_KEY", "FINNHUB_API_KEY",
-                     "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "ATLASCLOUD_API_KEY", "TRUSTEDROUTER_API_KEY", "AIAPI_NETWORK_API_KEY", "VOIGHT_API_KEY", "LM_STUDIO_BASE_URL"]:
+                     "FRED_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "MARTLLM_API_KEY", "ATLASCLOUD_API_KEY", "TRUSTEDROUTER_API_KEY", "AIAPI_NETWORK_API_KEY", "VOIGHT_API_KEY", "QUICKSILVERPRO_API_KEY", "LM_STUDIO_BASE_URL"]:
             monkeypatch.delenv(key, raising=False)
 
         result = asyncio.run(providers_status())
@@ -328,6 +329,7 @@ def test_probe_provider_uses_real_status_logic(monkeypatch):
     ("trustedrouter", "https://api.trustedrouter.com/v1/key"),
     ("aiapi_network", "https://api.aiapi.network/v1/models"),
     ("voight", "https://gateway.voight.xyz/v1/key"),
+    ("quicksilverpro", "https://api.quicksilverpro.io/v1/models"),
 ])
 @pytest.mark.parametrize("code,expected", [(200, "ok"), (401, "down"), (403, "degraded"), (404, "degraded"), (302, "degraded"), ("timeout", "down"), ("network", "down")])
 def test_llm_key_probes(monkeypatch, pid, path, code, expected):
@@ -340,7 +342,7 @@ def test_llm_key_probes(monkeypatch, pid, path, code, expected):
         return _FakeFetcher()
     monkeypatch.setattr(mod, "get_unified_fetcher", fetcher)
     monkeypatch.setattr(mod, "get_adapter_registry", lambda: SimpleNamespace(health_snapshot=lambda: {}))
-    for name in ("openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight"):
+    for name in ("openrouter", "aimlapi", "martllm", "atlascloud", "trustedrouter", "aiapi_network", "voight", "quicksilverpro"):
         for prefix in ("", "OPENTERMINALUI_"):
             monkeypatch.delenv(prefix + name.upper() + "_API_KEY", raising=False)
     monkeypatch.setenv(pid.upper() + "_API_KEY", "plain-secret")
@@ -392,7 +394,7 @@ def test_aiapi_network_key_from_settings_yaml_is_configured_and_probed(monkeypat
         return _FakeFetcher()
     monkeypatch.setattr(mod, "get_unified_fetcher", fetcher)
     monkeypatch.setattr(mod, "get_adapter_registry", lambda: SimpleNamespace(health_snapshot=lambda: {}))
-    for name in ("OPENROUTER", "AIMLAPI", "MARTLLM", "ATLASCLOUD", "TRUSTEDROUTER", "AIAPI_NETWORK", "VOIGHT"):
+    for name in ("OPENROUTER", "AIMLAPI", "MARTLLM", "ATLASCLOUD", "TRUSTEDROUTER", "AIAPI_NETWORK", "VOIGHT", "QUICKSILVERPRO"):
         for prefix in ("", "OPENTERMINALUI_"):
             monkeypatch.delenv(f"{prefix}{name}_API_KEY", raising=False)
     monkeypatch.setenv("KITE_API_KEY", "")
@@ -418,7 +420,7 @@ def test_voight_key_from_settings_yaml_is_configured_and_probed(monkeypatch, llm
         return _FakeFetcher()
     monkeypatch.setattr(mod, "get_unified_fetcher", fetcher)
     monkeypatch.setattr(mod, "get_adapter_registry", lambda: SimpleNamespace(health_snapshot=lambda: {}))
-    for name in ("OPENROUTER", "AIMLAPI", "MARTLLM", "ATLASCLOUD", "TRUSTEDROUTER", "AIAPI_NETWORK", "VOIGHT"):
+    for name in ("OPENROUTER", "AIMLAPI", "MARTLLM", "ATLASCLOUD", "TRUSTEDROUTER", "AIAPI_NETWORK", "VOIGHT", "QUICKSILVERPRO"):
         for prefix in ("", "OPENTERMINALUI_"):
             monkeypatch.delenv(f"{prefix}{name}_API_KEY", raising=False)
     monkeypatch.setenv("KITE_API_KEY", "")
@@ -430,6 +432,32 @@ def test_voight_key_from_settings_yaml_is_configured_and_probed(monkeypatch, llm
     assert "yaml-secret" not in str(out)
     [request] = llm_transport
     assert str(request.url) == "https://gateway.voight.xyz/v1/key"
+    assert request.headers["Authorization"] == "Bearer yaml-secret"
+
+
+def test_quicksilverpro_key_from_settings_yaml_is_configured_and_probed(monkeypatch, llm_transport):
+    from backend.api.routes import providers as mod
+    from backend.config import settings as config
+
+    monkeypatch.setattr(config, "get_settings", lambda: SimpleNamespace(
+        lm_studio_enabled=False, openrouter_base_url="https://router.example/v1",
+        quicksilverpro_api_key="yaml-secret"))
+    async def fetcher():
+        return _FakeFetcher()
+    monkeypatch.setattr(mod, "get_unified_fetcher", fetcher)
+    monkeypatch.setattr(mod, "get_adapter_registry", lambda: SimpleNamespace(health_snapshot=lambda: {}))
+    for name in ("OPENROUTER", "AIMLAPI", "MARTLLM", "ATLASCLOUD", "TRUSTEDROUTER", "AIAPI_NETWORK", "VOIGHT", "QUICKSILVERPRO"):
+        for prefix in ("", "OPENTERMINALUI_"):
+            monkeypatch.delenv(f"{prefix}{name}_API_KEY", raising=False)
+    monkeypatch.setenv("KITE_API_KEY", "")
+
+    out = asyncio.run(mod.providers_status())
+
+    row = next(p for p in out["providers"] if p["id"] == "quicksilverpro")
+    assert row["configured"] is True and row["status"] == "ok"
+    assert "yaml-secret" not in str(out)
+    [request] = llm_transport
+    assert str(request.url) == "https://api.quicksilverpro.io/v1/models"
     assert request.headers["Authorization"] == "Bearer yaml-secret"
 
 

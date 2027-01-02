@@ -62,6 +62,7 @@ class OpenAICompatibleProvider:
         fallback_models: list[str] | None = None,
         honor_model_chain: bool = True,
         max_attempts: int = 3,
+        no_thinking_options: dict[str, Any] | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         # A single-model local server (LM Studio / vLLM) ignores routed model chains.
@@ -72,6 +73,8 @@ class OpenAICompatibleProvider:
         self.extra_headers = extra_headers or {}
         self._transport = transport  # injected in tests
         self.fallback_models = fallback_models or []
+        # Documented request fields that turn reasoning off on a hosted API, if it has any.
+        self.no_thinking_options = no_thinking_options or {}
         if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 3:
             raise ValueError("max_attempts must be an integer from one to three")
         self.max_attempts = max_attempts
@@ -84,7 +87,7 @@ class OpenAICompatibleProvider:
 
     def _is_local_server(self) -> bool:
         host = self.base_url.lower()
-        return not any(h in host for h in ("openrouter.ai", "api.openai.com", "generativelanguage.googleapis.com", "api.aimlapi.com", "api.martllm.com", "api.atlascloud.ai", "api.trustedrouter.com", "api.aiapi.network", "gateway.voight.xyz"))
+        return not any(h in host for h in ("openrouter.ai", "api.openai.com", "generativelanguage.googleapis.com", "api.aimlapi.com", "api.martllm.com", "api.atlascloud.ai", "api.trustedrouter.com", "api.aiapi.network", "gateway.voight.xyz", "api.quicksilverpro.io"))
 
     def _request_options(self, model: str) -> dict[str, Any]:
         """Trusted adapter-specific routing options; normal calls add none."""
@@ -112,6 +115,8 @@ class OpenAICompatibleProvider:
             # thinking returns no answer. vLLM / LM Studio honour this template flag;
             # hosted APIs would reject the unknown field, so it is never sent there.
             payload["chat_template_kwargs"] = {"enable_thinking": False}
+        elif disable_thinking:
+            payload.update(self.no_thinking_options)
         if tools:
             payload["tools"] = [t.to_wire() for t in tools]
             payload["tool_choice"] = "auto"
