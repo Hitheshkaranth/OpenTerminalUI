@@ -268,6 +268,7 @@ class TestPutProviderKeys:
                 "KITE_ACCESS_TOKEN": "live_token",  # applied_live
                 "LM_STUDIO_BASE_URL": "http://localhost:1234",  # applied_live
                 "OPENROUTER_API_KEY": "live_key",  # applied_live
+                "INFRON_API_KEY": "live_infron",  # applied_live
                 "FRED_API_KEY": "live_fred",  # applied_live
                 "KITE_API_KEY": "restart_key",  # restart_required
                 "ALPACA_API_KEY": "restart_key2",  # restart_required
@@ -281,6 +282,7 @@ class TestPutProviderKeys:
         assert "LM_STUDIO_BASE_URL" in body["applied_live"]
         assert "OPENROUTER_API_KEY" in body["applied_live"]
         assert "FRED_API_KEY" in body["applied_live"]
+        assert "INFRON_API_KEY" in body["applied_live"]
         assert "KITE_API_KEY" in body["restart_required"]
         assert "ALPACA_API_KEY" in body["restart_required"]
 

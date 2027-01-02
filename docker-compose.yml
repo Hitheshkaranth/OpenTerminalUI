@@ -52,6 +52,8 @@ services:
       AIAPI_NETWORK_MODEL: "${AIAPI_NETWORK_MODEL:-deepseek-v4.1-flash}"
       VOIGHT_API_KEY: "${VOIGHT_API_KEY:-}"
       VOIGHT_MODEL: "${VOIGHT_MODEL:-qwen/qwen4-35b-a3b}"
+      INFRON_API_KEY: "${INFRON_API_KEY:-}"
+      INFRON_MODEL: "${INFRON_MODEL:-deepseek/deepseek-v4-flash}"
       OPENROUTER_BASE_URL: "${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}"
       # Empty = automatic: OpenRouter, or AI/ML API when it is the only hosted LLM key.
       AGENT_PROVIDER: "${AGENT_PROVIDER:-}"
